@@ -1,0 +1,159 @@
+# Sona — Dashboard personal de escucha musical (Spotify + Last.fm)
+
+> Borrador v0.3 — 20/10/2026. Documento vivo: lo iremos ajustando según tomemos decisiones.
+
+## 1. Objetivo
+
+Construir un sistema personal que capture en (casi) tiempo real todo lo que escucho en Spotify, guarde el histórico completo, lo enriquezca con metadatos (artistas, álbumes, canciones, géneros, portadas e imágenes) y lo explote en una **web app propia**, moderna, fluida y accesible, con:
+
+- Estadísticas de escucha por día, semana, mes y año.
+- Comparativas entre periodos (esta semana vs. la anterior, mes vs. mes, año vs. año).
+- Visiones interactivas de hábitos: a qué hora escucho más, qué géneros según el momento, cuál es mi obsesión del momento, descubrimientos, rachas…
+- Una experiencia visual cuidada, con portadas e imágenes de artistas en todas las vistas.
+
+Inspiración: Last.fm (Last.week, Listening Clock, informes mensuales/anuales), stats.fm y Spotify Wrapped, pero con mis propias métricas y diseño.
+
+## 2. Contexto y requisitos
+
+- Soy Data Analyst (Power BI, DAX, Power Query, modelado semántico; también SQL, Python y BigQuery). Me siento cómoda en SQL y Python; el frontend web es terreno nuevo, así que el código de la web debe ser claro y bien explicado.
+- Proyecto personal y no comercial; el único usuario soy yo.
+- Tengo **Spotify Premium** y **Last.fm desde hace muchos años** con scrobbling activo → Last.fm ya contiene la mayor parte de mi historial.
+- **No Power BI**: demasiadas limitaciones visuales. Quiero algo moderno, fluido y accesible.
+- Requisitos no funcionales:
+  - **Coste cero** (capas gratuitas) y stack **fácil y ligero**.
+  - Mantenimiento mínimo; los datos no se pierden si un proceso falla (Last.fm guarda la fuente de verdad).
+  - Accesible desde cualquier dispositivo: diseño responsive y mobile-first, instalable en el móvil (PWA), modo oscuro.
+  - Accesibilidad: buen contraste, navegación por teclado, textos alternativos en portadas, gráficos que no dependan solo del color.
+  - Privado: solo yo puedo entrar.
+
+## 3. Fuentes de datos y restricciones (estado a octubre 2026)
+
+### 3.1 Last.fm — fuente principal de escuchas
+- Scrobbling nativo desde Spotify, ya conectado desde hace años.
+- Regla de scrobble: pista de más de 30 s y escuchada al menos la mitad o 4 minutos.
+- API pública con API key (sin login de usuario para leer):
+  - `user.getRecentTracks`: histórico completo paginable (hasta 200 por página), filtros `from`/`to` en UTC, marca la canción que suena ahora (`nowplaying`). Sirve tanto para el backfill de años como para la carga incremental.
+  - `user.getTopArtists / getTopAlbums / getTopTracks` por periodo (útil para validar cifras).
+  - `artist.getTopTags` / `track.getTopTags` → géneros a partir de tags de la comunidad (más ricos que los de Spotify).
+  - `artist.getInfo` / `track.getInfo` / `album.getInfo` → oyentes y reproducciones globales (sustituto de `popularity`), duración, portadas.
+- No da milisegundos escuchados ni skips. Las imágenes de artista de su API son genéricas en la práctica → usar Spotify para imágenes de artista; las portadas de álbum sí funcionan.
+
+### 3.2 Spotify Web API — enriquecimiento y "ahora suena"
+- Development Mode (desde febrero/marzo 2026): requiere que el propietario tenga Premium (si caduca, la app deja de funcionar); máximo 5 usuarios; cuota contada por cuenta de desarrollador.
+- **Sin endpoints batch** (`GET /tracks`, `/artists`, `/albums`…): cada entidad se pide una a una → caché obligatoria y enriquecimiento progresivo.
+- **Campos eliminados**: `popularity`, `followers` de artistas, `label` de álbumes. Search limitado a 10 resultados por llamada.
+- Sin audio features, recommendations ni related artists (desde noviembre 2024).
+- `recently-played` solo devuelve las últimas 50 → no se usa como histórico.
+- Disponibles y útiles: búsqueda de pista (→ ID, portada, fecha de lanzamiento, duración, explicit, artistas), `GET /artists/{id}` (imagen y géneros), `currently-playing`, `me/top/*`.
+- Géneros a nivel de artista, a menudo vacíos en artistas pequeños → complementar con tags de Last.fm.
+
+### 3.3 Spotify Extended Streaming History — complemento opcional
+- Se solicita en Privacidad → Descargar tus datos → historial ampliado (tarda hasta 30 días).
+- Aporta lo que Last.fm no tiene: `ms_played`, `skipped`, `shuffle`, `platform`, `reason_start`, `reason_end`, y también las reproducciones que no llegaron a scrobble.
+- Como Last.fm ya cubre años de historia, se usa solo para analítica extra (skips, minutos reales, plataforma), no para el recuento principal.
+
+## 4. Stack tecnológico (decidido)
+
+Criterio: gratis, ligero, pocas piezas, y que el análisis se haga en SQL (mi terreno).
+
+| Capa | Herramienta | Por qué |
+|---|---|---|
+| Ingesta y enriquecimiento | **Python** en **GitHub Actions** (repositorio privado, cron cada 30–60 min) | Lenguaje que domino; gratis (2.000 min/mes en repos privados); sin servidor que mantener |
+| Base de datos | **Supabase** (Postgres gestionado, plan Free) | SQL estándar; 500 MB de base de datos, sobrado para cientos de miles de escuchas; API y autenticación incluidas |
+| Capa analítica | **Vistas SQL / vistas materializadas** en Postgres | La lógica de métricas vive en SQL; la web solo pinta |
+| Web app | **Next.js + TypeScript + Tailwind CSS + shadcn/ui** | Estándar moderno, rápido, responsive, buen soporte de accesibilidad |
+| Gráficos | **Apache ECharts** (+ Framer Motion para transiciones) | Cubre calendario-heatmap, heatmap hora × día, reloj radial (polar), streamgraph (themeRiver), rankings animados |
+| Hosting web | **Vercel** (plan Hobby, uso personal no comercial) | Despliegue automático desde GitHub, gratis |
+| Acceso privado | **Supabase Auth** (login solo para mi email) | Sin coste y sin contraseñas que gestionar (magic link) |
+| "Ahora suena" | Ruta de la web que consulta `user.getRecentTracks` (nowplaying) en el momento | Tiempo real sin depender del cron |
+
+Descartados: Power BI (limitaciones visuales), Streamlit (rápido de hacer pero poco fluido y menos personalizable), BigQuery (más pesado de lo necesario para este volumen).
+
+Precauciones de las capas gratuitas:
+- Supabase Free pausa los proyectos tras 7 días sin actividad → la ingesta periódica lo mantiene activo; aun así, hacer copia de seguridad periódica (dump a fichero).
+- GitHub Actions en repo privado: 2.000 min/mes → cron cada 30–60 min queda dentro; los cron de GitHub pueden retrasarse unos minutos (irrelevante aquí).
+- Vigilar el límite de 500 MB si se carga el historial ampliado completo.
+
+## 5. Arquitectura
+
+```
+[Spotify] ──scrobble──> [Last.fm] ──user.getRecentTracks──> [GitHub Actions: Python, cada 30–60 min]
+                            │                                         │
+                            │                                         ├─> enriquecimiento (Spotify API + Last.fm tags, con caché)
+                            │                                         ▼
+[Extended Streaming History JSON] ──carga única (opcional)──> [Supabase Postgres: tablas + vistas analíticas]
+                            │                                         │
+                            └──── nowplaying (en vivo) ───> [Web app Next.js en Vercel] <──┘
+```
+
+1. **Backfill**: carga única de todo el historial de Last.fm (paginando `user.getRecentTracks` de 200 en 200, respetando el rate limit).
+2. **Carga incremental**: cada ejecución pide solo lo posterior al último `played_at` guardado. Idempotente (clave única por timestamp + pista) para poder reejecutar sin duplicar.
+3. **Enriquecimiento progresivo**: entidades nuevas a una cola; en cada ejecución se enriquece un lote, empezando por lo más escuchado. Backoff ante errores 429 de cuota. Las URLs de imágenes se guardan (no las imágenes).
+4. **Vistas analíticas**: se refrescan al terminar cada ingesta.
+5. **Web**: lee las vistas; "ahora suena" va en vivo contra Last.fm.
+
+## 6. Modelo de datos
+
+- `fact_scrobble` (fuente: Last.fm): `scrobble_id`, `played_at_utc`, `track_key`, `artist_key`, `album_key`, `loaded_at`.
+- `fact_stream` (fuente: historial ampliado, opcional): `played_at_utc`, `track_key`, `ms_played`, `skipped`, `shuffle`, `platform`, `reason_start`, `reason_end`.
+- `dim_track`: `track_key`, `name`, `spotify_track_id`, `lastfm_mbid`, `duration_ms`, `explicit`, `enrichment_status`.
+- `dim_artist`: `artist_key`, `name`, `spotify_artist_id`, `image_url`, `lastfm_listeners`, `enrichment_status`.
+- `dim_album`: `album_key`, `name`, `spotify_album_id`, `release_date`, `cover_url`, `total_tracks`.
+- `dim_genre` + `bridge_artist_genre` (muchos a muchos; origen Spotify o Last.fm, con peso del tag).
+- Calendario y franjas horarias como vistas o columnas calculadas (hora local Europe/Madrid, madrugada / mañana / tarde / noche, laborable / fin de semana).
+
+Reglas de negocio:
+- Timestamps en UTC en las tablas; conversión a Europe/Madrid en las vistas.
+- Recuento de escuchas = scrobbles de Last.fm (fuente de verdad).
+- Minutos escuchados = duración de la pista (estimación) salvo donde exista `ms_played` del historial ampliado.
+- Normalización de nombres para el matching Last.fm ↔ Spotify ("feat.", "Remastered", "- Live"…) y tabla de correcciones manuales para los casos que fallen.
+
+## 7. Funcionalidades del dashboard
+
+1. **Resumen**: KPIs (escuchas, minutos, artistas / álbumes / canciones únicos, descubrimientos) por día, semana, mes y año, con variación vs. periodo anterior; calendario-heatmap tipo GitHub.
+2. **Tops con portadas**: artistas, álbumes y canciones del periodo, con movimiento en el ranking (sube / baja / nuevo / reentrada), estilo Last.week.
+3. **Géneros**: distribución, evolución en el tiempo (streamgraph), diversidad y concentración del gusto.
+4. **Reloj de escucha**: heatmap hora × día de la semana y reloj radial; laborable vs. fin de semana; qué géneros y artistas suenan a cada hora.
+5. **Obsesión del momento**: canción y artista con mayor ratio de escuchas en los últimos 7 días frente a su media histórica; canciones "en bucle"; histórico de obsesiones semanales.
+6. **Descubrimientos**: primera escucha de cada artista, nuevos artistas por mes, % de escucha a artistas nuevos vs. conocidos, redescubrimientos (artistas que vuelven tras meses sin sonar).
+7. **Rachas e hitos**: días seguidos escuchando música o a un artista, hitos (1.000, 10.000… escuchas), número 1 de cada mes.
+8. **Ficha de artista / álbum**: imagen, géneros, evolución de escuchas, canciones top, primera y última escucha, % del álbum escuchado.
+9. **Ahora suena**: tarjeta en vivo con la canción actual.
+10. **Informes tipo Wrapped**: resumen mensual y anual, compartibles como imagen.
+11. **Con historial ampliado**: tasa de skips, shuffle vs. orden, plataforma, minutos reales, cómo empiezan y terminan las escuchas.
+12. **Índice mainstream**: a partir de oyentes globales de Last.fm.
+13. **Viaje en el tiempo**: "hace un año / hace cinco años escuchaba…" (aprovechando los años de historial de Last.fm).
+
+## 8. Fases
+
+- **Fase 0 — Preparativos**: API key de Last.fm; app en Spotify for Developers; proyecto en Supabase; repositorio privado en GitHub; cuenta de Vercel; solicitar el historial ampliado de Spotify (opcional, tarda).
+- **Fase 1 — Datos**: esquema en Supabase, backfill completo de Last.fm, carga incremental programada.
+- **Fase 2 — Enriquecimiento**: Spotify (IDs, imágenes, portadas, duración, géneros) + tags de Last.fm, con caché y cola progresiva.
+- **Fase 3 — Capa analítica**: vistas SQL de KPIs, tops, reloj, comparativas.
+- **Fase 4 — MVP web**: login, resumen, tops con portadas, reloj de escucha, ahora suena.
+- **Fase 5 — Analítica avanzada**: obsesión del momento, descubrimientos, rachas, géneros en el tiempo, viaje en el tiempo.
+- **Fase 6 — Extras**: historial ampliado (skips, plataforma), informes Wrapped, PWA.
+
+## 9. Forma de trabajo
+
+- **Este Project (claude.ai)**: dirección del proyecto, decisiones, diseño y mockups. Este documento es la fuente de verdad.
+- **Claude Code**: implementación (repo, esquema SQL, scripts Python, web). Al empezar, copiar este documento al repo como `CLAUDE.md` (o `docs/proyecto.md` referenciado desde `CLAUDE.md`) y mantenerlo sincronizado cuando cambien decisiones.
+- Los mockups del canvas de diseño son la referencia visual para la web.
+
+## 10. Identidad visual (propuesta v2, en revisión)
+
+- **Nombre**: Sona (decidido). Logo: vinilo oscuro con el centro en color de acento.
+- **Estilo**: claro y suave pero con carácter; nada de panel lateral tipo "dashboard IA". Feedback v1: demasiado minimalista y monótono (tarjetas blancas sobre gris, tipografía demasiado simple).
+- **v2**: fondo tintado (Lavanda #ECEAF4 por defecto; alternativas Salvia #E7EDE8 y Melocotón #F6ECE4), superficies variadas (KPIs sin tarjeta sobre el fondo con filete superior, paneles oscuros #231E35 para "Obsesión" y el reloj, tarjetas blancas solo para gráficos), portadas y fotos de artista grandes (el nº 1 de cada top destacado con imagen grande). Titulares en Bricolage Grotesque (alternativas en prueba: Fraunces, Syne) y texto en DM Sans. Tinta #1F1B2E, secundario #5D5870, melocotón #F2B497 para destacados.
+- *(Notas v1, se mantienen salvo lo anterior:)*
+- **Navegación "tracklist"**: barra horizontal centrada bajo la cabecera con las secciones numeradas como pistas de un disco (01 Resumen · 02 Tops · 03 Reloj · 04 Géneros · 05 Obsesión · 06 Descubrir · 07 Viaje en el tiempo); la activa en negrita con subrayado de acento. En móvil: chips horizontales deslizables + píldora flotante de "Ahora suena" abajo.
+- **Selector de periodo**: título grande del periodo ("Esta semana", "Octubre", "2026") con flechas anterior/siguiente y control segmentado Día · Semana · Mes · Año.
+- **Paleta**: fondo #F3F4F7, tarjetas #FFFFFF con borde #E6E8EE y radio 20 px, texto #1C2030, texto secundario #5E6575, acento lavanda/pervinca #7486DC (texto de acento #3F4FB0), melocotón #F2B497 / #8A3B1E para "obsesión" y "nuevo". Escala secuencial de heatmaps: #E7E9EF → #D2D8F4 → #A9B3EC → #7F8FE0 → #4757BF.
+- **Tipografía**: Manrope (300 para cifras grandes, 600 para títulos), números tabulares.
+- **Accesibilidad**: cambios de ranking con símbolo y texto (▲ ▼ = NUEVO), no solo color; objetivos táctiles ≥ 44 px; contraste ≥ 4,5:1 en texto.
+
+## 11. Decisiones abiertas
+
+- Validar la identidad visual v1 (nombre, paleta, navegación).
+- Frecuencia exacta del cron (30 vs. 60 min).
+- Si se carga el historial ampliado y en qué fase.
