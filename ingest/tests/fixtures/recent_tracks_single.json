@@ -1,0 +1,13 @@
+{
+  "recenttracks": {
+    "track": {
+      "artist": {"mbid": "", "#text": "Vetusta Morla"},
+      "image": [{"size": "extralarge", "#text": "https://lastfm.freetls.fastly.net/i/u/300x300/ccc.jpg"}],
+      "mbid": "",
+      "album": {"mbid": "", "#text": "Mapas"},
+      "name": "Copenhague",
+      "date": {"uts": "1199145600", "#text": "01 Jan 2008, 00:00"}
+    },
+    "@attr": {"user": "usuaria", "totalPages": "246800", "page": "246800", "perPage": "1", "total": "246800"}
+  }
+}
