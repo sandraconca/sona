@@ -1,0 +1,48 @@
+# Copia de seguridad semanal del esquema public de Supabase con pg_dump.
+# El volcado queda como artefacto del workflow (Actions → la ejecución →
+# "Artifacts") durante 28 días: unas 4 copias, para no pasar del límite
+# de almacenamiento de artefactos del plan gratuito.
+#
+# Restaurar (en un Postgres vacío):
+#   pg_restore --no-owner --no-privileges -d "<url>" sona-AAAAMMDD.dump
+name: Backup semanal
+
+on:
+  schedule:
+    - cron: "40 3 * * 0"   # domingos a las 03:40 UTC
+  workflow_dispatch:
+
+jobs:
+  pg_dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      # pg_dump tiene que ser de la misma versión mayor que el servidor (o
+      # superior). El runner trae un psql para preguntar la versión y luego
+      # se instala el cliente correspondiente desde el repositorio oficial
+      # de PostgreSQL.
+      - name: Instalar pg_dump de la versión del servidor
+        run: |
+          MAJOR=$(psql "$SUPABASE_DB_URL" -tAc "select current_setting('server_version_num')::int / 10000")
+          echo "Versión del servidor: $MAJOR"
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq "postgresql-client-$MAJOR"
+          echo "PG_BIN=/usr/lib/postgresql/$MAJOR/bin" >> "$GITHUB_ENV"
+
+      - name: Volcado
+        run: |
+          FILE="sona-$(date -u +%Y%m%d).dump"
+          # -Fc: formato comprimido de pg_restore · solo el esquema public (nuestros datos)
+          "$PG_BIN/pg_dump" "$SUPABASE_DB_URL" -Fc --schema=public --no-owner --no-privileges -f "$FILE"
+          ls -lh "$FILE"
+          echo "DUMP_FILE=$FILE" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.DUMP_FILE }}
+          path: ${{ env.DUMP_FILE }}
+          retention-days: 28
+          if-no-files-found: error

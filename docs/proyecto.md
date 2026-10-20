@@ -108,6 +108,16 @@ Reglas de negocio:
 - Minutos escuchados = duración de la pista (estimación) salvo donde exista `ms_played` del historial ampliado.
 - Normalización de nombres para el matching Last.fm ↔ Spotify ("feat.", "Remastered", "- Live"…) y tabla de correcciones manuales para los casos que fallen.
 
+Decisiones de implementación (Fase 1, 20/10/2026):
+- **Dos normalizaciones por nombre.** `name_norm` = normalización segura (mayúsculas, espacios, formas Unicode, comillas y guiones tipográficos) y es la identidad de cada artista / álbum / pista. `name_match` = normalización agresiva (sin "feat.", "Remastered", "- Live", tildes ni signos), solo para buscar en Spotify. Consecuencia: "Song" y "Song - Remastered 2011" son dos pistas distintas en las tablas. **Pendiente:** decidir más adelante si se agrupan en los tops.
+- **Álbumes recopilatorios partidos por artista.** Last.fm no da el artista del álbum, solo el de la pista; un álbum se identifica por (artista de la pista, nombre), así que un recopilatorio con varios artistas aparece como varios álbumes. **Revisar en la Fase 2** (Spotify sí da el artista del álbum).
+- **Portadas desde la Fase 1:** `cover_url` se rellena con la imagen que trae cada scrobble de Last.fm (descartando la imagen de relleno). La Fase 2 la completará con Spotify.
+- **Conexión:** siempre por el **Session pooler** de Supabase (puerto 5432). La carga usa tablas temporales y bloqueos de sesión, que no funcionan con el Transaction pooler (6543); el código se niega a arrancar con ese puerto.
+- **Migraciones** con `python -m sona_ingest migrate` (aplica los `.sql` pendientes de `supabase/migrations` y los apunta en `schema_migrations`). No se aplican solas desde GitHub Actions.
+- **Backfill** por meses naturales (UTC), del más antiguo al más reciente, con punto de control en `ingest_state` guardado en la misma transacción que los datos; reanudable. Se ejecuta en local, no en Actions. Al terminar lanza un incremental y compara el total con el `playcount` de `user.getInfo`.
+- **Incremental** cada hora (minuto 17) desde el último scrobble guardado menos 48 h, para recoger scrobbles que llegan tarde. No hace nada mientras el backfill no esté completo.
+- **Backup** semanal (domingos) con `pg_dump` del esquema `public`, guardado como artefacto 28 días.
+
 ## 7. Funcionalidades del dashboard
 
 1. **Resumen**: KPIs (escuchas, minutos, artistas / álbumes / canciones únicos, descubrimientos) por día, semana, mes y año, con variación vs. periodo anterior; calendario-heatmap tipo GitHub.
@@ -155,5 +165,7 @@ Reglas de negocio:
 ## 11. Decisiones abiertas
 
 - Validar la identidad visual v1 (nombre, paleta, navegación).
-- Frecuencia exacta del cron (30 vs. 60 min).
+- ~~Frecuencia exacta del cron (30 vs. 60 min).~~ Decidido: cada hora.
+- Agrupar versiones de una misma canción ("Remastered", "Live"…) en los tops.
+- Álbumes recopilatorios (partidos por artista en Fase 1): revisar en Fase 2.
 - Si se carga el historial ampliado y en qué fase.

@@ -1,0 +1,35 @@
+# Carga incremental desde Last.fm cada hora.
+# Mientras el backfill no esté completo, el comando no hace nada y termina
+# en verde, así que puede estar activo desde el principio.
+# Cada ejecución también mantiene "despierto" el proyecto de Supabase Free.
+name: Ingesta incremental
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # minuto 17 de cada hora (UTC); a en punto GitHub va saturado
+  workflow_dispatch:         # botón "Run workflow" para lanzarlo a mano
+
+# Nunca dos ingestas a la vez (si una tarda, la siguiente espera).
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  incremental:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ingest/pyproject.toml
+      - name: Instalar
+        run: pip install -e ingest
+      - name: Incremental
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_USER: ${{ secrets.LASTFM_USER }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python -m sona_ingest incremental
