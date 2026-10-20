@@ -136,8 +136,9 @@ Decisiones de implementación (Fase 1, 20/10/2026):
 
 ## 8. Fases
 
-- **Fase 0 — Preparativos**: API key de Last.fm; app en Spotify for Developers; proyecto en Supabase; repositorio privado en GitHub; cuenta de Vercel; solicitar el historial ampliado de Spotify (opcional, tarda).
+- **Fase 0 — Preparativos** ✅: API key de Last.fm; app en Spotify for Developers; proyecto en Supabase; repositorio privado en GitHub; cuenta de Vercel; solicitar el historial ampliado de Spotify (opcional, tarda).
 - **Fase 1 — Datos**: esquema en Supabase, backfill completo de Last.fm, carga incremental programada.
+  - ✅ *Completada el 20/10/2026.* Backfill: 109.929 scrobbles desde el 17/07/2017, diferencia 0 con el `playcount` de Last.fm. Incremental horario y backup semanal (≈3 MB comprimido, Postgres 17) verificados en GitHub Actions. Detalle en las decisiones de implementación de §6.
 - **Fase 2 — Enriquecimiento**: Spotify (IDs, imágenes, portadas, duración, géneros) + tags de Last.fm, con caché y cola progresiva.
 - **Fase 3 — Capa analítica**: vistas SQL de KPIs, tops, reloj, comparativas.
 - **Fase 4 — MVP web**: login, resumen, tops con portadas, reloj de escucha, ahora suena.
