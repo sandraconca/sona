@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sona-ingest"
+version = "0.1.0"
+description = "Ingesta de Sona: Last.fm → Supabase (Postgres)"
+requires-python = ">=3.12"
+dependencies = [
+    "requests>=2.32",
+    "psycopg[binary]>=3.2",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+sona-ingest = "sona_ingest.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["sona_ingest*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
