@@ -1,0 +1,343 @@
+"""Cliente de la Spotify Web API (Development Mode) y emparejamiento.
+
+Restricciones de la app en Development Mode (2026) que condicionan todo:
+* Sin endpoints batch: cada pista / artista se pide de una en una.
+* Search devuelve como mucho 10 resultados.
+* Cuota por cuenta: ante un 429 hay que esperar lo que diga ``Retry-After``.
+
+Este módulo:
+* Renueva el access token con el refresh token. Si Spotify devuelve un
+  refresh token nuevo, lo entrega a ``on_new_refresh_token`` para guardarlo.
+* Cuenta las peticiones (para el límite --max-requests).
+* Convierte un 429 con espera larga en ``SpotifyBlocked``: quien llama
+  apunta la hora y deja de usar Spotify hasta entonces.
+* Elige el candidato correcto de una búsqueda (funciones puras, con tests).
+"""
+
+from __future__ import annotations
+
+import base64
+import logging
+import random
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+import requests
+
+from .normalize import norm_match
+
+log = logging.getLogger(__name__)
+
+API = "https://api.spotify.com/v1"
+TOKEN_URL = "https://accounts.spotify.com/api/token"
+SEARCH_LIMIT = 10  # máximo en Development Mode
+
+# Un 429 con Retry-After de hasta este valor se espera dentro de la misma
+# ejecución; si es mayor, se considera bloqueo y se deja para más tarde.
+MAX_INLINE_WAIT_S = 30
+
+
+class SpotifyError(Exception):
+    def __init__(self, status: int, message: str):
+        super().__init__(f"Spotify {status}: {message}")
+        self.status = status
+
+
+class SpotifyBlocked(Exception):
+    """Spotify pide esperar mucho (cuota agotada). ``until`` = cuándo volver."""
+
+    def __init__(self, until: datetime, retry_after_s: int):
+        super().__init__(f"Spotify bloqueado {retry_after_s} s, hasta {until.isoformat()}")
+        self.until = until
+        self.retry_after_s = retry_after_s
+
+
+class SpotifyAuthError(Exception):
+    """El refresh token no sirve (revocado o caducado)."""
+
+
+# ---------------------------------------------------------------------
+# Datos ya parseados
+# ---------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class SpArtistRef:
+    id: str
+    name: str
+
+
+@dataclass(frozen=True)
+class SpAlbum:
+    id: str
+    name: str
+    album_type: str | None          # album | single | compilation
+    artists: list[SpArtistRef]
+    release_date: date | None
+    release_date_precision: str | None
+    cover_url: str | None
+    total_tracks: int | None
+
+
+@dataclass(frozen=True)
+class SpTrack:
+    id: str
+    name: str
+    duration_ms: int | None
+    explicit: bool | None
+    artists: list[SpArtistRef]
+    album: SpAlbum
+
+
+@dataclass(frozen=True)
+class SpArtist:
+    id: str
+    name: str
+    image_url: str | None
+    genres: list[str]
+
+
+# ---------------------------------------------------------------------
+# Parseo (funciones puras)
+# ---------------------------------------------------------------------
+
+def _largest_image(images: Any) -> str | None:
+    """Spotify da varias resoluciones; nos quedamos con la URL de la mayor."""
+    if not images:
+        return None
+    best = max(images, key=lambda i: (i.get("width") or 0) * (i.get("height") or 0))
+    return best.get("url")
+
+
+def parse_release_date(value: str | None, precision: str | None) -> date | None:
+    """'1975' / '1975-10' / '1975-10-31' → date (día 1 si falta)."""
+    if not value:
+        return None
+    parts = [int(p) for p in value.split("-")]
+    try:
+        return date(parts[0], parts[1] if len(parts) > 1 else 1, parts[2] if len(parts) > 2 else 1)
+    except (ValueError, IndexError):
+        return None
+
+
+def _artist_refs(items: Any) -> list[SpArtistRef]:
+    return [SpArtistRef(a["id"], a["name"]) for a in items or [] if a.get("id")]
+
+
+def parse_album(obj: dict[str, Any]) -> SpAlbum:
+    precision = obj.get("release_date_precision")
+    return SpAlbum(
+        id=obj["id"],
+        name=obj["name"],
+        album_type=obj.get("album_type"),
+        artists=_artist_refs(obj.get("artists")),
+        release_date=parse_release_date(obj.get("release_date"), precision),
+        release_date_precision=precision,
+        cover_url=_largest_image(obj.get("images")),
+        total_tracks=obj.get("total_tracks"),
+    )
+
+
+def parse_track(obj: dict[str, Any]) -> SpTrack:
+    return SpTrack(
+        id=obj["id"],
+        name=obj["name"],
+        duration_ms=obj.get("duration_ms"),
+        explicit=obj.get("explicit"),
+        artists=_artist_refs(obj.get("artists")),
+        album=parse_album(obj["album"]),
+    )
+
+
+def parse_artist(obj: dict[str, Any]) -> SpArtist:
+    return SpArtist(
+        id=obj["id"],
+        name=obj["name"],
+        image_url=_largest_image(obj.get("images")),
+        genres=list(obj.get("genres") or []),
+    )
+
+
+def parse_track_search(payload: dict[str, Any]) -> list[SpTrack]:
+    # Spotify a veces mete null en la lista de resultados: se ignoran.
+    return [parse_track(t) for t in payload.get("tracks", {}).get("items", []) if t]
+
+
+def parse_artist_search(payload: dict[str, Any]) -> list[SpArtist]:
+    return [parse_artist(a) for a in payload.get("artists", {}).get("items", []) if a]
+
+
+# ---------------------------------------------------------------------
+# Emparejamiento (funciones puras)
+# ---------------------------------------------------------------------
+
+def pick_track(
+    candidates: list[SpTrack],
+    track_match: str,
+    artist_match: str,
+    album_matches: list[str] | None = None,
+) -> SpTrack | None:
+    """Elige el candidato que coincide con la pista de Last.fm.
+
+    Condición obligatoria (normalización agresiva en AMBOS lados):
+      * el título coincide, y
+      * alguno de los artistas del candidato coincide con el de Last.fm.
+    Si ninguno cumple → None (not_found): mejor sin dato que con uno falso.
+
+    Entre los válidos se prefiere, por este orden:
+      1. el álbum con el que la escuchas en Last.fm (album_matches),
+      2. que no sea un recopilatorio,
+      3. el orden de relevancia de Spotify.
+    """
+    album_matches = album_matches or []
+    valid = [
+        c for c in candidates
+        if norm_match(c.name) == track_match
+        and any(norm_match(a.name) == artist_match for a in c.artists)
+    ]
+    if not valid:
+        return None
+
+    def preference(indexed: tuple[int, SpTrack]) -> tuple[int, int, int]:
+        pos, c = indexed
+        same_album = norm_match(c.album.name) in album_matches
+        compilation = c.album.album_type == "compilation"
+        return (0 if same_album else 1, 1 if compilation else 0, pos)
+
+    return min(enumerate(valid), key=preference)[1]
+
+
+def pick_artist(candidates: list[SpArtist], artist_match: str) -> SpArtist | None:
+    """Primer artista (por relevancia) cuyo nombre coincide exactamente."""
+    return next((c for c in candidates if norm_match(c.name) == artist_match), None)
+
+
+def _quote(text: str) -> str:
+    return text.replace('"', " ")
+
+
+# ---------------------------------------------------------------------
+# Cliente HTTP
+# ---------------------------------------------------------------------
+
+class SpotifyClient:
+    def __init__(
+        self,
+        client_id: str,
+        client_secret: str,
+        refresh_token: str,
+        *,
+        on_new_refresh_token: Callable[[str], None] | None = None,
+        session: requests.Session | None = None,
+        min_interval: float = 0.35,
+        max_retries: int = 5,
+        timeout: float = 30.0,
+        sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
+    ):
+        self.client_id = client_id
+        self.client_secret = client_secret
+        self.refresh_token = refresh_token
+        self.on_new_refresh_token = on_new_refresh_token
+        self.session = session or requests.Session()
+        self.min_interval = min_interval
+        self.max_retries = max_retries
+        self.timeout = timeout
+        self._sleep = sleep
+        self._clock = clock
+        self._last_request = float("-inf")
+        self._access_token: str | None = None
+        self.requests_made = 0  # peticiones a la API (no cuenta la renovación del token)
+
+    # -- token ---------------------------------------------------------
+
+    def refresh_access_token(self) -> None:
+        basic = base64.b64encode(f"{self.client_id}:{self.client_secret}".encode()).decode()
+        resp = self.session.post(
+            TOKEN_URL,
+            data={"grant_type": "refresh_token", "refresh_token": self.refresh_token},
+            headers={"Authorization": f"Basic {basic}"},
+            timeout=self.timeout,
+        )
+        if resp.status_code in (400, 401):
+            raise SpotifyAuthError(f"Spotify rechazó el refresh token ({resp.status_code}).")
+        if resp.status_code != 200:
+            raise SpotifyError(resp.status_code, "no se pudo renovar el access token")
+        data = resp.json()
+        self._access_token = data["access_token"]
+        new_refresh = data.get("refresh_token")
+        if new_refresh and new_refresh != self.refresh_token:
+            self.refresh_token = new_refresh
+            log.info("Spotify ha rotado el refresh token: se guarda el nuevo en la base.")
+            if self.on_new_refresh_token:
+                self.on_new_refresh_token(new_refresh)
+
+    # -- peticiones ----------------------------------------------------
+
+    def _throttle(self) -> None:
+        wait = self.min_interval - (self._clock() - self._last_request)
+        if wait > 0:
+            self._sleep(wait)
+        self._last_request = self._clock()
+
+    def get(self, path: str, **params: Any) -> dict[str, Any]:
+        if self._access_token is None:
+            self.refresh_access_token()
+
+        refreshed = False
+        for attempt in range(1, self.max_retries + 1):
+            self._throttle()
+            self.requests_made += 1
+            try:
+                resp = self.session.get(
+                    f"{API}{path}", params=params, timeout=self.timeout,
+                    headers={"Authorization": f"Bearer {self._access_token}"},
+                )
+            except (requests.ConnectionError, requests.Timeout) as exc:
+                error: Exception = SpotifyError(-1, type(exc).__name__)
+            else:
+                if resp.status_code == 200:
+                    return resp.json()
+                if resp.status_code == 401 and not refreshed:  # access token caducado
+                    self.refresh_access_token()
+                    refreshed = True
+                    continue
+                if resp.status_code == 429:
+                    retry_after = int(resp.headers.get("Retry-After", "60") or 60)
+                    if retry_after > MAX_INLINE_WAIT_S:
+                        raise SpotifyBlocked(datetime.now(UTC) + timedelta(seconds=retry_after), retry_after)
+                    log.warning("Spotify 429: espero %d s", retry_after)
+                    self._sleep(retry_after + 1)
+                    continue
+                if resp.status_code == 404:
+                    raise SpotifyError(404, "no existe")
+                if resp.status_code < 500:
+                    raise SpotifyError(resp.status_code, resp.text[:200])
+                error = SpotifyError(resp.status_code, "error del servidor")
+
+            if attempt == self.max_retries:
+                raise error
+            delay = min(2.0 * 2 ** (attempt - 1), 60.0) * random.uniform(0.8, 1.2)
+            log.warning("Spotify %s falló (intento %d/%d): %s. Reintento en %.0f s",
+                        path, attempt, self.max_retries, error, delay)
+            self._sleep(delay)
+        raise SpotifyError(-1, "reintentos agotados")
+
+    # -- métodos de alto nivel ------------------------------------------
+
+    def search_tracks(self, track_match: str, artist_match: str) -> list[SpTrack]:
+        q = f'track:"{_quote(track_match)}" artist:"{_quote(artist_match)}"'
+        payload = self.get("/search", q=q, type="track", limit=SEARCH_LIMIT, market="from_token")
+        return parse_track_search(payload)
+
+    def search_artists(self, artist_match: str) -> list[SpArtist]:
+        q = f'artist:"{_quote(artist_match)}"'
+        return parse_artist_search(self.get("/search", q=q, type="artist", limit=SEARCH_LIMIT, market="from_token"))
+
+    def track(self, track_id: str) -> SpTrack:
+        return parse_track(self.get(f"/tracks/{track_id}", market="from_token"))
+
+    def artist(self, artist_id: str) -> SpArtist:
+        return parse_artist(self.get(f"/artists/{artist_id}"))

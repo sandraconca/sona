@@ -149,6 +149,20 @@ def parse_user_info(payload: dict[str, Any]) -> UserInfo:
     )
 
 
+def parse_top_tags(payload: dict[str, Any]) -> list[tuple[str, int]]:
+    """Parsea ``artist.getTopTags``: lista de (tag, peso 0–100)."""
+    tags = payload.get("toptags", {}).get("tag", [])
+    if isinstance(tags, dict):
+        tags = [tags]
+    return [(t["name"], int(t.get("count") or 0)) for t in tags if _text(t.get("name"))]
+
+
+def parse_artist_listeners(payload: dict[str, Any]) -> int | None:
+    """Parsea ``artist.getInfo``: oyentes globales del artista."""
+    value = (payload.get("artist") or {}).get("stats", {}).get("listeners")
+    return int(value) if value not in (None, "") else None
+
+
 # ---------------------------------------------------------------------
 # Cliente HTTP
 # ---------------------------------------------------------------------
@@ -271,3 +285,10 @@ class LastfmClient:
             return None
         last = self.recent_tracks_page(first.total_pages, limit=1)
         return last.scrobbles[-1].played_at_utc if last.scrobbles else None
+
+    def artist_top_tags(self, artist: str) -> list[tuple[str, int]]:
+        # autocorrect=0: el nombre ya es el de Last.fm, no queremos que lo "corrija".
+        return parse_top_tags(self._request("artist.getTopTags", artist=artist, autocorrect=0))
+
+    def artist_listeners(self, artist: str) -> int | None:
+        return parse_artist_listeners(self._request("artist.getInfo", artist=artist, autocorrect=0))

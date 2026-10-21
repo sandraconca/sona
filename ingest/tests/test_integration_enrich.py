@@ -1,0 +1,186 @@
+"""Test de integración del enriquecimiento en un Postgres DESECHABLE.
+
+Igual que test_integration_db.py: solo corre con TEST_DATABASE_URL (en CI).
+Spotify y Last.fm se sustituyen por clientes falsos en memoria.
+"""
+
+import os
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from sona_ingest.db import connect, get_state, migrate
+from sona_ingest.enrich import SPOTIFY_BLOCK_KEY, Limits, run_lastfm, run_spotify
+from sona_ingest.lastfm import LastfmError, Scrobble
+from sona_ingest.load import load_scrobbles
+from sona_ingest.spotify import SpAlbum, SpArtist, SpArtistRef, SpotifyBlocked, SpTrack
+from sona_ingest.tags import Exclusions, write_tags_report
+
+URL = os.environ.get("TEST_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not URL, reason="sin TEST_DATABASE_URL")
+
+T0 = datetime(2024, 3, 1, 12, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def conn():
+    with connect(URL) as c:
+        c.execute("drop schema public cascade; create schema public")
+        migrate(c)
+        scrobbles = []
+        minute = 0
+
+        def add(artist, track, album, times):
+            nonlocal minute
+            for _ in range(times):
+                minute += 5
+                scrobbles.append(Scrobble(T0 + timedelta(minutes=minute), artist, None, track, None, album, None, None))
+
+        add("Queen", "Bohemian Rhapsody - Remastered 2011", "A Night at the Opera (2011 Remaster)", 5)
+        add("Varios A", "Canción A", "Recopilatorio Verano", 3)
+        add("Varios B", "Canción B", "Recopilatorio Verano", 2)
+        add("Desconocido", "Rareza", None, 4)
+        add("Queen", "Cola Larga", None, 1)
+        with c.transaction():
+            load_scrobbles(c, scrobbles)
+        yield c
+
+
+def sp_track(id_, name, artist, album, album_type="album", album_artists=None):
+    refs = [SpArtistRef(f"sp-{artist}", artist)]
+    album_refs = [SpArtistRef(f"sp-{a}", a) for a in (album_artists or [artist])]
+    return SpTrack(id_, name, 210000, False, refs,
+                   SpAlbum(f"alb-{album}", album, album_type, album_refs, None, "year", f"cover-{album}", 12))
+
+
+class FakeSpotify:
+    CATALOG = {
+        ("bohemian rhapsody", "queen"): [sp_track("t-br", "Bohemian Rhapsody - Remastered 2011", "Queen",
+                                                  "A Night At The Opera (2011 Remaster)")],
+        ("cancion a", "varios a"): [sp_track("t-a", "Canción A", "Varios A", "Recopilatorio Verano",
+                                             "compilation", ["Various Artists"])],
+        ("cancion b", "varios b"): [sp_track("t-b", "Canción B", "Varios B", "Recopilatorio Verano",
+                                             "compilation", ["Various Artists"])],
+        ("cola larga", "queen"): [sp_track("t-cl", "Cola Larga", "Queen", "Single")],
+    }
+
+    def __init__(self, block_after=None):
+        self.requests_made = 0
+        self.searched = []
+        self.block_after = block_after
+
+    def _count(self):
+        self.requests_made += 1
+        if self.block_after is not None and self.requests_made > self.block_after:
+            raise SpotifyBlocked(datetime.now(UTC) + timedelta(hours=3), 10800)
+
+    def search_tracks(self, track_match, artist_match):
+        self._count()
+        self.searched.append(track_match)
+        return self.CATALOG.get((track_match, artist_match), [])
+
+    def search_artists(self, artist_match):
+        self._count()
+        return []
+
+    def artist(self, artist_id):
+        self._count()
+        return SpArtist(artist_id, artist_id, f"img-{artist_id}", ["Rock"])
+
+    def track(self, track_id):
+        self._count()
+        raise AssertionError("no se usa en este test")
+
+
+def q(conn, sql, *params):
+    return conn.execute(sql, params).fetchone()[0]
+
+
+def test_prioridad_y_presupuesto(conn):
+    fake = FakeSpotify()
+    run_spotify(conn, lambda: fake, Limits(max_requests=3))
+
+    assert fake.requests_made == 3
+    # Primero las pistas con más escuchas; la de 1 escucha (cola larga) al final
+    assert fake.searched[0] == "bohemian rhapsody"
+    assert "cola larga" not in fake.searched
+
+
+def test_enriquece_pistas_albumes_y_artistas(conn):
+    run_spotify(conn, lambda: FakeSpotify(), Limits(max_requests=100))
+
+    assert q(conn, "select spotify_track_id from dim_track where name like 'Bohemian%%'") == "t-br"
+    assert q(conn, "select duration_ms from dim_track where name like 'Bohemian%%'") == 210000
+    # Álbum: Spotify pone "At The" y Last.fm "at the": coinciden al normalizar
+    assert q(conn, "select cover_url from dim_album where name like 'A Night%%'") == "cover-A Night At The Opera (2011 Remaster)"
+    # Recopilatorio partido en dos por Last.fm → mismo spotify_album_id en ambos trozos
+    assert q(conn, "select count(distinct album_key) from dim_album where spotify_album_id = 'alb-Recopilatorio Verano'") == 2
+    assert q(conn, "select album_artist_name from dim_album where name = 'Recopilatorio Verano' limit 1") == "Various Artists"
+    assert q(conn, "select album_type from dim_album where name = 'Recopilatorio Verano' limit 1") == "compilation"
+    # Artista: ID desde la pista, imagen y género desde /artists/{id}
+    assert q(conn, "select image_url from dim_artist where name = 'Queen'") == "img-sp-Queen"
+    assert q(conn, "select count(*) from bridge_artist_genre where source = 'spotify'") >= 1
+    # Sin coincidencia
+    assert q(conn, "select status from enrichment_task t join dim_track d on d.track_key = t.entity_key "
+                   "where t.entity_type = 'track' and d.name = 'Rareza'") == "not_found"
+    # Caché: una segunda ejecución no vuelve a pedir lo ya hecho
+    again = FakeSpotify()
+    run_spotify(conn, lambda: again, Limits(max_requests=100))
+    assert again.searched == []
+
+
+def test_bloqueo_por_cuota(conn):
+    run_spotify(conn, lambda: FakeSpotify(block_after=1), Limits(max_requests=100))
+    assert get_state(conn, SPOTIFY_BLOCK_KEY)["retry_after_s"] == 10800
+
+    # Mientras dure el bloqueo, ni siquiera se crea el cliente
+    def no_debe_llamarse():
+        raise AssertionError("se llamó a Spotify estando bloqueado")
+    assert run_spotify(conn, no_debe_llamarse, Limits(max_requests=100))["requests"] == 0
+
+
+def test_correccion_manual_skip(conn):
+    key = q(conn, "select track_key from dim_track where name = 'Rareza'")
+    conn.execute("insert into name_correction (entity_type, entity_key, skip) values ('track', %s, true)", (key,))
+    fake = FakeSpotify()
+    run_spotify(conn, lambda: fake, Limits(max_requests=100))
+    assert "rareza" not in fake.searched
+    assert q(conn, "select status from enrichment_task where entity_type = 'track' and entity_key = %s", key) == "skipped"
+
+
+class FakeLastfm:
+    TAGS = {
+        "Queen": [("rock", 100), ("classic rock", 80), ("seen live", 60), ("queen", 40), ("1975", 20), ("british", 15), ("glam", 5)],
+        "Varios A": [("pop", 100)],
+        "Varios B": [("pop", 100), ("rock", 30)],
+    }
+
+    def artist_top_tags(self, name):
+        if name == "Desconocido":
+            raise LastfmError(6, "The artist you supplied could not be found")
+        return self.TAGS.get(name, [])
+
+    def artist_listeners(self, name):
+        return 1000
+
+
+def test_tags_generos_e_informe(conn, tmp_path, monkeypatch):
+    excl = Exclusions(exact=["seen live", "british"], regex=["^[0-9]{4}$"])
+    monkeypatch.setattr("sona_ingest.enrich.load_exclusions", lambda: excl)
+
+    counters = run_lastfm(conn, FakeLastfm(), Limits())
+    assert counters == {"done": 3, "not_found": 1, "error": 0}
+
+    queen_genres = {r[0] for r in conn.execute(
+        "select g.name from bridge_artist_genre b join dim_genre g using (genre_key) "
+        "join dim_artist a using (artist_key) where a.name = 'Queen' and b.source = 'lastfm'")}
+    # Fuera: excluidos, año, el propio nombre del artista y el de peso < 10
+    assert queen_genres == {"rock", "classic rock"}
+    # En bruto se guardan todos los de peso ≥ 10 (para poder cambiar la lista sin volver a llamar)
+    assert q(conn, "select count(*) from lastfm_artist_tag t join dim_artist a using (artist_key) where a.name = 'Queen'") == 6
+    assert q(conn, "select lastfm_listeners from dim_artist where name = 'Queen'") == 1000
+
+    report = tmp_path / "tags.md"
+    assert write_tags_report(conn, report, excl) > 0
+    text = report.read_text(encoding="utf-8")
+    assert "| seen live |" in text and "| sí |" in text

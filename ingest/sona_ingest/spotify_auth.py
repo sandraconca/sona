@@ -121,6 +121,19 @@ def run_spotify_auth() -> None:
     _write_env_value(REPO_ROOT / ".env", "SPOTIFY_REFRESH_TOKEN", tokens["refresh_token"])
     log.info("Refresh token guardado en .env (no se muestra).")
 
+    # También en la base (tabla spotify_token), que es la que manda una vez
+    # que existe: así un token nuevo sustituye al que hubiera rotado antes.
+    try:
+        from .config import db_url
+        from .db import connect
+        from .enrich import save_refresh_token
+        with connect(db_url()) as conn:
+            if conn.execute("select to_regclass('spotify_token')").fetchone()[0]:
+                save_refresh_token(conn, tokens["refresh_token"])
+                log.info("Refresh token guardado también en la base (tabla spotify_token).")
+    except Exception as exc:  # no es crítico: el .env basta
+        log.warning("No se pudo guardar el token en la base (%s). Basta con el .env y el secret.", type(exc).__name__)
+
     # Comprobación: con el access token recién emitido pedimos tu perfil.
     me = requests.get(
         "https://api.spotify.com/v1/me",

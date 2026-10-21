@@ -1,7 +1,11 @@
-# Carga incremental desde Last.fm cada hora.
-# Mientras el backfill no esté completo, el comando no hace nada y termina
-# en verde, así que puede estar activo desde el principio.
+# Cada hora: carga incremental desde Last.fm y, en el mismo job, un lote
+# pequeño de enriquecimiento (Spotify + tags de Last.fm).
+# Mientras el backfill no esté completo, el incremental no hace nada.
 # Cada ejecución también mantiene "despierto" el proyecto de Supabase Free.
+#
+# Minutos: GitHub factura cada job redondeando al minuto. Para no pasar de
+# los 2.000 min/mes, el enriquecimiento aquí va con límites pequeños; la
+# carga inicial grande se hace en local (ver docs/proyecto.md, Fase 2).
 name: Ingesta incremental
 
 on:
@@ -15,9 +19,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  incremental:
+  ingest:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+      LASTFM_USER: ${{ secrets.LASTFM_USER }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+      SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+      # Solo el valor inicial: si Spotify lo rota, el vigente vive en la tabla spotify_token.
+      SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -27,9 +39,11 @@ jobs:
           cache-dependency-path: ingest/pyproject.toml
       - name: Instalar
         run: pip install -e ingest
+
       - name: Incremental
-        env:
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_USER: ${{ secrets.LASTFM_USER }}
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python -m sona_ingest incremental
+
+      # Hasta 50 peticiones a Spotify y medio minuto por fuente. Si Spotify
+      # está bloqueado por cuota (spotify_bloqueado_hasta), ni se le llama.
+      - name: Enriquecimiento
+        run: python -m sona_ingest enrich --max-requests 50 --max-minutes 0.5

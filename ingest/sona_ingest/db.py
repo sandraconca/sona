@@ -16,8 +16,12 @@ from .config import MIGRATIONS_DIR
 
 log = logging.getLogger(__name__)
 
-# Número arbitrario y fijo para el bloqueo "solo una ingesta a la vez".
-INGEST_LOCK_ID = 7_301_986
+# Números arbitrarios y fijos para los bloqueos "solo uno a la vez".
+# Son independientes: el enriquecimiento (que en local puede durar horas)
+# no impide que el cron siga cargando scrobbles.
+INGEST_LOCK_ID = 7_301_986          # backfill / incremental
+ENRICH_SPOTIFY_LOCK_ID = 7_301_987  # enrich --source spotify
+ENRICH_LASTFM_LOCK_ID = 7_301_988   # enrich --source lastfm
 
 
 def connect(url: str) -> psycopg.Connection:
@@ -27,16 +31,16 @@ def connect(url: str) -> psycopg.Connection:
 
 
 @contextmanager
-def ingest_lock(conn: psycopg.Connection) -> Iterator[bool]:
+def ingest_lock(conn: psycopg.Connection, lock_id: int = INGEST_LOCK_ID) -> Iterator[bool]:
     """Bloqueo de sesión para que backfill e incremental no corran a la vez
     (por ejemplo, el cron de GitHub mientras haces el backfill en tu PC).
     Devuelve False si otra ejecución ya lo tiene."""
-    got = conn.execute("select pg_try_advisory_lock(%s)", (INGEST_LOCK_ID,)).fetchone()[0]
+    got = conn.execute("select pg_try_advisory_lock(%s)", (lock_id,)).fetchone()[0]
     try:
         yield got
     finally:
         if got:
-            conn.execute("select pg_advisory_unlock(%s)", (INGEST_LOCK_ID,))
+            conn.execute("select pg_advisory_unlock(%s)", (lock_id,))
 
 
 # ---------------------------------------------------------------------

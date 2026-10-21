@@ -1,12 +1,19 @@
 """Línea de comandos: ``python -m sona_ingest <comando>``.
 
 Comandos:
-  migrate      aplica las migraciones SQL pendientes
-  backfill     carga todo el historial de Last.fm (reanudable); al acabar
-               ejecuta un incremental y compara totales con Last.fm
-  incremental  carga lo nuevo desde el último scrobble guardado
-  check        compara el total cargado con el playcount de Last.fm
-  spotify-auth obtiene el refresh token de Spotify y lo guarda en .env (una vez, en local)
+  migrate         aplica las migraciones SQL pendientes
+  backfill        carga todo el historial de Last.fm (reanudable); al acabar
+                  ejecuta un incremental y compara totales con Last.fm
+  incremental     carga lo nuevo desde el último scrobble guardado
+  check           compara el total cargado con el playcount de Last.fm
+  spotify-auth    obtiene el refresh token de Spotify y lo guarda en .env (una vez, en local)
+  enrich          enriquecimiento progresivo (Spotify y/o tags de Last.fm)
+                    --source spotify|lastfm|all   (por defecto all)
+                    --max-requests N              peticiones a Spotify (por defecto 2000)
+                    --max-minutes M               tiempo máximo por fuente
+  rebuild-genres  recalcula los géneros tras editar ingest/tags_excluidos.txt
+  report-tags     escribe docs/informes/tags.md con los 150 tags más frecuentes
+  status          estado de la cola de enriquecimiento
 """
 
 from __future__ import annotations
@@ -15,12 +22,15 @@ import argparse
 import logging
 import sys
 
-from .config import db_url, require
-from .db import connect, ingest_lock, migrate
+from .config import REPO_ROOT, db_url, require
+from .db import ENRICH_LASTFM_LOCK_ID, ENRICH_SPOTIFY_LOCK_ID, connect, ingest_lock, migrate
 from .jobs import check_counts, run_backfill, run_incremental
 from .lastfm import LastfmClient
 
 log = logging.getLogger("sona_ingest")
+
+COMMANDS = ["migrate", "backfill", "incremental", "check", "spotify-auth",
+            "enrich", "rebuild-genres", "report-tags", "status"]
 
 
 def _fmt(n: int) -> str:
@@ -45,6 +55,46 @@ def _print_check(conn, client) -> None:
         )
 
 
+def _print_status(conn) -> None:
+    from .enrich import queue_summary, spotify_blocked_until
+
+    log.info("Cola de enriquecimiento (fuente · entidad · estado · nº):")
+    for source, entity, status, n in queue_summary(conn):
+        log.info("  %-8s %-7s %-10s %s", source, entity, status, _fmt(n))
+    until = spotify_blocked_until(conn)
+    if until:
+        log.info("Spotify bloqueado hasta %s.", until.astimezone().strftime("%d/%m/%Y %H:%M"))
+
+
+def _enrich(conn, args) -> None:
+    from .enrich import Limits, make_spotify_client, run_lastfm, run_spotify
+
+    if args.source in ("spotify", "all"):
+        with ingest_lock(conn, ENRICH_SPOTIFY_LOCK_ID) as got:
+            if not got:
+                log.warning("Ya hay un enriquecimiento de Spotify en marcha. Me lo salto.")
+            else:
+                env = require("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN")
+                limits = Limits(max_requests=args.max_requests, max_minutes=args.max_minutes)
+                c = run_spotify(
+                    conn,
+                    lambda: make_spotify_client(conn, env["SPOTIFY_CLIENT_ID"], env["SPOTIFY_CLIENT_SECRET"],
+                                                env["SPOTIFY_REFRESH_TOKEN"]),
+                    limits,
+                )
+                log.info("Spotify: %d peticiones · %d enriquecidos · %d sin coincidencia · %d errores",
+                         c["requests"], c["done"], c["not_found"], c["error"])
+
+    if args.source in ("lastfm", "all"):
+        with ingest_lock(conn, ENRICH_LASTFM_LOCK_ID) as got:
+            if not got:
+                log.warning("Ya hay un enriquecimiento de Last.fm en marcha. Me lo salto.")
+            else:
+                c = run_lastfm(conn, _lastfm_client(), Limits(max_minutes=args.max_minutes))
+                log.info("Last.fm: %d artistas con tags · %d no encontrados · %d errores",
+                         c["done"], c["not_found"], c["error"])
+
+
 def main(argv: list[str] | None = None) -> int:
     # En Windows, si la salida se redirige (a un fichero o a otra herramienta),
     # Python usa cp1252 y fallaría con caracteres como «→». Forzamos UTF-8.
@@ -53,8 +103,14 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8", errors="replace")
 
     parser = argparse.ArgumentParser(prog="sona_ingest", description="Ingesta de Sona (Last.fm → Supabase)")
-    parser.add_argument("command", choices=["migrate", "backfill", "incremental", "check", "spotify-auth"])
-    parser.add_argument("-v", "--verbose", action="store_true", help="más detalle (cada página)")
+    parser.add_argument("command", choices=COMMANDS)
+    parser.add_argument("-v", "--verbose", action="store_true", help="más detalle")
+    parser.add_argument("--source", choices=["spotify", "lastfm", "all"], default="all",
+                        help="enrich: qué fuente usar (por defecto, las dos)")
+    parser.add_argument("--max-requests", type=int, default=2000,
+                        help="enrich: máximo de peticiones a Spotify en esta ejecución (por defecto 2000)")
+    parser.add_argument("--max-minutes", type=float, default=None,
+                        help="enrich: minutos máximos por fuente (por defecto, sin límite)")
     args = parser.parse_args(argv)
 
     logging.basicConfig(
@@ -74,6 +130,32 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "migrate":
             applied = migrate(conn)
             log.info("Migraciones aplicadas: %s", ", ".join(applied) if applied else "ninguna (todo al día)")
+            return 0
+
+        if args.command == "status":
+            _print_status(conn)
+            return 0
+
+        if args.command == "rebuild-genres":
+            from .tags import load_exclusions, rebuild_genres
+            log.info("Géneros de Last.fm recalculados: %d relaciones artista–género.",
+                     rebuild_genres(conn, load_exclusions()))
+            return 0
+
+        if args.command == "report-tags":
+            from .tags import load_exclusions, write_tags_report
+            path = REPO_ROOT / "docs" / "informes" / "tags.md"
+            n = write_tags_report(conn, path, load_exclusions())
+            log.info("Informe con %d tags escrito en %s", n, path.relative_to(REPO_ROOT))
+            return 0
+
+        if args.command == "enrich":
+            try:
+                _enrich(conn, args)
+            except KeyboardInterrupt:
+                log.warning("Interrumpido. Lo hecho queda guardado; relanza para continuar.")
+                return 130
+            _print_status(conn)
             return 0
 
         client = _lastfm_client()

@@ -1,0 +1,78 @@
+# Tags de Last.fm que NO son géneros y no deben aparecer como tales.
+#
+# Cómo editar:
+#   * Un tag por línea, en minúsculas (se comparan ya normalizados).
+#   * Las líneas que empiezan por "re:" son expresiones regulares
+#     (sintaxis de Postgres), por ejemplo "re:^[0-9]{4}$" = un año suelto.
+#   * "#" = comentario.
+# Después de editar, recalcula los géneros sin llamar a Last.fm:
+#   ingest\.venv\Scripts\python -m sona_ingest rebuild-genres
+#
+# Además, siempre se excluye el tag que coincide con el nombre del artista.
+
+# --- Opiniones y uso personal ---
+seen live
+favorites
+favourites
+favorite
+favourite
+my favorites
+love
+loved
+awesome
+beautiful
+amazing
+best
+cool
+albums i own
+spotify
+check out
+under 2000 listeners
+all
+
+# --- Voces (no son géneros) ---
+female vocalists
+male vocalists
+female vocalist
+male vocalist
+female vocals
+male vocals
+female fronted
+
+# --- Países y nacionalidades ---
+spanish
+spain
+español
+espanol
+british
+uk
+english
+american
+usa
+canadian
+australian
+irish
+scottish
+swedish
+norwegian
+danish
+finnish
+german
+french
+italian
+portuguese
+brazilian
+mexican
+argentina
+argentinian
+chilean
+colombian
+japanese
+korean
+puerto rico
+
+# --- Años y décadas sueltos ---
+re:^[0-9]{4}$
+re:^[0-9]{4}s$
+re:^[0-9]0s$
+re:^[0-9]{2}s$
