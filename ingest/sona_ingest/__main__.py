@@ -14,6 +14,8 @@ Comandos:
   rebuild-genres  recalcula los géneros tras editar ingest/tags_excluidos.txt
   report-tags     escribe docs/informes/tags.md con los 150 tags más frecuentes
   status          estado de la cola de enriquecimiento
+  spotify-pause   pausa Spotify para todas las ejecuciones (--reason "…")
+  spotify-resume  quita la pausa y el bloqueo de Spotify
 """
 
 from __future__ import annotations
@@ -30,7 +32,7 @@ from .lastfm import LastfmClient
 log = logging.getLogger("sona_ingest")
 
 COMMANDS = ["migrate", "backfill", "incremental", "check", "spotify-auth",
-            "enrich", "rebuild-genres", "report-tags", "status"]
+            "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume"]
 
 
 def _fmt(n: int) -> str:
@@ -64,6 +66,11 @@ def _print_status(conn) -> None:
     until = spotify_blocked_until(conn)
     if until:
         log.info("Spotify bloqueado hasta %s.", until.astimezone().strftime("%d/%m/%Y %H:%M"))
+    from .db import get_state
+    from .enrich import SPOTIFY_PAUSE_KEY
+    pause = get_state(conn, SPOTIFY_PAUSE_KEY)
+    if pause:
+        log.info("Spotify en pausa: %s", pause.get("reason"))
 
 
 def _enrich(conn, args) -> int:
@@ -125,6 +132,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="enrich: máximo de peticiones a Spotify en esta ejecución (por defecto 2000)")
     parser.add_argument("--max-minutes", type=float, default=None,
                         help="enrich: minutos máximos por fuente (por defecto, sin límite)")
+    parser.add_argument("--reason", default="pausa manual", help="spotify-pause: motivo")
     args = parser.parse_args(argv)
 
     logging.basicConfig(
@@ -144,6 +152,17 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "migrate":
             applied = migrate(conn)
             log.info("Migraciones aplicadas: %s", ", ".join(applied) if applied else "ninguna (todo al día)")
+            return 0
+
+        if args.command in ("spotify-pause", "spotify-resume"):
+            from .db import set_state
+            from .enrich import SPOTIFY_BLOCK_KEY, SPOTIFY_PAUSE_KEY
+            if args.command == "spotify-pause":
+                set_state(conn, SPOTIFY_PAUSE_KEY, {"reason": args.reason})
+                log.info("Spotify en pausa: %s", args.reason)
+            else:
+                conn.execute("delete from ingest_state where key in (%s, %s)", (SPOTIFY_PAUSE_KEY, SPOTIFY_BLOCK_KEY))
+                log.info("Spotify reanudado (sin pausa ni bloqueo).")
             return 0
 
         if args.command == "status":

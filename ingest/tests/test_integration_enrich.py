@@ -233,3 +233,23 @@ def test_spotify_y_lastfm_a_la_vez_no_se_bloquean(conn, monkeypatch):
     assert errors == []
     assert results["spotify"]["done"] > 0 and results["lastfm"]["done"] == 3
     assert q(conn, "select count(distinct source) from bridge_artist_genre") == 2
+
+
+def test_pausa_manual_y_bloqueo_tras_403(conn):
+    from sona_ingest.db import set_state
+    from sona_ingest.enrich import SPOTIFY_PAUSE_KEY, spotify_blocked_until
+    from sona_ingest.spotify import SpotifyFatalError
+
+    set_state(conn, SPOTIFY_PAUSE_KEY, {"reason": "prueba"})
+    def no_debe_llamarse():
+        raise AssertionError("se llamó a Spotify estando en pausa")
+    assert run_spotify(conn, no_debe_llamarse, Limits(max_requests=100))["requests"] == 0
+    conn.execute("delete from ingest_state where key = %s", (SPOTIFY_PAUSE_KEY,))
+
+    class Fatal(FakeSpotify):
+        def search_tracks(self, track_match, artist_match):
+            self._count()
+            raise SpotifyFatalError("403")
+    with pytest.raises(SpotifyFatalError):
+        run_spotify(conn, lambda: Fatal(), Limits(max_requests=100))
+    assert spotify_blocked_until(conn) is not None  # el cron no repetirá el 403 cada hora

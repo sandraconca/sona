@@ -34,6 +34,10 @@ log = logging.getLogger(__name__)
 API = "https://api.spotify.com/v1"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
 SEARCH_LIMIT = 10  # máximo en Development Mode
+# Mercado fijo: España. Da las versiones disponibles aquí sin depender del
+# país de la cuenta. "from_token" no sirve: en Development Mode Spotify ya
+# no da el país de la cuenta y la búsqueda responde 403 (ver docs/proyecto.md).
+MARKET = "ES"
 
 # Un 429 con Retry-After de hasta este valor se espera dentro de la misma
 # ejecución; si es mayor, se considera bloqueo y se deja para más tarde.
@@ -338,15 +342,15 @@ class SpotifyClient:
 
     def search_tracks(self, track_match: str, artist_match: str) -> list[SpTrack]:
         q = f'track:"{_quote(track_match)}" artist:"{_quote(artist_match)}"'
-        payload = self.get("/search", q=q, type="track", limit=SEARCH_LIMIT, market="from_token")
+        payload = self.get("/search", q=q, type="track", limit=SEARCH_LIMIT, market=MARKET)
         return parse_track_search(payload)
 
     def search_artists(self, artist_match: str) -> list[SpArtist]:
         q = f'artist:"{_quote(artist_match)}"'
-        return parse_artist_search(self.get("/search", q=q, type="artist", limit=SEARCH_LIMIT, market="from_token"))
+        return parse_artist_search(self.get("/search", q=q, type="artist", limit=SEARCH_LIMIT, market=MARKET))
 
     def track(self, track_id: str) -> SpTrack:
-        return parse_track(self.get(f"/tracks/{track_id}", market="from_token"))
+        return parse_track(self.get(f"/tracks/{track_id}", market=MARKET))
 
     def artist(self, artist_id: str) -> SpArtist:
         return parse_artist(self.get(f"/artists/{artist_id}"))

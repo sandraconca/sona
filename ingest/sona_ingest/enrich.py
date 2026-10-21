@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import psycopg
 
@@ -43,6 +43,12 @@ from .tags import GENRES_LOCK_ID, load_exclusions, rebuild_genres, select_tags
 log = logging.getLogger(__name__)
 
 SPOTIFY_BLOCK_KEY = "spotify_bloqueado_hasta"
+# Pausa manual de Spotify (sin fecha de fin): mientras exista, ninguna
+# ejecución (ni el cron) llama a Spotify. Se quita con 'spotify-resume'.
+SPOTIFY_PAUSE_KEY = "spotify_pausado"
+# Tras un 401/403 (error de configuración) se bloquea Spotify este tiempo,
+# para que el cron no repita el mismo error cada hora.
+FATAL_BLOCK_HOURS = 6
 MAX_ATTEMPTS = 5          # tras 5 errores seguidos, la tarea se deja en 'error'
 ARTIST_SHARE = 0.3        # parte del presupuesto de Spotify reservada a artistas
 BATCH = 50                # tareas que se leen de la cola de cada vez
@@ -530,9 +536,14 @@ def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dic
     """Una ejecución de enriquecimiento con Spotify, dentro de los límites."""
     counters = {"done": 0, "not_found": 0, "error": 0, "requests": 0}
 
+    pause = get_state(conn, SPOTIFY_PAUSE_KEY)
+    if pause:
+        log.warning("Spotify en pausa (%s). No se le llama. Para reanudar: python -m sona_ingest spotify-resume",
+                    pause.get("reason", "sin motivo"))
+        return counters
     until = spotify_blocked_until(conn)
     if until:
-        log.warning("Spotify bloqueado hasta %s (cuota). No se le llama en esta ejecución.",
+        log.warning("Spotify bloqueado hasta %s. No se le llama en esta ejecución.",
                     until.astimezone().strftime("%d/%m %H:%M"))
         return counters
 
@@ -557,7 +568,10 @@ def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dic
                     exc.retry_after_s, exc.until.astimezone().strftime("%d/%m %H:%M"))
     except SpotifyFatalError as exc:
         # La tarea en curso NO se marca como error: el problema no es suyo.
-        log.error("Parando Spotify: %s. Revisa la configuración (scopes / permisos de la app).", exc)
+        until = datetime.now(UTC) + timedelta(hours=FATAL_BLOCK_HOURS)
+        set_state(conn, SPOTIFY_BLOCK_KEY, {"until": until.isoformat(), "reason": str(exc)[:300]})
+        log.error("Parando Spotify: %s. Bloqueado %d h. Revisa la configuración (scopes / permisos de la app).",
+                  exc, FATAL_BLOCK_HOURS)
         raise
     except TooManyErrors as exc:
         log.error("Parando Spotify: %s. Mira 'last_error' en enrichment_task.", exc)
