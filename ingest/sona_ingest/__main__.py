@@ -6,6 +6,7 @@ Comandos:
                ejecuta un incremental y compara totales con Last.fm
   incremental  carga lo nuevo desde el último scrobble guardado
   check        compara el total cargado con el playcount de Last.fm
+  spotify-auth obtiene el refresh token de Spotify y lo guarda en .env (una vez, en local)
 """
 
 from __future__ import annotations
@@ -46,7 +47,7 @@ def _print_check(conn, client) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sona_ingest", description="Ingesta de Sona (Last.fm → Supabase)")
-    parser.add_argument("command", choices=["migrate", "backfill", "incremental", "check"])
+    parser.add_argument("command", choices=["migrate", "backfill", "incremental", "check", "spotify-auth"])
     parser.add_argument("-v", "--verbose", action="store_true", help="más detalle (cada página)")
     args = parser.parse_args(argv)
 
@@ -57,6 +58,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     # urllib3/requests escriben las URLs (¡con la API key!) en nivel DEBUG.
     logging.getLogger("urllib3").setLevel(logging.WARNING)
+
+    if args.command == "spotify-auth":  # no necesita base de datos
+        from .spotify_auth import run_spotify_auth
+        run_spotify_auth()
+        return 0
 
     with connect(db_url()) as conn:
         if args.command == "migrate":
