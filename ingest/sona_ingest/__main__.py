@@ -46,6 +46,12 @@ def _print_check(conn, client) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # En Windows, si la salida se redirige (a un fichero o a otra herramienta),
+    # Python usa cp1252 y fallaría con caracteres como «→». Forzamos UTF-8.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
     parser = argparse.ArgumentParser(prog="sona_ingest", description="Ingesta de Sona (Last.fm → Supabase)")
     parser.add_argument("command", choices=["migrate", "backfill", "incremental", "check", "spotify-auth"])
     parser.add_argument("-v", "--verbose", action="store_true", help="más detalle (cada página)")
