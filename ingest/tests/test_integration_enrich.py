@@ -66,6 +66,8 @@ class FakeSpotify:
 
     def __init__(self, block_after=None):
         self.requests_made = 0
+        self.search_requests = 0
+        self.first_search_at = None
         self.searched = []
         self.block_after = block_after
 
@@ -132,6 +134,9 @@ def test_enriquece_pistas_albumes_y_artistas(conn):
 def test_bloqueo_por_cuota(conn):
     run_spotify(conn, lambda: FakeSpotify(block_after=1), Limits(max_requests=100))
     assert get_state(conn, SPOTIFY_BLOCK_KEY)["retry_after_s"] == 10800
+    from sona_ingest.enrich import SPOTIFY_QUOTA_KEY
+    [obs] = get_state(conn, SPOTIFY_QUOTA_KEY)["observaciones"]
+    assert obs["retry_after_s"] == 10800 and obs["peticiones_hasta_429"] == 2
 
     # Mientras dure el bloqueo, ni siquiera se crea el cliente
     def no_debe_llamarse():

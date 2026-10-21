@@ -55,10 +55,12 @@ class SpotifyError(Exception):
 class SpotifyBlocked(Exception):
     """Spotify pide esperar mucho (cuota agotada). ``until`` = cuándo volver."""
 
-    def __init__(self, until: datetime, retry_after_s: int):
+    def __init__(self, until: datetime, retry_after_s: int, path: str = "", reason: str | None = None):
         super().__init__(f"Spotify bloqueado {retry_after_s} s, hasta {until.isoformat()}")
         self.until = until
         self.retry_after_s = retry_after_s
+        self.path = path          # endpoint que dio el 429 (p. ej. /search)
+        self.reason = reason      # p. ej. QUOTA_EXCEEDED
 
 
 class SpotifyAuthError(Exception):
@@ -261,6 +263,8 @@ class SpotifyClient:
         self._last_request = float("-inf")
         self._access_token: str | None = None
         self.requests_made = 0  # peticiones a la API (no cuenta la renovación del token)
+        self.search_requests = 0  # de ellas, búsquedas (/search): la cuota de búsqueda va aparte
+        self.first_search_at: datetime | None = None
 
     # -- token ---------------------------------------------------------
 
@@ -301,6 +305,9 @@ class SpotifyClient:
         for attempt in range(1, self.max_retries + 1):
             self._throttle()
             self.requests_made += 1
+            if path == "/search":
+                self.search_requests += 1
+                self.first_search_at = self.first_search_at or datetime.now(UTC)
             try:
                 resp = self.session.get(
                     f"{API}{path}", params=params, timeout=self.timeout,
@@ -318,7 +325,12 @@ class SpotifyClient:
                 if resp.status_code == 429:
                     retry_after = int(resp.headers.get("Retry-After") or DEFAULT_BLOCK_S)
                     if retry_after > MAX_INLINE_WAIT_S:
-                        raise SpotifyBlocked(datetime.now(UTC) + timedelta(seconds=retry_after), retry_after)
+                        try:
+                            reason = resp.json().get("error", {}).get("reason")
+                        except (ValueError, AttributeError):
+                            reason = None
+                        raise SpotifyBlocked(datetime.now(UTC) + timedelta(seconds=retry_after), retry_after,
+                                             path, reason)
                     log.warning("Spotify 429: espero %d s", retry_after)
                     self._sleep(retry_after + 1)
                     continue

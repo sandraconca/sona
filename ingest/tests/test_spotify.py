@@ -193,3 +193,25 @@ def test_429_sin_retry_after_bloquea_una_hora():
     with pytest.raises(SpotifyBlocked) as exc:
         c.get("/search")
     assert exc.value.retry_after_s == 3600
+
+
+def test_401_dos_veces_es_fatal():
+    """Primer 401 = token caducado: se renueva y se reintenta. Si vuelve a dar 401, es fatal."""
+    from sona_ingest.spotify import SpotifyFatalError
+
+    c = client(gets=[R(401), R(401)],
+               posts=[R(200, {"access_token": "a1"}), R(200, {"access_token": "a2"})])
+    with pytest.raises(SpotifyFatalError):
+        c.get("/search")
+    assert c.requests_made == 2
+
+
+def test_cuenta_busquedas_y_motivo_del_429():
+    c = client(gets=[R(200, {}), R(200, {}),
+                     R(429, {"error": {"status": 429, "reason": "QUOTA_EXCEEDED"}}, {"Retry-After": "86154"})])
+    c.get("/search")
+    c.get("/artists/x")
+    with pytest.raises(SpotifyBlocked) as exc:
+        c.get("/search")
+    assert (c.search_requests, c.requests_made) == (2, 3)
+    assert (exc.value.path, exc.value.reason, exc.value.retry_after_s) == ("/search", "QUOTA_EXCEEDED", 86154)

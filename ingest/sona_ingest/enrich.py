@@ -46,6 +46,10 @@ SPOTIFY_BLOCK_KEY = "spotify_bloqueado_hasta"
 # Pausa manual de Spotify (sin fecha de fin): mientras exista, ninguna
 # ejecución (ni el cron) llama a Spotify. Se quita con 'spotify-resume'.
 SPOTIFY_PAUSE_KEY = "spotify_pausado"
+# Observaciones de la cuota: cuántas búsquedas se hicieron en una ejecución
+# hasta el primer 429 y qué Retry-After llegó. Sirve para fijar el
+# presupuesto diario de búsquedas. Se guardan las últimas 20.
+SPOTIFY_QUOTA_KEY = "spotify_cuota_observada"
 # Tras un 401/403 (error de configuración) se bloquea Spotify este tiempo,
 # para que el cron no repita el mismo error cada hora.
 FATAL_BLOCK_HOURS = 6
@@ -563,7 +567,9 @@ def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dic
         enrich_spotify_artists(conn, client, limits, max_req, counters)
         enrich_spotify_tracks(conn, client, limits, max_req, counters)
     except SpotifyBlocked as exc:
-        set_state(conn, SPOTIFY_BLOCK_KEY, {"until": exc.until.isoformat(), "retry_after_s": exc.retry_after_s})
+        set_state(conn, SPOTIFY_BLOCK_KEY, {"until": exc.until.isoformat(), "retry_after_s": exc.retry_after_s,
+                                            "path": exc.path, "reason": exc.reason})
+        _record_quota(conn, client, exc)
         log.warning("Spotify pide esperar %d s: bloqueado hasta %s. Lo pendiente queda para después.",
                     exc.retry_after_s, exc.until.astimezone().strftime("%d/%m %H:%M"))
     except SpotifyFatalError as exc:
@@ -579,6 +585,24 @@ def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dic
     finally:
         counters["requests"] = client.requests_made
     return counters
+
+
+def _record_quota(conn: psycopg.Connection, client: SpotifyClient, exc: SpotifyBlocked) -> None:
+    """Apunta cuántas peticiones/búsquedas llevaba esta ejecución al primer 429."""
+    state = get_state(conn, SPOTIFY_QUOTA_KEY) or {"observaciones": []}
+    obs = {
+        "at": datetime.now(UTC).isoformat(),
+        "path": exc.path,
+        "reason": exc.reason,
+        "retry_after_s": exc.retry_after_s,
+        "busquedas_hasta_429": client.search_requests,
+        "peticiones_hasta_429": client.requests_made,
+        "primera_busqueda_at": client.first_search_at.isoformat() if client.first_search_at else None,
+    }
+    state["observaciones"] = (state["observaciones"] + [obs])[-20:]
+    set_state(conn, SPOTIFY_QUOTA_KEY, state)
+    log.warning("Cuota: %d búsquedas (%d peticiones en total) hasta el 429 en %s · Retry-After %d s · %s",
+                client.search_requests, client.requests_made, exc.path, exc.retry_after_s, exc.reason or "-")
 
 
 def _fmt_int(n: int) -> str:
