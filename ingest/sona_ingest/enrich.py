@@ -33,11 +33,12 @@ from .spotify import (
     SpotifyBlocked,
     SpotifyClient,
     SpotifyError,
+    SpotifyFatalError,
     SpTrack,
     pick_artist,
     pick_track,
 )
-from .tags import load_exclusions, rebuild_genres, select_tags
+from .tags import GENRES_LOCK_ID, load_exclusions, rebuild_genres, select_tags
 
 log = logging.getLogger(__name__)
 
@@ -45,7 +46,91 @@ SPOTIFY_BLOCK_KEY = "spotify_bloqueado_hasta"
 MAX_ATTEMPTS = 5          # tras 5 errores seguidos, la tarea se deja en 'error'
 ARTIST_SHARE = 0.3        # parte del presupuesto de Spotify reservada a artistas
 BATCH = 50                # tareas que se leen de la cola de cada vez
+PROGRESS_EVERY = 50       # una línea de progreso cada 50 entidades
+MAX_CONSECUTIVE_ERRORS = 10  # cortacircuitos: tantos errores seguidos = algo general va mal
 ALBUM_TYPES = {"album", "single", "compilation"}
+
+
+class TooManyErrors(Exception):
+    """Muchos errores seguidos: se para la ejecución para no gastar cuota en balde."""
+
+
+# ---------------------------------------------------------------------
+# Progreso en pantalla
+# ---------------------------------------------------------------------
+
+def _fmt_duration(seconds: float) -> str:
+    seconds = int(seconds)
+    if seconds < 60:
+        return f"{seconds} s"
+    if seconds < 3600:
+        return f"{seconds // 60} min {seconds % 60:02d} s"
+    return f"{seconds // 3600} h {seconds % 3600 // 60:02d} min"
+
+
+class Progress:
+    """Cuenta lo procesado en una fase y escribe una línea cada PROGRESS_EVERY.
+
+    El tiempo estimado se calcula con el ritmo real de esta ejecución y lo que
+    falta: el mínimo entre lo pendiente en cola y lo que queda de presupuesto.
+    """
+
+    def __init__(self, label: str, pending: int, client: SpotifyClient | None = None,
+                 stop_at_requests: int | None = None):
+        self.label = label
+        self.pending = pending
+        self.client = client
+        self.stop_at = stop_at_requests
+        self.started = time.monotonic()
+        self.requests_at_start = client.requests_made if client else 0
+        self.processed = 0
+        self.done = self.not_found = self.errors = self.skipped = 0
+        self.consecutive_errors = 0
+
+    def record(self, outcome: str) -> None:
+        self.processed += 1
+        if outcome == "error":
+            self.errors += 1
+            self.consecutive_errors += 1
+            if self.consecutive_errors >= MAX_CONSECUTIVE_ERRORS:
+                self.log_line()
+                raise TooManyErrors(f"{MAX_CONSECUTIVE_ERRORS} errores seguidos en {self.label}")
+        else:
+            self.consecutive_errors = 0
+            if outcome == "done":
+                self.done += 1
+            elif outcome == "not_found":
+                self.not_found += 1
+            else:
+                self.skipped += 1
+        if self.processed % PROGRESS_EVERY == 0:
+            self.log_line()
+
+    def _remaining(self) -> int:
+        remaining = max(self.pending - self.processed, 0)
+        if self.client and self.stop_at is not None:
+            remaining = min(remaining, max(self.stop_at - self.client.requests_made, 0))
+        return remaining
+
+    def log_line(self) -> None:
+        elapsed = time.monotonic() - self.started
+        rate = self.processed / elapsed if elapsed > 0 else 0
+        eta = _fmt_duration(self._remaining() / rate) if rate > 0 else "?"
+        requests = f" · {self.client.requests_made - self.requests_at_start} peticiones" if self.client else ""
+        log.info("  %s: %d procesados · %d hechos · %d sin coincidencia · %d errores%s · %s · faltan ~%s",
+                 self.label, self.processed, self.done, self.not_found, self.errors, requests,
+                 _fmt_duration(elapsed), eta)
+
+    def finish(self) -> None:
+        if self.processed and self.processed % PROGRESS_EVERY:
+            self.log_line()
+
+
+def _count_eligible(conn: psycopg.Connection, source: str, entity_type: str) -> int:
+    return conn.execute(
+        f"select count(*) from enrichment_task q where q.source = %(source)s and q.entity_type = %(type)s and {_ELIGIBLE}",
+        {"source": source, "type": entity_type, "max_attempts": MAX_ATTEMPTS},
+    ).fetchone()[0]
 
 # Tarea "elegible": pendiente, o con error y ya le toca reintentar.
 _ELIGIBLE = """(q.status = 'pending'
@@ -244,6 +329,19 @@ def enrich_spotify_tracks(conn: psycopg.Connection, client: SpotifyClient, limit
     def can_continue() -> bool:
         return limits.time_left() and (stop_at_requests is None or client.requests_made < stop_at_requests)
 
+    if not can_continue():
+        return
+    pending = _count_eligible(conn, "spotify", "track")
+    if not pending:
+        return
+    progress = Progress("Spotify · pistas", pending, client, stop_at_requests)
+    try:
+        _enrich_spotify_tracks_loop(conn, client, can_continue, counters, progress)
+    finally:
+        progress.finish()
+
+
+def _enrich_spotify_tracks_loop(conn, client, can_continue, counters, progress: Progress) -> None:
     while can_continue():
         batch = _next_tracks(conn, BATCH)
         if not batch:
@@ -253,6 +351,7 @@ def enrich_spotify_tracks(conn: psycopg.Connection, client: SpotifyClient, limit
                 return
             if skip:
                 mark_task(conn, "track", track_key, "spotify", "skipped")
+                progress.record("skipped")
                 continue
             # Álbumes con los que escuchas esta pista (para preferir esa edición)
             album_matches = [r[0] for r in conn.execute(
@@ -269,9 +368,12 @@ def enrich_spotify_tracks(conn: psycopg.Connection, client: SpotifyClient, limit
                     with conn.transaction():
                         mark_task(conn, "track", track_key, "spotify", "not_found", "ID forzado inexistente")
                         _set_status(conn, "dim_track", "track_key", track_key, "not_found")
+                    counters["not_found"] += 1
+                    progress.record("not_found")
                 else:
                     mark_task(conn, "track", track_key, "spotify", "error", str(exc))
                     counters["error"] += 1
+                    progress.record("error")
                 continue
 
             if sp is None:
@@ -279,9 +381,11 @@ def enrich_spotify_tracks(conn: psycopg.Connection, client: SpotifyClient, limit
                     mark_task(conn, "track", track_key, "spotify", "not_found")
                     _set_status(conn, "dim_track", "track_key", track_key, "not_found")
                 counters["not_found"] += 1
+                progress.record("not_found")
             else:
                 _apply_track(conn, track_key, artist_key, artist_match, sp)
                 counters["done"] += 1
+                progress.record("done")
 
 
 # ---------------------------------------------------------------------
@@ -340,6 +444,9 @@ def _upsert_genres(conn: psycopg.Connection, artist_key: int, genres: list[str],
 
 def _apply_artist(conn: psycopg.Connection, artist_key: int, sp: SpArtist) -> None:
     with conn.transaction():
+        # Mismo lock que rebuild_genres (Last.fm): evita que el recálculo de
+        # géneros borre un género que esta transacción está usando.
+        conn.execute("select pg_advisory_xact_lock(%s)", (GENRES_LOCK_ID,))
         conn.execute(
             """
             update dim_artist
@@ -358,6 +465,21 @@ def enrich_spotify_artists(conn: psycopg.Connection, client: SpotifyClient, limi
     def can_continue() -> bool:
         return limits.time_left() and (stop_at_requests is None or client.requests_made < stop_at_requests)
 
+    if not can_continue():
+        return
+    # Ojo: no todos los pendientes son elegibles ya (los que esperan a sus
+    # pistas); la estimación es orientativa.
+    pending = _count_eligible(conn, "spotify", "artist")
+    if not pending:
+        return
+    progress = Progress("Spotify · artistas", pending, client, stop_at_requests)
+    try:
+        _enrich_spotify_artists_loop(conn, client, can_continue, counters, progress)
+    finally:
+        progress.finish()
+
+
+def _enrich_spotify_artists_loop(conn, client, can_continue, counters, progress: Progress) -> None:
     while can_continue():
         batch = _next_artists(conn, BATCH)
         if not batch:
@@ -367,6 +489,7 @@ def enrich_spotify_artists(conn: psycopg.Connection, client: SpotifyClient, limi
                 return
             if skip:
                 mark_task(conn, "artist", artist_key, "spotify", "skipped")
+                progress.record("skipped")
                 continue
             try:
                 sp = client.artist(spotify_id) if spotify_id else pick_artist(client.search_artists(artist_match), artist_match)
@@ -376,15 +499,18 @@ def enrich_spotify_artists(conn: psycopg.Connection, client: SpotifyClient, limi
                 else:
                     mark_task(conn, "artist", artist_key, "spotify", "error", str(exc))
                     counters["error"] += 1
+                    progress.record("error")
                     continue
             if sp is None:
                 with conn.transaction():
                     mark_task(conn, "artist", artist_key, "spotify", "not_found")
                     _set_status(conn, "dim_artist", "artist_key", artist_key, "not_found")
                 counters["not_found"] += 1
+                progress.record("not_found")
             else:
                 _apply_artist(conn, artist_key, sp)
                 counters["done"] += 1
+                progress.record("done")
 
 
 # ---------------------------------------------------------------------
@@ -411,8 +537,13 @@ def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dic
         return counters
 
     sync_tasks(conn)
-    client: SpotifyClient = client_factory()
     max_req = limits.max_requests
+    log.info("Spotify · en cola: %s pistas y %s artistas pendientes · presupuesto: %s peticiones%s",
+             _fmt_int(_count_eligible(conn, "spotify", "track")),
+             _fmt_int(_count_eligible(conn, "spotify", "artist")),
+             _fmt_int(max_req) if max_req is not None else "sin límite",
+             f" · máx. {limits.max_minutes:g} min" if limits.max_minutes else "")
+    client: SpotifyClient = client_factory()
     # Reparto del presupuesto: pistas (70 %) → artistas (lo que sobre) → pistas otra vez.
     track_share = None if max_req is None else max_req - int(max_req * ARTIST_SHARE)
 
@@ -424,9 +555,20 @@ def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dic
         set_state(conn, SPOTIFY_BLOCK_KEY, {"until": exc.until.isoformat(), "retry_after_s": exc.retry_after_s})
         log.warning("Spotify pide esperar %d s: bloqueado hasta %s. Lo pendiente queda para después.",
                     exc.retry_after_s, exc.until.astimezone().strftime("%d/%m %H:%M"))
+    except SpotifyFatalError as exc:
+        # La tarea en curso NO se marca como error: el problema no es suyo.
+        log.error("Parando Spotify: %s. Revisa la configuración (scopes / permisos de la app).", exc)
+        raise
+    except TooManyErrors as exc:
+        log.error("Parando Spotify: %s. Mira 'last_error' en enrichment_task.", exc)
+        raise
     finally:
         counters["requests"] = client.requests_made
     return counters
+
+
+def _fmt_int(n: int) -> str:
+    return f"{n:,}".replace(",", ".")
 
 
 # ---------------------------------------------------------------------
@@ -452,7 +594,26 @@ def _next_lastfm_artists(conn: psycopg.Connection, limit: int) -> list[tuple]:
 def run_lastfm(conn: psycopg.Connection, client: LastfmClient, limits: Limits) -> dict[str, int]:
     counters = {"done": 0, "not_found": 0, "error": 0}
     sync_tasks(conn)
+    pending = _count_eligible(conn, "lastfm", "artist")
+    log.info("Last.fm · en cola: %s artistas pendientes (2 llamadas por artista)%s",
+             _fmt_int(pending), f" · máx. {limits.max_minutes:g} min" if limits.max_minutes else "")
+    progress = Progress("Last.fm · artistas", pending)
+    try:
+        _run_lastfm_loop(conn, client, limits, counters, progress)
+    except TooManyErrors as exc:
+        log.error("Parando Last.fm: %s. Mira 'last_error' en enrichment_task.", exc)
+        raise
+    finally:
+        progress.finish()
+        # Aunque se corte a medias, lo ya guardado se refleja en los géneros.
+        if counters["done"]:
+            relations = rebuild_genres(conn, load_exclusions())
+            log.info("Géneros de Last.fm recalculados: %d relaciones artista–género.", relations)
+    return counters
 
+
+def _run_lastfm_loop(conn, client: LastfmClient, limits: Limits, counters: dict[str, int],
+                     progress: Progress) -> None:
     while limits.time_left():
         batch = _next_lastfm_artists(conn, BATCH)
         if not batch:
@@ -467,9 +628,11 @@ def run_lastfm(conn: psycopg.Connection, client: LastfmClient, limits: Limits) -
                 if exc.code == 6:  # "artist not found"
                     mark_task(conn, "artist", artist_key, "lastfm", "not_found")
                     counters["not_found"] += 1
+                    progress.record("not_found")
                 else:
                     mark_task(conn, "artist", artist_key, "lastfm", "error", str(exc))
                     counters["error"] += 1
+                    progress.record("error")
                 continue
             with conn.transaction():
                 conn.execute("delete from lastfm_artist_tag where artist_key = %s", (artist_key,))
@@ -482,11 +645,7 @@ def run_lastfm(conn: psycopg.Connection, client: LastfmClient, limits: Limits) -
                              (listeners, artist_key))
                 mark_task(conn, "artist", artist_key, "lastfm", "done")
             counters["done"] += 1
-
-    if counters["done"]:
-        relations = rebuild_genres(conn, load_exclusions())
-        log.info("Géneros de Last.fm recalculados: %d relaciones artista–género.", relations)
-    return counters
+            progress.record("done")
 
 
 # ---------------------------------------------------------------------

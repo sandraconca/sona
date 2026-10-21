@@ -20,6 +20,9 @@ from .config import REPO_ROOT
 from .normalize import norm_safe
 
 MIN_WEIGHT = 10
+# Lock de transacción compartido con la escritura de géneros de Spotify
+# (enrich._apply_artist), para que el recálculo no choque con ella.
+GENRES_LOCK_ID = 7_301_989
 MAX_PER_ARTIST = 10
 EXCLUSIONS_FILE = REPO_ROOT / "ingest" / "tags_excluidos.txt"
 
@@ -75,6 +78,7 @@ def rebuild_genres(conn: psycopg.Connection, exclusions: Exclusions) -> int:
     params = {"min_weight": MIN_WEIGHT, "exact": exclusions.exact, "regex": exclusions.regex,
               "max_per_artist": MAX_PER_ARTIST}
     with conn.transaction():
+        conn.execute("select pg_advisory_xact_lock(%s)", (GENRES_LOCK_ID,))
         conn.execute(
             f"""
             insert into dim_genre (name)

@@ -177,3 +177,19 @@ def test_401_renueva_el_token_una_vez():
 def test_reintenta_errores_500():
     c = client(gets=[R(502), R(500), R(200, {"ok": 1})])
     assert c.get("/artists/x") == {"ok": 1}
+
+
+def test_403_es_fatal_y_no_se_reintenta():
+    from sona_ingest.spotify import SpotifyFatalError
+
+    c = client(gets=[R(403)])
+    with pytest.raises(SpotifyFatalError):
+        c.get("/search")
+    assert c.requests_made == 1
+
+
+def test_429_sin_retry_after_bloquea_una_hora():
+    c = client(gets=[R(429)])
+    with pytest.raises(SpotifyBlocked) as exc:
+        c.get("/search")
+    assert exc.value.retry_after_s == 3600

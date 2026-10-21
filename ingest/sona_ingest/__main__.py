@@ -66,8 +66,13 @@ def _print_status(conn) -> None:
         log.info("Spotify bloqueado hasta %s.", until.astimezone().strftime("%d/%m/%Y %H:%M"))
 
 
-def _enrich(conn, args) -> None:
-    from .enrich import Limits, make_spotify_client, run_lastfm, run_spotify
+def _enrich(conn, args) -> int:
+    """Devuelve 0 si todo fue bien, 1 si alguna fuente se paró por un error general.
+    Si falla una fuente, la otra se ejecuta igualmente."""
+    from .enrich import Limits, TooManyErrors, make_spotify_client, run_lastfm, run_spotify
+    from .spotify import SpotifyAuthError, SpotifyFatalError
+
+    exit_code = 0
 
     if args.source in ("spotify", "all"):
         with ingest_lock(conn, ENRICH_SPOTIFY_LOCK_ID) as got:
@@ -76,23 +81,32 @@ def _enrich(conn, args) -> None:
             else:
                 env = require("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN")
                 limits = Limits(max_requests=args.max_requests, max_minutes=args.max_minutes)
-                c = run_spotify(
-                    conn,
-                    lambda: make_spotify_client(conn, env["SPOTIFY_CLIENT_ID"], env["SPOTIFY_CLIENT_SECRET"],
-                                                env["SPOTIFY_REFRESH_TOKEN"]),
-                    limits,
-                )
-                log.info("Spotify: %d peticiones · %d enriquecidos · %d sin coincidencia · %d errores",
-                         c["requests"], c["done"], c["not_found"], c["error"])
+                try:
+                    c = run_spotify(
+                        conn,
+                        lambda: make_spotify_client(conn, env["SPOTIFY_CLIENT_ID"], env["SPOTIFY_CLIENT_SECRET"],
+                                                    env["SPOTIFY_REFRESH_TOKEN"]),
+                        limits,
+                    )
+                    log.info("Spotify: %d peticiones · %d enriquecidos · %d sin coincidencia · %d errores",
+                             c["requests"], c["done"], c["not_found"], c["error"])
+                except (SpotifyFatalError, SpotifyAuthError, TooManyErrors) as exc:
+                    log.error("Spotify se ha parado: %s", exc)
+                    exit_code = 1
 
     if args.source in ("lastfm", "all"):
         with ingest_lock(conn, ENRICH_LASTFM_LOCK_ID) as got:
             if not got:
                 log.warning("Ya hay un enriquecimiento de Last.fm en marcha. Me lo salto.")
             else:
-                c = run_lastfm(conn, _lastfm_client(), Limits(max_minutes=args.max_minutes))
-                log.info("Last.fm: %d artistas con tags · %d no encontrados · %d errores",
-                         c["done"], c["not_found"], c["error"])
+                try:
+                    c = run_lastfm(conn, _lastfm_client(), Limits(max_minutes=args.max_minutes))
+                    log.info("Last.fm: %d artistas con tags · %d no encontrados · %d errores",
+                             c["done"], c["not_found"], c["error"])
+                except TooManyErrors as exc:
+                    log.error("Last.fm se ha parado: %s", exc)
+                    exit_code = 1
+    return exit_code
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -151,12 +165,12 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "enrich":
             try:
-                _enrich(conn, args)
+                code = _enrich(conn, args)
             except KeyboardInterrupt:
                 log.warning("Interrumpido. Lo hecho queda guardado; relanza para continuar.")
                 return 130
             _print_status(conn)
-            return 0
+            return code
 
         client = _lastfm_client()
 

@@ -184,3 +184,52 @@ def test_tags_generos_e_informe(conn, tmp_path, monkeypatch):
     assert write_tags_report(conn, report, excl) > 0
     text = report.read_text(encoding="utf-8")
     assert "| seen live |" in text and "| sí |" in text
+
+
+def test_error_fatal_para_sin_marcar_tareas(conn):
+    from sona_ingest.spotify import SpotifyFatalError
+
+    class Fatal(FakeSpotify):
+        def search_tracks(self, track_match, artist_match):
+            self._count()
+            raise SpotifyFatalError("Spotify 403 en /search: Insufficient client scope")
+
+    fake = Fatal()
+    with pytest.raises(SpotifyFatalError):
+        run_spotify(conn, lambda: fake, Limits(max_requests=100))
+    assert fake.requests_made == 1  # se para a la primera
+    assert q(conn, "select count(*) from enrichment_task where status = 'error'") == 0
+
+
+def test_spotify_y_lastfm_a_la_vez_no_se_bloquean(conn, monkeypatch):
+    """Dos conexiones y dos hilos, como dos terminales. Last.fm recalcula
+    géneros mientras Spotify escribe los suyos (lock de géneros compartido)."""
+    import threading
+
+    monkeypatch.setattr("sona_ingest.enrich.load_exclusions", lambda: Exclusions([], []))
+    errors, results = [], {}
+
+    class SlowLastfm(FakeLastfm):
+        def artist_top_tags(self, name):
+            threading.Event().wait(0.05)
+            return super().artist_top_tags(name)
+
+    def worker(name, fn):
+        try:
+            with connect(URL) as c2:
+                results[name] = fn(c2)
+        except Exception as exc:  # noqa: BLE001
+            errors.append((name, exc))
+
+    threads = [
+        threading.Thread(target=worker, args=("spotify", lambda c2: run_spotify(c2, lambda: FakeSpotify(), Limits(max_requests=100)))),
+        threading.Thread(target=worker, args=("lastfm", lambda c2: run_lastfm(c2, SlowLastfm(), Limits()))),
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=60)
+    assert not any(t.is_alive() for t in threads), "algún hilo se ha quedado bloqueado"
+    assert errors == []
+    assert results["spotify"]["done"] > 0 and results["lastfm"]["done"] == 3
+    assert q(conn, "select count(distinct source) from bridge_artist_genre") == 2

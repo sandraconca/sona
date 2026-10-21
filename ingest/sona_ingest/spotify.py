@@ -38,6 +38,8 @@ SEARCH_LIMIT = 10  # máximo en Development Mode
 # Un 429 con Retry-After de hasta este valor se espera dentro de la misma
 # ejecución; si es mayor, se considera bloqueo y se deja para más tarde.
 MAX_INLINE_WAIT_S = 30
+# Si un 429 no trae Retry-After (pasa con QUOTA_EXCEEDED), se bloquea 1 h.
+DEFAULT_BLOCK_S = 3600
 
 
 class SpotifyError(Exception):
@@ -57,6 +59,11 @@ class SpotifyBlocked(Exception):
 
 class SpotifyAuthError(Exception):
     """El refresh token no sirve (revocado o caducado)."""
+
+
+class SpotifyFatalError(Exception):
+    """Error de configuración (401/403: permisos, scopes…). No es culpa de una
+    pista concreta: hay que parar la ejecución en vez de seguir gastando cuota."""
 
 
 # ---------------------------------------------------------------------
@@ -305,7 +312,7 @@ class SpotifyClient:
                     refreshed = True
                     continue
                 if resp.status_code == 429:
-                    retry_after = int(resp.headers.get("Retry-After", "60") or 60)
+                    retry_after = int(resp.headers.get("Retry-After") or DEFAULT_BLOCK_S)
                     if retry_after > MAX_INLINE_WAIT_S:
                         raise SpotifyBlocked(datetime.now(UTC) + timedelta(seconds=retry_after), retry_after)
                     log.warning("Spotify 429: espero %d s", retry_after)
@@ -313,6 +320,8 @@ class SpotifyClient:
                     continue
                 if resp.status_code == 404:
                     raise SpotifyError(404, "no existe")
+                if resp.status_code in (401, 403):
+                    raise SpotifyFatalError(f"Spotify {resp.status_code} en {path}: {resp.text[:200]}")
                 if resp.status_code < 500:
                     raise SpotifyError(resp.status_code, resp.text[:200])
                 error = SpotifyError(resp.status_code, "error del servidor")
