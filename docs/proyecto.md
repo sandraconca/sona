@@ -118,6 +118,16 @@ Decisiones de implementación (Fase 1, 20/10/2026):
 - **Incremental** cada hora (minuto 17) desde el último scrobble guardado menos 48 h, para recoger scrobbles que llegan tarde. No hace nada mientras el backfill no esté completo.
 - **Backup** semanal (domingos) con `pg_dump` del esquema `public`, guardado como artefacto 28 días.
 
+Decisiones de implementación (Fase 2, 21/10/2026):
+- **Cola de enriquecimiento** (`enrichment_task`): una tarea por entidad y fuente (pista × Spotify, artista × Spotify, artista × Last.fm). `done` = en caché, nunca se vuelve a pedir. La prioridad se calcula al vuelo por nº de escuchas: primero las pistas con **2 o más escuchas**, la cola larga (1 escucha) después. Los errores se reintentan con espera creciente (máx. 5 intentos).
+- **Cuota de Spotify**: `--max-requests` (2.000 por defecto en local; 50 por ejecución en el cron). 70 % del presupuesto para pistas, el resto para artistas. Un 429 con `Retry-After` > 30 s guarda `spotify_bloqueado_hasta` en `ingest_state` y ninguna ejecución vuelve a llamar a Spotify antes de esa hora.
+- **Refresh token**: el `.env` / secret es solo el valor inicial. Si Spotify lo rota al renovar, el nuevo se guarda en `spotify_token` (RLS sin políticas) y se usa desde entonces.
+- **Emparejamiento**: búsqueda `track:"…" artist:"…"` con `market=from_token`; se acepta un candidato solo si título y algún artista coinciden con la normalización agresiva en **ambos** lados. Si no, `not_found` (corregible a mano en `name_correction`). Se prefiere el álbum con el que se escucha la pista en Last.fm y se evitan recopilatorios si hay alternativa. Los álbumes no gastan peticiones: se rellenan desde sus pistas, solo si el nombre del álbum coincide.
+- **Artistas**: el ID de Spotify llega a través de sus pistas; un artista sin ID espera a que se procesen sus pistas con 2+ escuchas y, si no, se busca por nombre. `GET /artists/{id}` da imagen y géneros de Spotify.
+- **Recopilatorios** (decidido): no se cambia la identidad de `dim_album`. Cada trozo recibe el mismo `spotify_album_id`, `album_type = compilation` y `album_artist_name` de Spotify; las vistas de la Fase 3 agruparán por `spotify_album_id` cuando exista.
+- **Tags de Last.fm**: `artist.getTopTags` + `artist.getInfo` (oyentes). Se guardan en bruto en `lastfm_artist_tag` los de peso ≥ 10; los géneros (máx. 10 por artista) se derivan aplicando `ingest/tags_excluidos.txt` y excluyendo el tag igual al nombre del artista. Cambiar la lista y ejecutar `rebuild-genres` recalcula sin llamar a la API. Informe de revisión: `docs/informes/tags.md` (`report-tags`). Tags de pista: fuera por ahora.
+- **Ejecución**: incremental y enrich son pasos del mismo job horario. La carga inicial de Spotify se hace en local, repartida en varios días (`enrich --source spotify`, 2.000 peticiones por tanda); la de Last.fm, en local de una vez.
+
 ## 7. Funcionalidades del dashboard
 
 1. **Resumen**: KPIs (escuchas, minutos, artistas / álbumes / canciones únicos, descubrimientos) por día, semana, mes y año, con variación vs. periodo anterior; calendario-heatmap tipo GitHub.
