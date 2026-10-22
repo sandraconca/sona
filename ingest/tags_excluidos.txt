@@ -49,6 +49,8 @@ all
 rutracker
 yandex music
 esto es esparta
+wrong name
+wrong tag
 re:^(my|mine)\b
 re:^(fav|favs|favou?rites?)\b
 re:^upcoming album\b

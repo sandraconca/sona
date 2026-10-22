@@ -287,8 +287,13 @@ class LastfmClient:
         return last.scrobbles[-1].played_at_utc if last.scrobbles else None
 
     def artist_top_tags(self, artist: str) -> list[tuple[str, int]]:
-        # autocorrect=0: el nombre ya es el de Last.fm, no queremos que lo "corrija".
-        return parse_top_tags(self._request("artist.getTopTags", artist=artist, autocorrect=0))
+        # Primero autocorrect=0: el nombre ya es el de Last.fm. Si no hay tags,
+        # un segundo intento con autocorrect=1, que sigue las redirecciones de
+        # Last.fm ("Ivan Ferreiro" → "Iván Ferreiro").
+        tags = parse_top_tags(self._request("artist.getTopTags", artist=artist, autocorrect=0))
+        if not tags:
+            tags = parse_top_tags(self._request("artist.getTopTags", artist=artist, autocorrect=1))
+        return tags
 
     def artist_listeners(self, artist: str) -> int | None:
         return parse_artist_listeners(self._request("artist.getInfo", artist=artist, autocorrect=0))

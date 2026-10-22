@@ -70,11 +70,15 @@ KEYWORD_RULES: list[tuple[str, list[str]]] = [
 ]
 
 
+# Palabras clave que solo cuentan al INICIO de una palabra, porque como
+# subcadena dan falsos positivos: "emo" en "sanremo", "ska" en "alaska",
+# "dub" en "dubai". El resto vale como subcadena ("pop" en "synthpop",
+# "step" en "dubstep").
+WORD_START_ONLY = {"emo", "ska", "dub"}
+
+
 def _keyword_in(word: str, genre: str) -> bool:
-    """Las palabras clave largas valen como subcadena ("step" en "dubstep").
-    Las de 3 letras o menos solo al inicio de una palabra, para evitar falsos
-    positivos: "emo" no debe coincidir en "sanremo", ni "ska" en "alaska"."""
-    if len(word) <= 3:
+    if word in WORD_START_ONLY:
         return re.search(rf"(?<![a-z0-9]){re.escape(word)}", genre) is not None
     return word in genre
 

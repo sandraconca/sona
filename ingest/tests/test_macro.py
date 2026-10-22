@@ -26,6 +26,8 @@ from sona_ingest.macro import (
     ("soundtrack", "Bandas sonoras y musicales"),
     ("bedroom pop", "Indie y alternativa"),             # indie antes que pop
     ("k-pop", "Pop"),
+    ("synthpop", "Pop"),                                # "pop" vale como subcadena
+    ("hyperpop", "Pop"),
     ("sanremo", OTHER),                                 # "emo" solo al inicio de palabra
     ("emo rap", "Hip hop y rap"),
     ("copla", OTHER),                                   # sin palabra clave (el CSV la asigna)
