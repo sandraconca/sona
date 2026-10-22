@@ -1,0 +1,27 @@
+# Sinónimos de géneros que la regla automática no cubre.
+#
+# La regla automática ya junta los tags que solo se diferencian en
+# mayúsculas, guiones o espacios ("hip-hop" = "hip hop" = "hiphop") y
+# muestra la forma más usada. Aquí va lo demás.
+#
+# Formato:  nombre que se muestra: variante, variante, …
+# Tras editar:  rebuild-genres  y  report-tags
+
+rnb: r&b, r and b, rhythm and blues, rhythm & blues
+drum and bass: dnb, d&b, drum & bass, drum n bass, drum'n'bass
+rock and roll: rock n roll, rock & roll, rock'n'roll, rocknroll
+soundtrack: ost, original soundtrack, score, film score, soundtracks
+world: world music
+eurovision: eurovision song contest, esc
+latin: latino
+musical: musicals
+composer: composers
+drag: drag queen, drag queens
+alternative pop: alt-pop, alt pop
+alternative rnb: alternative r&b, alt-rnb, alt r&b
+lo-fi hip-hop: lo-fi hip hop, lofi hip hop, lo-fi beat, lofi beats, lo-fi beats
+electronic: electronic music
+dance-pop: dance pop
+neoclassical: neo-classical, neo classical
+power pop: powerpop
+synthpop: synth pop, synth-pop

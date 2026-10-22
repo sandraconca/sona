@@ -1,36 +1,66 @@
-# Tags de Last.fm que NO son géneros y no deben aparecer como tales.
+# Tags de Last.fm que NO son géneros.
 #
 # Cómo editar:
-#   * Un tag por línea, en minúsculas (se comparan ya normalizados).
-#   * Las líneas que empiezan por "re:" son expresiones regulares
-#     (sintaxis de Postgres), por ejemplo "re:^[0-9]{4}$" = un año suelto.
+#   * Un tag por línea. Se compara sin mayúsculas, guiones ni espacios:
+#     "seen live" excluye también "Seen-Live" y "seenlive".
+#   * Las líneas que empiezan por "re:" son expresiones regulares (Python)
+#     sobre el tag en minúsculas. Ej.: "re:^[0-9]{4}$" = un año suelto.
 #   * "#" = comentario.
 # Después de editar, recalcula los géneros sin llamar a Last.fm:
 #   ingest\.venv\Scripts\python -m sona_ingest rebuild-genres
+#   ingest\.venv\Scripts\python -m sona_ingest report-tags
 #
 # Además, siempre se excluye el tag que coincide con el nombre del artista.
+# OJO: "latin" NO está excluido: es un género. Tampoco los géneros con
+# nacionalidad ("spanish pop", "k-pop", "rock argentino"…): solo se excluye
+# el país o gentilicio suelto.
 
-# --- Opiniones y uso personal ---
+# =====================================================================
+# 1. Tags personales y de organización
+# =====================================================================
 seen live
 favorites
 favourites
 favorite
 favourite
 my favorites
+my favourites
+my top songs
+fav
+favs
 love
 loved
+love it
 awesome
-beautiful
 amazing
 best
+good
+great
 cool
 albums i own
 spotify
 check out
+to check
+to tag
+need to rate
+to listen
 under 2000 listeners
 all
+rutracker
+yandex music
+esto es esparta
+re:^(my|mine)\b
+re:^(fav|favs|favou?rites?)\b
+re:^upcoming album\b
+re:\blidarr\b
+re:^under [0-9]+ listeners$
+# Basura: una sola letra o solo números y signos ("c", "3-5")
+re:^.$
+re:^[0-9\s\-\./]+$
 
-# --- Voces (no son géneros) ---
+# =====================================================================
+# 2. Voces (no son géneros)
+# =====================================================================
 female vocalists
 male vocalists
 female vocalist
@@ -38,41 +68,401 @@ male vocalist
 female vocals
 male vocals
 female fronted
+spanish female vocalists
+spanish or latin artists
 
-# --- Países y nacionalidades ---
-spanish
+# =====================================================================
+# 3. Décadas y años
+# =====================================================================
+re:^'?[0-9]0'?s$
+re:^(19|20)[0-9]0'?s$
+re:^(19|20)[0-9]{2}$
+re:^años [0-9]{2,4}$
+re:^(fifties|sixties|seventies|eighties|nineties|noughties)$
+
+# =====================================================================
+# 4. Estados de ánimo
+# =====================================================================
+chill
+sad
+beautiful
+happy
+melancholy
+melancholic
+melancholia
+mellow
+relax
+relaxing
+calm
+upbeat
+energetic
+romantic
+sexy
+dreamy
+ethereal
+atmospheric
+emotional
+uplifting
+party
+fun
+catchy
+cute
+nostalgic
+nostalgia
+sweet
+hypnotic
+peaceful
+haunting
+feel good
+feelgood
+summer
+heartbreak
+angry
+aggressive
+epic
+dark
+moody
+soothing
+lovely
+
+# =====================================================================
+# 5. Países y gentilicios (inglés, español y lengua propia)
+# =====================================================================
+# --- España y sus lenguas ---
 spain
+spanish
+españa
+espana
 español
 espanol
-british
+española
+espanola
+españoles
+spanish artist
+catalan
+catala
+català
+catalunya
+catalonia
+catalana
+basque
+euskadi
+euskal herria
+vasco
+galician
+galego
+galicia
+gallego
+andalucia
+andalusian
+# --- Europa ---
 uk
+united kingdom
+great britain
+britain
+british
+england
 english
-american
-usa
-canadian
-australian
-irish
+scotland
 scottish
-swedish
-norwegian
-danish
-finnish
-german
+wales
+welsh
+northern ireland
+ireland
+irish
+eire
+france
 french
+francia
+francés
+frances
+française
+francaise
+germany
+german
+deutschland
+deutsch
+alemania
+alemán
+aleman
+italy
 italian
+italia
+italiano
+italiana
+portugal
 portuguese
-brazilian
+português
+portugues
+portugués
+netherlands
+dutch
+holland
+nederland
+nederlands
+holandés
+holandes
+belgium
+belgian
+belgique
+belgië
+bélgica
+switzerland
+swiss
+schweiz
+suisse
+suiza
+suizo
+austria
+austrian
+österreich
+osterreich
+sweden
+swedish
+sverige
+svensk
+suecia
+sueco
+norway
+norwegian
+norge
+norsk
+noruega
+noruego
+denmark
+danish
+danmark
+dansk
+dinamarca
+danés
+danes
+finland
+finnish
+suomi
+suomalainen
+finlandia
+finlandés
+iceland
+icelandic
+ísland
+islandia
+islandés
+poland
+polish
+polska
+polski
+polonia
+polaco
+czech
+czech republic
+czechia
+česko
+czeck
+slovakia
+slovak
+hungary
+hungarian
+magyar
+hungría
+hungria
+romania
+romanian
+română
+rumania
+rumano
+bulgaria
+bulgarian
+greece
+greek
+ελληνικά
+grecia
+griego
+croatia
+croatian
+hrvatska
+serbia
+serbian
+srbija
+slovenia
+slovenian
+bosnia
+albania
+albanian
+estonia
+estonian
+eesti
+latvia
+latvian
+lithuania
+lithuanian
+ukraine
+ukrainian
+україна
+ucrania
+ucraniano
+russia
+russian
+россия
+русский
+rusia
+ruso
+rusa
+belarus
+belarusian
+turkey
+turkish
+türkiye
+türk
+turquía
+turco
+cyprus
+malta
+luxembourg
+monaco
+scandinavian
+scandinavia
+nordic
+european
+europe
+europa
+europeo
+balkan
+# --- América ---
+usa
+us
+united states
+america
+american
+estados unidos
+estadounidense
+canada
+canadian
+quebec
+québec
+mexico
+méxico
 mexican
-argentina
-argentinian
-chilean
-colombian
-japanese
-korean
+mexicano
+mexicana
+cuba
+cuban
+cubano
 puerto rico
-
-# --- Años y décadas sueltos ---
-re:^[0-9]{4}$
-re:^[0-9]{4}s$
-re:^[0-9]0s$
-re:^[0-9]{2}s$
+puerto rican
+puertorriqueño
+dominican republic
+república dominicana
+dominican
+dominicano
+jamaica
+jamaican
+haiti
+haitian
+argentina
+argentine
+argentinian
+argentino
+chile
+chilean
+chileno
+colombia
+colombian
+colombiano
+venezuela
+venezuelan
+venezolano
+peru
+perú
+peruvian
+peruano
+ecuador
+ecuadorian
+bolivia
+paraguay
+uruguay
+uruguayan
+uruguayo
+brazil
+brasil
+brazilian
+brasileiro
+brasileño
+panama
+panamá
+panamanian
+costa rica
+guatemala
+honduras
+el salvador
+nicaragua
+latin america
+latin american
+latinoamerica
+latinoamérica
+latinoamericano
+hawaii
+hawaiian
+# --- Asia y Oceanía ---
+japan
+japanese
+日本
+japón
+japon
+japonés
+korea
+korean
+south korea
+한국
+corea
+coreano
+china
+chinese
+中国
+chino
+taiwan
+taiwanese
+hong kong
+india
+indian
+pakistan
+indonesia
+indonesian
+philippines
+filipino
+thailand
+thai
+vietnam
+vietnamese
+malaysia
+singapore
+israel
+israeli
+iran
+iranian
+persian
+lebanon
+lebanese
+arabic
+australia
+australian
+aussie
+new zealand
+kiwi
+nz
+# --- África ---
+africa
+african
+south africa
+south african
+nigeria
+nigerian
+ghana
+ghanaian
+senegal
+mali
+morocco
+moroccan
+egypt
+egyptian
+algeria
+algerian
