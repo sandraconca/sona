@@ -43,7 +43,10 @@ jobs:
       - name: Incremental
         run: python -m sona_ingest incremental
 
-      # Hasta 50 peticiones a Spotify y medio minuto por fuente. Si Spotify
-      # está bloqueado por cuota (spotify_bloqueado_hasta), ni se le llama.
+      # Spotify: hasta 100 búsquedas por ejecución, descontadas del presupuesto
+      # diario compartido (690 por ventana de 24 h, ver docs/proyecto.md). Con
+      # el presupuesto agotado solo hace GET de artistas (cuota aparte).
+      # Si Spotify está en pausa o bloqueado, ni se le llama.
+      # Un lock impide que corra a la vez que una tanda manual.
       - name: Enriquecimiento
-        run: python -m sona_ingest enrich --max-requests 50 --max-minutes 0.5
+        run: python -m sona_ingest enrich --max-searches 100 --max-requests 200 --max-minutes 3
