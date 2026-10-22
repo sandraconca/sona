@@ -285,7 +285,7 @@ def write_macro_report(conn: psycopg.Connection, path: Path) -> None:
     lines += [
         "",
         f"**En Otros:** {pct(plays.get(OTHER, 0), total)} de las escuchas. "
-        f"**Sin género** (artistas sin tags de Last.fm útiles): {pct(plays.get(NO_GENRE, 0), total)}.",
+        f"**Sin género** (artistas sin tags de Last.fm ni géneros de Spotify): {pct(plays.get(NO_GENRE, 0), total)}.",
         "",
         "## Los 30 géneros con más escuchas que caen en Otros",
         "",
