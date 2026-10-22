@@ -137,6 +137,8 @@ def build_tag_map(tag_counts: list[tuple[str, int]], exclusions: Exclusions,
     for key, members in groups.items():
         # Nombre: el del fichero de sinónimos o, si no, la forma más usada.
         name = canonical_of.get(key) or sorted(members, key=lambda m: (-m[1], len(m[0]), m[0]))[0][0]
+        if exclusions.excludes(name):
+            continue  # p. ej. "esc" → "eurovision", y "eurovision" está excluido
         for tag, _ in members:
             tag_map[tag] = name
     return tag_map

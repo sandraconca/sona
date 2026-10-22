@@ -59,6 +59,30 @@ re:^.$
 re:^[0-9\s\-\./]+$
 
 # =====================================================================
+# 1b. Programas de televisión, concursos y festivales (decisión 22/10)
+# =====================================================================
+x factor
+operacion triunfo
+operación triunfo
+ot 2017
+re:^ot ?[0-9]{4}$
+eurovision
+re:eurovisi[oó]n
+american idol
+
+# =====================================================================
+# 1c. Instrumentos, formatos y roles que no son géneros (decisión 22/10)
+# =====================================================================
+acoustic
+instrumental
+dj
+girl groups
+composer
+composers
+queer
+oldies
+
+# =====================================================================
 # 2. Voces (no son géneros)
 # =====================================================================
 female vocalists
@@ -467,3 +491,98 @@ egypt
 egyptian
 algeria
 algerian
+afrikaans
+cypriot
+
+# =====================================================================
+# 6. Ciudades y regiones (misma regla que los países, decisión 22/10)
+# =====================================================================
+# --- España ---
+madrid
+barcelona
+valencia
+sevilla
+seville
+bilbao
+malaga
+málaga
+alicante
+zaragoza
+granada
+murcia
+vigo
+a coruña
+coruña
+asturias
+asturies
+canarias
+canary islands
+mallorca
+ibiza
+# --- Resto del mundo ---
+london
+manchester
+liverpool
+bristol
+glasgow
+dublin
+paris
+berlin
+hamburg
+munich
+amsterdam
+brussels
+stockholm
+oslo
+copenhagen
+reykjavik
+lisbon
+lisboa
+rome
+roma
+milan
+milano
+vienna
+prague
+budapest
+warsaw
+moscow
+new york
+nyc
+brooklyn
+los angeles
+la
+san francisco
+california
+chicago
+detroit
+atlanta
+nashville
+seattle
+portland
+austin
+texas
+miami
+florida
+new orleans
+boston
+philadelphia
+toronto
+montreal
+vancouver
+mexico city
+ciudad de mexico
+cdmx
+buenos aires
+santiago
+bogota
+bogotá
+medellin
+medellín
+sao paulo
+são paulo
+rio de janeiro
+tokyo
+seoul
+melbourne
+sydney
