@@ -323,7 +323,7 @@ class CorrectionsResult:
     unresolved: list[str]
 
 
-def load_corrections(conn: psycopg.Connection, path: Path = CORRECTIONS_FILE) -> CorrectionsResult:
+def load_corrections(conn: psycopg.Connection, path: Path | None = None) -> CorrectionsResult:
     """Carga el CSV de correcciones en name_correction (el CSV manda: lo que
     se quita del CSV se quita de la tabla). Las entidades cuya corrección es
     nueva o ha cambiado vuelven a 'pending' para procesarse otra vez.
@@ -331,6 +331,7 @@ def load_corrections(conn: psycopg.Connection, path: Path = CORRECTIONS_FILE) ->
     Columnas: tipo (pista | artista), artista, pista, spotify_id, omitir (sí/no), nota.
     Las líneas que empiezan por "#" son comentarios.
     """
+    path = path or CORRECTIONS_FILE
     if not path.exists():
         return CorrectionsResult(0, 0, [])
     lines = [ln for ln in path.read_text(encoding="utf-8-sig").splitlines() if ln.strip() and not ln.lstrip().startswith("#")]

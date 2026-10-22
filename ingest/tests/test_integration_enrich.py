@@ -144,9 +144,13 @@ def test_bloqueo_por_cuota(conn):
     assert run_spotify(conn, no_debe_llamarse, Limits(max_requests=100))["requests"] == 0
 
 
-def test_correccion_manual_skip(conn):
+def test_correccion_manual_skip(conn, tmp_path, monkeypatch):
     key = q(conn, "select track_key from dim_track where name = 'Rareza'")
-    conn.execute("insert into name_correction (entity_type, entity_key, skip) values ('track', %s, true)", (key,))
+    csv_file = tmp_path / "correcciones.csv"
+    csv_file.write_text("tipo,artista,pista,spotify_id,omitir,nota
+pista,Desconocido,Rareza,,sí,
+", encoding="utf-8")
+    monkeypatch.setattr("sona_ingest.enrich.CORRECTIONS_FILE", csv_file)
     fake = FakeSpotify()
     run_spotify(conn, lambda: fake, Limits(max_requests=100))
     assert "rareza" not in fake.searched

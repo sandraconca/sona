@@ -18,6 +18,7 @@ from sona_ingest.enrich import (
     load_corrections,
     run_spotify,
     search_budget_status,
+    sync_tasks,
 )
 from sona_ingest.lastfm import Scrobble
 from sona_ingest.load import load_scrobbles
@@ -116,6 +117,7 @@ def test_segunda_busqueda_para_duos(conn):
 
 
 def test_correcciones_csv(conn, tmp_path):
+    sync_tasks(conn)
     csv_file = tmp_path / "correcciones.csv"
     csv_file.write_text(
         "# comentario\n"
