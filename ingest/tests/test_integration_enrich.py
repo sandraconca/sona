@@ -147,9 +147,7 @@ def test_bloqueo_por_cuota(conn):
 def test_correccion_manual_skip(conn, tmp_path, monkeypatch):
     key = q(conn, "select track_key from dim_track where name = 'Rareza'")
     csv_file = tmp_path / "correcciones.csv"
-    csv_file.write_text("tipo,artista,pista,spotify_id,omitir,nota
-pista,Desconocido,Rareza,,sí,
-", encoding="utf-8")
+    csv_file.write_text("tipo,artista,pista,spotify_id,omitir,nota\npista,Desconocido,Rareza,,sí,\n", encoding="utf-8")
     monkeypatch.setattr("sona_ingest.enrich.CORRECTIONS_FILE", csv_file)
     fake = FakeSpotify()
     run_spotify(conn, lambda: fake, Limits(max_requests=100))
