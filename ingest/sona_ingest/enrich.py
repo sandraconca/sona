@@ -36,6 +36,7 @@ import psycopg
 from .config import REPO_ROOT
 from .db import get_state, set_state
 from .lastfm import LastfmClient, LastfmError
+from .macro import rebuild_macros
 from .normalize import norm_match, norm_query, norm_safe, split_collab
 from .spotify import (
     SpAlbum,
@@ -971,7 +972,8 @@ def run_lastfm(conn: psycopg.Connection, client: LastfmClient, limits: Limits) -
         # Aunque se corte a medias, lo ya guardado se refleja en los géneros.
         if counters["done"]:
             relations = rebuild_genres(conn, load_exclusions(), load_synonyms())
-            log.info("Géneros de Last.fm recalculados: %d relaciones artista–género.", relations)
+            rebuild_macros(conn)
+            log.info("Géneros de Last.fm y macrogéneros recalculados: %d relaciones artista–género.", relations)
     return counters
 
 

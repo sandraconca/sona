@@ -1,0 +1,80 @@
+# Macrogénero de cada género (decisiones explícitas). Los géneros que no
+# están aquí se asignan por palabras clave (ver ingest/sona_ingest/macro.py).
+#
+# Columnas:
+#   genero    nombre del género tal como sale en docs/informes/tags.md
+#   macro     uno de: Pop | Indie y alternativa | Rock y punk | Electrónica y baile |
+#             Hip hop y rap | "R&B, soul y jazz" | "Folk, country y cantautor" |
+#             "Latina, urbana y flamenco" | "Ambient, experimental y clásica" |
+#             Bandas sonoras y musicales | Reggae y músicas del mundo | Otros
+#             (los que llevan coma, entre comillas)
+#   generico  "si" = tag muy general: cuenta la mitad al elegir el macro principal
+#             de un artista, para no tapar a los géneros más específicos.
+#
+# Tras editar:  rebuild-genres  y  report-macros
+genero,macro,generico
+# --- Genéricos ---
+pop,Pop,si
+indie,Indie y alternativa,si
+alternative,Indie y alternativa,si
+rock,Rock y punk,si
+electronic,Electrónica y baile,si
+dance,Electrónica y baile,si
+experimental,"Ambient, experimental y clásica",si
+singer-songwriter,"Folk, country y cantautor",si
+# --- Pop (la palabra clave los mandaba a otra familia) ---
+electropop,Pop,
+pop rock,Pop,
+easy listening,Pop,
+ballad,Pop,
+# --- Indie y alternativa ---
+indie rock,Indie y alternativa,
+alternative rock,Indie y alternativa,
+britpop,Indie y alternativa,
+slowcore,Indie y alternativa,
+noise pop,Indie y alternativa,
+pop independiente,Indie y alternativa,
+alternativo,Indie y alternativa,
+# --- Rock y punk ---
+psychedelic,Rock y punk,
+new wave,Rock y punk,
+ethereal wave,Rock y punk,
+crank wave,Rock y punk,
+screamo,Rock y punk,
+blues rock,Rock y punk,
+# --- Electrónica y baile ---
+downtempo,Electrónica y baile,
+chillout,Electrónica y baile,
+trip-hop,Electrónica y baile,
+chillwave,Electrónica y baile,
+wonky,Electrónica y baile,
+glitch,Electrónica y baile,
+glitch hop,Electrónica y baile,
+minimal,Electrónica y baile,
+complextro,Electrónica y baile,
+8-bit,Electrónica y baile,
+chiptune,Electrónica y baile,
+eurodance,Electrónica y baile,
+neurofunk,Electrónica y baile,
+pc music,Electrónica y baile,
+# --- Hip hop y rap ---
+beats,Hip hop y rap,
+chillhop,Hip hop y rap,
+crunk,Hip hop y rap,
+# --- R&B, soul y jazz ---
+urban,"R&B, soul y jazz",
+swing,"R&B, soul y jazz",
+neo-swing,"R&B, soul y jazz",
+# --- Folk, country y cantautor ---
+chanson,"Folk, country y cantautor",
+chanson francaise,"Folk, country y cantautor",
+# --- Latina, urbana y flamenco ---
+copla,"Latina, urbana y flamenco",
+# --- Ambient, experimental y clásica ---
+avant-garde,"Ambient, experimental y clásica",
+opera,"Ambient, experimental y clásica",
+# --- Bandas sonoras y musicales ---
+film,Bandas sonoras y musicales,
+# --- Reggae y músicas del mundo ---
+dancehall,Reggae y músicas del mundo,
+fado,Reggae y músicas del mundo,

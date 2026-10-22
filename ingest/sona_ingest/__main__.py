@@ -17,6 +17,7 @@ Comandos:
   renormalize     recalcula name_match tras cambiar las reglas de normalización
   rebuild-genres  recalcula los géneros tras editar tags_excluidos.txt / tags_sinonimos.txt
   report-tags     escribe docs/informes/tags.md con los 150 géneros con más escuchas
+  report-macros   escribe docs/informes/macrogeneros.md (reparto por macrogénero y revisión)
   status          estado de la cola de enriquecimiento
   spotify-pause   pausa Spotify para todas las ejecuciones (--reason "…")
   spotify-resume  quita la pausa y el bloqueo de Spotify
@@ -37,7 +38,7 @@ log = logging.getLogger("sona_ingest")
 
 COMMANDS = ["migrate", "backfill", "incremental", "check", "spotify-auth",
             "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
-            "load-corrections", "renormalize"]
+            "load-corrections", "renormalize", "report-macros"]
 
 
 def _fmt(n: int) -> str:
@@ -187,9 +188,21 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.command == "rebuild-genres":
+            from .macro import MACRO_ORDER, NO_GENRE, rebuild_macros
             from .tags import load_exclusions, load_synonyms, rebuild_genres
             log.info("Géneros de Last.fm recalculados: %d relaciones artista–género.",
                      rebuild_genres(conn, load_exclusions(), load_synonyms()))
+            per_macro = rebuild_macros(conn)
+            log.info("Macrogénero principal por artista:")
+            for macro in MACRO_ORDER + [NO_GENRE]:
+                log.info("  %-34s %s artistas", macro, _fmt(per_macro.get(macro, 0)))
+            return 0
+
+        if args.command == "report-macros":
+            from .macro import write_macro_report
+            path = REPO_ROOT / "docs" / "informes" / "macrogeneros.md"
+            write_macro_report(conn, path)
+            log.info("Informe escrito en %s", path.relative_to(REPO_ROOT))
             return 0
 
         if args.command == "report-tags":
