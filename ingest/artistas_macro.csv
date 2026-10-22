@@ -1,0 +1,13 @@
+# Macrogénero principal asignado A MANO a artistas concretos. Tiene prioridad
+# sobre todo lo demás (manual → tags de Last.fm → géneros de Spotify).
+#
+# Columnas:
+#   artista  nombre tal como sale en Last.fm (mayúsculas y espacios dan igual)
+#   macro    uno de los 12 macrogéneros (los que llevan coma, entre comillas)
+#   nota     texto libre
+#
+# Tras editar:  rebuild-genres  y  report-macros
+artista,macro,nota
+Florence + the Machine,Indie y alternativa,Last.fm no devuelve tags para ella
+Taylor Swift,Pop,los tags de country la llevaban a Folk
+Troye Sivan,Pop,indie pop la llevaba a Indie

@@ -51,6 +51,27 @@ def test_csv_con_macro_invalido(tmp_path):
         load_macro_csv(f)
 
 
+def test_genericos_no_se_acumulan():
+    # electronic 80 + dance 70 (genéricos de Electrónica): solo cuenta el mayor, a la mitad → 40
+    # frente a synthpop 50 (específico de Pop) → gana Pop
+    w = [("Electrónica y baile", 80, True), ("Electrónica y baile", 70, True), ("Pop", 50, False)]
+    assert pick_main_macro(w) == "Pop"
+    # los específicos sí se suman: house 30 + techno 30 + genérico 80/2 = 100
+    w = [("Electrónica y baile", 80, True), ("Electrónica y baile", 30, False),
+         ("Electrónica y baile", 30, False), ("Pop", 90, False)]
+    assert pick_main_macro(w) == "Electrónica y baile"
+
+
+def test_csv_de_artistas(tmp_path):
+    from sona_ingest.macro import load_artist_csv
+    real = load_artist_csv()
+    assert ("Taylor Swift", "Pop") in [(a, m) for a, m, _ in real]
+    f = tmp_path / "a.csv"
+    f.write_text("artista,macro,nota\nAlguien,Popero,\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_artist_csv(f)
+
+
 def test_genericos_cuentan_la_mitad():
     # pop 100 genérico (= 50) frente a country 60 → Folk
     assert pick_main_macro([("Pop", 100, True), ("Folk, country y cantautor", 60, False)]) == "Folk, country y cantautor"

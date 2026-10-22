@@ -71,6 +71,11 @@ re:^ot ?[0-9]{4}$
 eurovision
 re:eurovisi[oó]n
 american idol
+the voice
+tu cara me suena
+icarly
+nickelodeon
+amici
 
 # =====================================================================
 # 1c. Instrumentos, formatos y roles que no son géneros (decisión 22/10)
@@ -83,6 +88,19 @@ composer
 composers
 queer
 oldies
+
+# =====================================================================
+# 1d. Sellos y etiquetas sueltas (decisión 23/10)
+# =====================================================================
+ninja tune
+stones throw
+legend
+friday
+fun fun fun fun
+actor
+actress
+actors
+lgbt
 
 # =====================================================================
 # 2. Voces (no son géneros)

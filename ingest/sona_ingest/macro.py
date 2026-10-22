@@ -5,15 +5,20 @@ Cómo se decide el macrogénero de cada GÉNERO:
 2. Si no, por palabras clave, en orden: gana la primera regla cuyo término
    aparezca en el nombre del género. Si ninguna coincide → "Otros".
 
-Cómo se decide el macrogénero PRINCIPAL de cada ARTISTA:
-* Se suman los pesos de sus géneros de Last.fm (bridge_artist_genre) por
-  macrogénero; los marcados ``generico = si`` (pop, indie, rock… a secas)
-  cuentan la mitad, para que no tapen a los más específicos.
-* Gana la suma mayor; en empate, el que va antes en MACRO_ORDER.
-* Sin ningún género → "Sin género" (distinto de "Otros").
+Cómo se decide el macrogénero PRINCIPAL de cada ARTISTA, por prioridad:
+1. Manual: ``ingest/artistas_macro.csv`` (artista, macro, nota).
+2. Tags de Last.fm (bridge_artist_genre, source = 'lastfm', con peso).
+3. Si el artista no tiene ningún género de Last.fm: géneros de Spotify, con
+   las mismas reglas de mapeo y peso 100 cada uno (Spotify no da pesos).
+Puntuación de cada macro (casos 2 y 3): suma de los pesos de los géneros
+ESPECÍFICOS + la mitad del peso del género GENÉRICO más fuerte de ese macro
+(los genéricos no se acumulan: "electronic" + "dance" no suman dos veces).
+Gana la puntuación mayor; en empate, el que va antes en MACRO_ORDER.
+Sin ningún género → "Sin género" (distinto de "Otros").
 Cada escucha cuenta solo en el macrogénero principal de su artista.
 
-Se guarda en tablas (genre_macro y artist_macro_genre) para las vistas de la Fase 3.
+Se guarda en tablas (genre_macro y artist_macro_genre, con la fuente de la
+decisión en ``source``) para las vistas de la Fase 3.
 """
 
 from __future__ import annotations
@@ -32,6 +37,8 @@ from .config import REPO_ROOT
 log = logging.getLogger(__name__)
 
 MACRO_CSV = REPO_ROOT / "ingest" / "generos_macro.csv"
+ARTISTS_CSV = REPO_ROOT / "ingest" / "artistas_macro.csv"
+SPOTIFY_GENRE_WEIGHT = 100  # Spotify no da pesos: cada género cuenta como un tag de peso 100
 
 # Orden de visualización (y desempate).
 MACRO_ORDER = [
@@ -123,25 +130,66 @@ def macro_for(genre: str, csv_rows: dict[str, MacroRow]) -> MacroRow:
     return row or MacroRow(keyword_macro(genre), False)
 
 
+def macro_scores(weights: list[tuple[str, float, bool]]) -> dict[str, float]:
+    """(macro, peso, generico) → puntuación por macro: suma de los específicos
+    + la mitad del genérico de más peso (los genéricos no se acumulan)."""
+    specific: dict[str, float] = defaultdict(float)
+    generic_max: dict[str, float] = defaultdict(float)
+    for macro, weight, generic in weights:
+        if generic:
+            generic_max[macro] = max(generic_max[macro], weight)
+        else:
+            specific[macro] += weight
+    return {m: specific[m] + generic_max[m] * 0.5 for m in set(specific) | set(generic_max)}
+
+
 def pick_main_macro(weights: list[tuple[str, float, bool]]) -> str:
     """De (macro, peso, generico) de los géneros de un artista → macro principal.
-    Los genéricos cuentan la mitad; empate → orden de MACRO_ORDER."""
+    Empate → orden de MACRO_ORDER."""
     if not weights:
         return NO_GENRE
-    score: dict[str, float] = defaultdict(float)
-    for macro, weight, generic in weights:
-        score[macro] += weight * (0.5 if generic else 1.0)
+    score = macro_scores(weights)
     return min(score, key=lambda m: (-score[m], MACRO_ORDER.index(m)))
+
+
+def load_artist_csv(path: Path | None = None) -> list[tuple[str, str, str | None]]:
+    """artistas_macro.csv → [(artista, macro, nota)], validando el macro."""
+    path = path or ARTISTS_CSV
+    if not path.exists():
+        return []
+    lines = [ln for ln in path.read_text(encoding="utf-8-sig").splitlines()
+             if ln.strip() and not ln.lstrip().startswith("#")]
+    rows = []
+    for i, r in enumerate(csv.DictReader(lines), 1):
+        artist = (r.get("artista") or "").strip()
+        macro = (r.get("macro") or "").strip()
+        if not artist:
+            continue
+        if macro not in MACRO_ORDER:
+            raise ValueError(f"artistas_macro.csv fila {i}: macro '{macro}' no válido. Usa uno de: {', '.join(MACRO_ORDER)}")
+        rows.append((artist, macro, (r.get("nota") or "").strip() or None))
+    return rows
 
 
 # ---------------------------------------------------------------------
 # Base de datos
 # ---------------------------------------------------------------------
 
-def rebuild_macros(conn: psycopg.Connection, csv_rows: dict[str, MacroRow] | None = None) -> dict[str, int]:
+def rebuild_macros(conn: psycopg.Connection, csv_rows: dict[str, MacroRow] | None = None,
+                   artist_rows: list[tuple[str, str, str | None]] | None = None) -> dict[str, int]:
     """Recalcula genre_macro (todos los géneros) y artist_macro_genre (todos
     los artistas). Devuelve nº de artistas por macrogénero principal."""
+    from .normalize import norm_safe
+
     csv_rows = load_macro_csv() if csv_rows is None else csv_rows
+    artist_rows = load_artist_csv() if artist_rows is None else artist_rows
+    manual = []
+    for name, macro, _note in artist_rows:
+        row = conn.execute("select artist_key from dim_artist where name_norm = %s", (norm_safe(name),)).fetchone()
+        if row:
+            manual.append((row[0], macro))
+        else:
+            log.warning("artistas_macro.csv: el artista '%s' no existe en tus escuchas; se ignora.", name)
     genres = conn.execute("select genre_key, name from dim_genre").fetchall()
     genre_rows = [(k, *(lambda r: (r.macro, r.generic))(macro_for(name, csv_rows))) for k, name in genres]
 
@@ -150,34 +198,52 @@ def rebuild_macros(conn: psycopg.Connection, csv_rows: dict[str, MacroRow] | Non
         with conn.cursor() as cur:
             cur.executemany("insert into genre_macro (genre_key, macro, generic) values (%s, %s, %s)", genre_rows)
 
-        # Puntuación por artista y macro, con el desempate por orden de visualización
-        # (sort_order de macro_genre). Solo géneros de Last.fm, que traen peso.
         conn.execute("delete from artist_macro_genre")
+        # 1. Manual (artistas_macro.csv)
+        with conn.cursor() as cur:
+            cur.executemany(
+                "insert into artist_macro_genre (artist_key, macro, score, source) values (%s, %s, null, 'manual') "
+                "on conflict (artist_key) do update set macro = excluded.macro",
+                manual,
+            )
+        # 2 y 3. Tags de Last.fm o, si el artista no tiene ninguno, géneros de
+        # Spotify (peso fijo). Puntuación por macro = suma de específicos + la
+        # mitad del genérico de más peso; empate → sort_order de macro_genre.
         conn.execute(
             """
-            insert into artist_macro_genre (artist_key, macro, score)
-            select artist_key, macro, score
-              from (
-                    select s.artist_key, s.macro, s.score,
-                           row_number() over (partition by s.artist_key order by s.score desc, mg.sort_order) as rn
-                      from (
-                            select b.artist_key, gm.macro,
-                                   sum(b.weight * case when gm.generic then 0.5 else 1.0 end) as score
-                              from bridge_artist_genre b
-                              join genre_macro gm using (genre_key)
-                             where b.source = 'lastfm' and b.weight is not null
-                             group by b.artist_key, gm.macro
-                           ) s
-                      join macro_genre mg on mg.macro = s.macro
-                   ) x
-             where rn = 1
-            """
+            with g as (
+                select b.artist_key, b.source, gm.macro, gm.generic,
+                       coalesce(b.weight, %(spotify_weight)s) as w
+                  from bridge_artist_genre b
+                  join genre_macro gm using (genre_key)
+                 where (b.source = 'lastfm' and b.weight is not null)
+                    or (b.source = 'spotify'
+                        and not exists (select 1 from bridge_artist_genre l
+                                         where l.artist_key = b.artist_key and l.source = 'lastfm'))
+            ),
+            s as (
+                select artist_key, source, macro,
+                       coalesce(sum(w) filter (where not generic), 0)
+                       + coalesce(max(w) filter (where generic), 0) * 0.5 as score
+                  from g
+                 group by artist_key, source, macro
+            ),
+            r as (
+                select s.*, row_number() over (partition by s.artist_key order by s.score desc, mg.sort_order) as rn
+                  from s join macro_genre mg using (macro)
+            )
+            insert into artist_macro_genre (artist_key, macro, score, source)
+            select artist_key, macro, score, source from r where rn = 1
+            on conflict (artist_key) do nothing
+            """,
+            {"spotify_weight": SPOTIFY_GENRE_WEIGHT},
         )
+        # Sin ningún género
         conn.execute(
             """
-            insert into artist_macro_genre (artist_key, macro, score)
-            select a.artist_key, %s, null from dim_artist a
-             where not exists (select 1 from artist_macro_genre m where m.artist_key = a.artist_key)
+            insert into artist_macro_genre (artist_key, macro, score, source)
+            select a.artist_key, %s, null, null from dim_artist a
+            on conflict (artist_key) do nothing
             """,
             (NO_GENRE,),
         )
@@ -203,8 +269,9 @@ def write_macro_report(conn: psycopg.Connection, path: Path) -> None:
         "# Macrogéneros: reparto de tus escuchas",
         "",
         "Generado por `python -m sona_ingest report-macros`. Cada escucha cuenta **solo** en el macrogénero principal "
-        "de su artista (suma de pesos de sus tags de Last.fm por macrogénero; los marcados como genéricos en "
-        "`ingest/generos_macro.csv` cuentan la mitad; en empate gana el que va antes en esta tabla).",
+        "de su artista. Prioridad: asignación manual (`ingest/artistas_macro.csv`) → tags de Last.fm → géneros "
+        "de Spotify (solo si no hay tags de Last.fm). Puntuación de cada macro: suma de los géneros específicos + "
+        "la mitad del genérico más fuerte (los genéricos no se acumulan); en empate gana el que va antes en esta tabla.",
         "",
         "| Macrogénero | Escuchas | % | Artistas |",
         "|---|---:|---:|---:|",
@@ -250,13 +317,13 @@ def write_macro_report(conn: psycopg.Connection, path: Path) -> None:
         "",
         "Para revisar que la asignación tiene sentido. Tags principales = sus 3 géneros de Last.fm con más peso.",
         "",
-        "| # | Artista | Escuchas | Macrogénero principal | Tags principales |",
-        "|---:|---|---:|---|---|",
+        "| # | Artista | Escuchas | Macrogénero principal | Fuente | Tags principales |",
+        "|---:|---|---:|---|---|---|",
     ]
     rows = conn.execute(
         """
         with artist_plays as (select artist_key, count(*) as n from fact_scrobble group by 1)
-        select a.name, ap.n, m.macro,
+        select a.name, ap.n, m.macro, coalesce(m.source, '—'),
                (select string_agg(g.name || ' (' || b.weight || ')', ', ' order by b.weight desc, g.name)
                   from (select * from bridge_artist_genre b2
                          where b2.artist_key = a.artist_key and b2.source = 'lastfm'
@@ -268,8 +335,8 @@ def write_macro_report(conn: psycopg.Connection, path: Path) -> None:
          order by ap.n desc limit 40
         """
     ).fetchall()
-    for i, (name, n, macro, tags) in enumerate(rows, 1):
-        lines.append(f"| {i} | {name} | {fmt(n)} | {macro} | {tags or '—'} |")
+    for i, (name, n, macro, source, tags) in enumerate(rows, 1):
+        lines.append(f"| {i} | {name} | {fmt(n)} | {macro} | {source} | {tags or '—'} |")
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")

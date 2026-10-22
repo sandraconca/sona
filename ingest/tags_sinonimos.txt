@@ -14,7 +14,7 @@ soundtrack: ost, original soundtrack, score, film score, soundtracks, disney
 world: world music
 eurovision: eurovision song contest, esc
 latin: latino
-musical: musicals, mamma mia
+musical: musicals, mamma mia, broadway, la llamada
 drag: drag queen, drag queens
 alternative pop: alt-pop, alt pop
 alternative rnb: alternative r&b, alt-rnb, alt r&b
@@ -24,4 +24,5 @@ dance-pop: dance pop
 neoclassical: neo-classical, neo classical
 power pop: powerpop
 synthpop: synth pop, synth-pop
-spanish rock: rock español, rock espanol
+spanish rock: rock español, rock espanol, rock en espanol, rock en español
+pop: queen of pop
