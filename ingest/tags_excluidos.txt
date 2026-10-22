@@ -152,6 +152,7 @@ vasco
 galician
 galego
 galicia
+galiza
 gallego
 andalucia
 andalusian
