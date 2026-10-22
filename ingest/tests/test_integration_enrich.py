@@ -14,7 +14,7 @@ from sona_ingest.enrich import SPOTIFY_BLOCK_KEY, Limits, run_lastfm, run_spotif
 from sona_ingest.lastfm import LastfmError, Scrobble
 from sona_ingest.load import load_scrobbles
 from sona_ingest.spotify import SpAlbum, SpArtist, SpArtistRef, SpotifyBlocked, SpTrack
-from sona_ingest.tags import Exclusions, write_tags_report
+from sona_ingest.tags import Exclusions, write_genres_report
 
 URL = os.environ.get("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="sin TEST_DATABASE_URL")
@@ -172,6 +172,7 @@ class FakeLastfm:
 def test_tags_generos_e_informe(conn, tmp_path, monkeypatch):
     excl = Exclusions(exact=["seen live", "british"], regex=["^[0-9]{4}$"])
     monkeypatch.setattr("sona_ingest.enrich.load_exclusions", lambda: excl)
+    monkeypatch.setattr("sona_ingest.enrich.load_synonyms", lambda: {})
 
     counters = run_lastfm(conn, FakeLastfm(), Limits())
     assert counters == {"done": 3, "not_found": 1, "error": 0}
@@ -186,9 +187,11 @@ def test_tags_generos_e_informe(conn, tmp_path, monkeypatch):
     assert q(conn, "select lastfm_listeners from dim_artist where name = 'Queen'") == 1000
 
     report = tmp_path / "tags.md"
-    assert write_tags_report(conn, report, excl) > 0
+    assert write_genres_report(conn, report, excl, {}) > 0
     text = report.read_text(encoding="utf-8")
-    assert "| seen live |" in text and "| sí |" in text
+    assert "| rock |" in text and "seen live" not in text
+    # Ordenado por escuchas: rock (Queen 6 + Varios B 2 = 8) antes que pop (Varios A 3 + Varios B 2 = 5)
+    assert text.index("| rock |") < text.index("| pop |")
 
 
 def test_error_fatal_para_sin_marcar_tareas(conn):

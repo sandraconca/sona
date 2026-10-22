@@ -1,0 +1,15 @@
+# Correcciones manuales del emparejamiento con Spotify.
+# Se cargan solas al empezar cada 'enrich' (o con: python -m sona_ingest load-corrections).
+# Este fichero manda: si borras una fila, la corrección desaparece y esa pista/artista se vuelve a buscar.
+#
+# Columnas:
+#   tipo        pista | artista
+#   artista     nombre del artista tal como sale en Last.fm (mayúsculas y espacios dan igual)
+#   pista       título tal como sale en Last.fm (vacío si tipo = artista)
+#   spotify_id  ID de Spotify a usar (lo que va tras /track/ o /artist/ en el enlace de compartir)
+#   omitir      "sí" para no buscarla en Spotify (bootlegs, cosas que no están en Spotify…)
+#   nota        texto libre
+#
+# Ejemplo (quita el "#" para activarlo):
+# pista,Верка Сердючка,Dancing Lasha Tumbai,<ID de la pista>,,en Spotify está como Verka Serduchka
+tipo,artista,pista,spotify_id,omitir,nota

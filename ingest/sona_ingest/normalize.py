@@ -54,7 +54,7 @@ def norm_safe(text: str | None) -> str | None:
 # distintas y quitarlas haría que Spotify encontrase la canción original.
 _VERSION_WORDS = (
     r"remaster(?:ed)?|re-?master(?:ed)?|remasterizad[oa]|"
-    r"live|en vivo|en directo|ao vivo|"
+    r"live|en vivo|en directo|ao vivo|unplugged|"
     r"mono|stereo|radio edit|single version|album version|"
     r"deluxe|bonus(?: track)?|anniversary|expanded|edition|edici[oó]n|"
     r"explicit|clean|"
@@ -85,7 +85,37 @@ def _drop_version_brackets(match: re.Match[str]) -> str:
 
 
 def norm_match(text: str | None) -> str | None:
-    """Normalización agresiva para el matching con Spotify."""
+    """Normalización agresiva para COMPARAR con Spotify ("&" → "and")."""
+    return _aggressive(text, ampersand=" and ")
+
+
+def norm_query(text: str | None) -> str | None:
+    """Versión para el TEXTO DE BÚSQUEDA que se envía a Spotify.
+
+    Igual que norm_match, pero "&" y "+" se quitan en vez de convertirse en
+    "and": Spotify escribe "&" en sus títulos y buscar "and" no los encuentra
+    ("Despair, Hangover & Ecstasy").
+    """
+    if text is None:
+        return None
+    return _aggressive(text.replace("+", " "), ampersand=" ")
+
+
+# Separadores de colaboraciones en el nombre de artista de Last.fm:
+# "A & B", "A + B", "A i B" (catalán), "A y B", "A x B", "A and B", "A, B"…
+_COLLAB_SEP = re.compile(r"\s+(?:&|\+|i|y|x|and|with|feat\.?|ft\.?|featuring|vs\.?)\s+|\s*,\s*|\s+/\s+")
+
+
+def split_collab(artist: str | None) -> list[str]:
+    """Partes de un nombre de dúo/colaboración, en minúsculas. Una sola parte
+    si no hay separador. Sirve para una segunda búsqueda con el primer artista."""
+    safe = norm_safe(artist)
+    if safe is None:
+        return []
+    return [p for p in (s.strip() for s in _COLLAB_SEP.split(safe)) if p]
+
+
+def _aggressive(text: str | None, ampersand: str) -> str | None:
     safe = norm_safe(text)
     if safe is None:
         return None
@@ -97,7 +127,7 @@ def norm_match(text: str | None) -> str | None:
     t = _FEAT_TAIL.sub("", t)
 
     t = _strip_accents(t)
-    t = t.replace("&", " and ")
+    t = t.replace("&", ampersand)
     t = _NON_ALNUM.sub(" ", t).replace("_", " ")
     t = _WHITESPACE.sub(" ", t).strip()
 

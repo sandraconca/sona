@@ -9,10 +9,14 @@ Comandos:
   spotify-auth    obtiene el refresh token de Spotify y lo guarda en .env (una vez, en local)
   enrich          enriquecimiento progresivo (Spotify y/o tags de Last.fm)
                     --source spotify|lastfm|all   (por defecto all)
-                    --max-requests N              peticiones a Spotify (por defecto 2000)
+                    --max-searches N              búsquedas de Spotify en esta ejecución
+                                                  (además del presupuesto diario compartido de 690)
+                    --max-requests N              peticiones a Spotify en total (por defecto 2000)
                     --max-minutes M               tiempo máximo por fuente
-  rebuild-genres  recalcula los géneros tras editar ingest/tags_excluidos.txt
-  report-tags     escribe docs/informes/tags.md con los 150 tags más frecuentes
+  load-corrections carga ingest/correcciones.csv (también se hace solo al empezar enrich)
+  renormalize     recalcula name_match tras cambiar las reglas de normalización
+  rebuild-genres  recalcula los géneros tras editar tags_excluidos.txt / tags_sinonimos.txt
+  report-tags     escribe docs/informes/tags.md con los 150 géneros con más escuchas
   status          estado de la cola de enriquecimiento
   spotify-pause   pausa Spotify para todas las ejecuciones (--reason "…")
   spotify-resume  quita la pausa y el bloqueo de Spotify
@@ -32,7 +36,8 @@ from .lastfm import LastfmClient
 log = logging.getLogger("sona_ingest")
 
 COMMANDS = ["migrate", "backfill", "incremental", "check", "spotify-auth",
-            "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume"]
+            "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
+            "load-corrections", "renormalize"]
 
 
 def _fmt(n: int) -> str:
@@ -66,11 +71,19 @@ def _print_status(conn) -> None:
     until = spotify_blocked_until(conn)
     if until:
         log.info("Spotify bloqueado hasta %s.", until.astimezone().strftime("%d/%m/%Y %H:%M"))
+    from datetime import UTC, datetime
+
     from .db import get_state
-    from .enrich import SPOTIFY_PAUSE_KEY
+    from .enrich import SEARCH_DAILY_LIMIT, SEARCH_WINDOW, SPOTIFY_PAUSE_KEY, search_budget_status
     pause = get_state(conn, SPOTIFY_PAUSE_KEY)
     if pause:
         log.info("Spotify en pausa: %s", pause.get("reason"))
+    used, start = search_budget_status(conn)
+    if start and start + SEARCH_WINDOW > datetime.now(UTC):
+        log.info("Búsquedas de Spotify: %d de %d usadas en la ventana que acaba el %s.", used, SEARCH_DAILY_LIMIT,
+                 (start + SEARCH_WINDOW).astimezone().strftime("%d/%m %H:%M"))
+    else:
+        log.info("Búsquedas de Spotify: ventana nueva (%d disponibles).", SEARCH_DAILY_LIMIT)
 
 
 def _enrich(conn, args) -> int:
@@ -87,7 +100,8 @@ def _enrich(conn, args) -> int:
                 log.warning("Ya hay un enriquecimiento de Spotify en marcha. Me lo salto.")
             else:
                 env = require("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN")
-                limits = Limits(max_requests=args.max_requests, max_minutes=args.max_minutes)
+                limits = Limits(max_requests=args.max_requests, max_minutes=args.max_minutes,
+                                max_searches=args.max_searches)
                 try:
                     c = run_spotify(
                         conn,
@@ -95,8 +109,9 @@ def _enrich(conn, args) -> int:
                                                     env["SPOTIFY_REFRESH_TOKEN"]),
                         limits,
                     )
-                    log.info("Spotify: %d peticiones · %d enriquecidos · %d sin coincidencia · %d errores",
-                             c["requests"], c["done"], c["not_found"], c["error"])
+                    log.info("Spotify: %d peticiones (%d búsquedas, %d de ellas 2ª búsqueda de dúo) · "
+                             "%d enriquecidos · %d sin coincidencia · %d errores",
+                             c["requests"], c["searches"], c["duo_searches"], c["done"], c["not_found"], c["error"])
                 except (SpotifyFatalError, SpotifyAuthError, TooManyErrors) as exc:
                     log.error("Spotify se ha parado: %s", exc)
                     exit_code = 1
@@ -130,6 +145,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="enrich: qué fuente usar (por defecto, las dos)")
     parser.add_argument("--max-requests", type=int, default=2000,
                         help="enrich: máximo de peticiones a Spotify en esta ejecución (por defecto 2000)")
+    parser.add_argument("--max-searches", type=int, default=None,
+                        help="enrich: máximo de búsquedas de Spotify en esta ejecución")
     parser.add_argument("--max-minutes", type=float, default=None,
                         help="enrich: minutos máximos por fuente (por defecto, sin límite)")
     parser.add_argument("--reason", default="pausa manual", help="spotify-pause: motivo")
@@ -170,16 +187,28 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.command == "rebuild-genres":
-            from .tags import load_exclusions, rebuild_genres
+            from .tags import load_exclusions, load_synonyms, rebuild_genres
             log.info("Géneros de Last.fm recalculados: %d relaciones artista–género.",
-                     rebuild_genres(conn, load_exclusions()))
+                     rebuild_genres(conn, load_exclusions(), load_synonyms()))
             return 0
 
         if args.command == "report-tags":
-            from .tags import load_exclusions, write_tags_report
+            from .tags import load_exclusions, load_synonyms, write_genres_report
             path = REPO_ROOT / "docs" / "informes" / "tags.md"
-            n = write_tags_report(conn, path, load_exclusions())
-            log.info("Informe con %d tags escrito en %s", n, path.relative_to(REPO_ROOT))
+            n = write_genres_report(conn, path, load_exclusions(), load_synonyms())
+            log.info("Informe con %d géneros escrito en %s", n, path.relative_to(REPO_ROOT))
+            return 0
+
+        if args.command == "load-corrections":
+            from .enrich import load_corrections
+            r = load_corrections(conn)
+            log.info("Correcciones: %d cargadas · %d entidades vuelven a la cola · %d filas con problemas",
+                     r.loaded, r.changed, len(r.unresolved))
+            return 0 if not r.unresolved else 1
+
+        if args.command == "renormalize":
+            from .enrich import renormalize_names
+            log.info("name_match recalculado en %d filas.", renormalize_names(conn))
             return 0
 
         if args.command == "enrich":
