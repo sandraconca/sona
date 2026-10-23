@@ -68,7 +68,7 @@ global_median as (
     select percentile_cont(0.5) within group (order by duration_ms) as ms from known
 )
 select t.track_key,
-       coalesce(nullif(t.duration_ms, 0), am.ms, g.ms, 210000) / 60000.0 as minutes,
+       round((coalesce(nullif(t.duration_ms, 0), am.ms, g.ms, 210000) / 60000.0)::numeric, 4) as minutes,  -- numeric: percentile_cont da double
        case when t.duration_ms > 0 then 'spotify'
             when am.ms is not null then 'artist_median'
             when g.ms is not null then 'global_median'
