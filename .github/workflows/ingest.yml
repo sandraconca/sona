@@ -51,7 +51,8 @@ jobs:
       - name: Enriquecimiento
         run: python -m sona_ingest enrich --max-searches 150 --max-gets 130 --max-requests 400 --max-minutes 5
 
-      # Vistas de la capa analítica (Fase 3): se refrescan al final de cada
-      # ingesta para que la web lea datos al día sin recalcular nada.
-      - name: Refrescar analítica
-        run: python -m sona_ingest refresh-analytics
+      # Tamaños de imagen derivados de la URL (solo si el patrón de i.scdn.co
+      # se ha verificado con imágenes reales; si no, no toca nada) y refresco
+      # de las vistas de la capa analítica para que la web lea datos al día.
+      - name: Imágenes y analítica
+        run: python -m sona_ingest derive-image-sizes
