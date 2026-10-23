@@ -22,6 +22,8 @@ Comandos:
   match-history   cruza fact_stream con los scrobbles (history_match); no toca dim_track
   report-history  escribe docs/informes/historial.md
   apply-history   asigna a dim_track los IDs de Spotify del historial (history / history_name)
+  refresh-analytics  recalcula grupos de álbum y refresca las vistas de analytics (Fase 3)
+  bench-analytics    mide las funciones de analytics y valida contra Last.fm (docs/informes/fase3.md)
   status          estado de la cola de enriquecimiento
   spotify-pause   pausa Spotify para todas las ejecuciones (--reason "…")
   spotify-resume  quita la pausa y el bloqueo de Spotify
@@ -42,7 +44,8 @@ log = logging.getLogger("sona_ingest")
 
 COMMANDS = ["migrate", "backfill", "incremental", "check", "spotify-auth",
             "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
-            "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history", "apply-history"]
+            "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history", "apply-history",
+            "refresh-analytics", "bench-analytics"]
 
 
 def _fmt(n: int) -> str:
@@ -218,6 +221,18 @@ def main(argv: list[str] | None = None) -> int:
             from .history import match_history
             for k, v in sorted(match_history(conn).items()):
                 log.info("  %-36s %s", k, _fmt(v))
+            return 0
+
+        if args.command == "refresh-analytics":
+            from .analytics import refresh
+            refresh(conn)
+            return 0
+
+        if args.command == "bench-analytics":
+            from .analytics import bench
+            path = REPO_ROOT / "docs" / "informes" / "fase3.md"
+            bench(conn, _lastfm_client(), path)
+            log.info("Informe escrito en %s", path.relative_to(REPO_ROOT))
             return 0
 
         if args.command == "apply-history":

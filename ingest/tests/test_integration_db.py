@@ -23,7 +23,7 @@ pytestmark = pytest.mark.skipif(not URL, reason="sin TEST_DATABASE_URL")
 @pytest.fixture
 def conn():
     with connect(URL) as c:
-        c.execute("drop schema public cascade; create schema public")
+        c.execute("drop schema if exists analytics cascade; drop schema public cascade; create schema public")
         migrate(c)
         yield c
 

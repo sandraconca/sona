@@ -25,7 +25,7 @@ T0 = datetime(2024, 3, 1, 12, 0, tzinfo=UTC)
 @pytest.fixture
 def conn():
     with connect(URL) as c:
-        c.execute("drop schema public cascade; create schema public")
+        c.execute("drop schema if exists analytics cascade; drop schema public cascade; create schema public")
         migrate(c)
         scrobbles = []
         minute = 0

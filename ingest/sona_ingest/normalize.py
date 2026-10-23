@@ -135,3 +135,32 @@ def _aggressive(text: str | None, ampersand: str) -> str | None:
         # Nombres que son solo "(Live)" o signos: mejor algo que nada.
         t = _WHITESPACE.sub(" ", _NON_ALNUM.sub(" ", _strip_accents(safe))).strip()
     return t or safe
+
+
+# ---------------------------------------------------------------------
+# Agrupación de álbumes (Fase 3)
+# ---------------------------------------------------------------------
+
+# Sufijos de EDICIÓN de un mismo álbum: se quitan para agruparlos en los tops.
+# A propósito NO incluye "live", "version" ni "remix": "Red (Taylor's Version)"
+# o un disco en directo son álbumes distintos.
+_EDITION_WORDS = (
+    r"deluxe|super deluxe|remaster(?:ed)?|re-?master(?:ed)?|remasterizad[oa]|"
+    r"expanded|anniversary|aniversario|edition|edición|edicion|"
+    r"bonus(?: tracks?)?|special|collector'?s|reissue|reedición|reedicion"
+)
+_HAS_EDITION_WORD = re.compile(rf"(?<!\w)(?:{_EDITION_WORDS})(?!\w)")
+
+
+def norm_album_group(name: str | None) -> str | None:
+    """'Melodrama (Deluxe Edition)' → 'melodrama'; 'Abbey Road - Remastered 2009'
+    → 'abbey road'. Parte de la normalización segura (mantiene tildes)."""
+    safe = norm_safe(name)
+    if safe is None:
+        return None
+    t = _BRACKETED.sub(lambda m: "" if _HAS_EDITION_WORD.search(m.group(1)) else m.group(0), safe)
+    dash = _DASH_SUFFIX.search(t)
+    if dash and _HAS_EDITION_WORD.search(dash.group(1)):
+        t = t[: dash.start()]
+    t = _WHITESPACE.sub(" ", t).strip()
+    return t or safe

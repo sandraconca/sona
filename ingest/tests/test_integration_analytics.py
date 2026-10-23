@@ -1,0 +1,269 @@
+"""Tests de la capa analítica (Fase 3) con datos sintéticos, en un Postgres
+desechable (solo en CI, con TEST_DATABASE_URL).
+
+Las horas se escriben en hora de Madrid y se convierten a UTC al cargar,
+como hace Last.fm. Las funciones reciben p_now para que el "ahora" sea fijo.
+"""
+
+import os
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from sona_ingest.analytics import refresh
+from sona_ingest.db import connect, migrate
+from sona_ingest.lastfm import Scrobble
+from sona_ingest.load import load_scrobbles
+
+URL = os.environ.get("TEST_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not URL, reason="sin TEST_DATABASE_URL")
+MAD = ZoneInfo("Europe/Madrid")
+
+
+def local(s: str) -> datetime:
+    """'2026-10-22 10:00' en hora de Madrid → datetime con zona."""
+    return datetime.fromisoformat(s).replace(tzinfo=MAD)
+
+
+@pytest.fixture
+def db():
+    with connect(URL) as c:
+        c.execute("drop schema if exists analytics cascade; drop schema public cascade; create schema public")
+        migrate(c)
+        yield c
+
+
+def load(c, rows, durations=None):
+    """rows: (hora local, artista, pista, álbum). durations: {pista: ms}."""
+    with c.transaction():
+        load_scrobbles(c, [Scrobble(local(ts).astimezone(ZoneInfo("UTC")), artist, None, track, None, album, None, None)
+                           for ts, artist, track, album in rows])
+    for track, ms in (durations or {}).items():
+        c.execute("update dim_track set duration_ms = %s where name = %s", (ms, track))
+    refresh(c)
+
+
+def one(c, sql, *params):
+    return c.execute(sql, params).fetchone()
+
+
+def rows(c, sql, *params):
+    return c.execute(sql, params).fetchall()
+
+
+# ---------------------------------------------------------------------
+# Periodos y comparativa justa
+# ---------------------------------------------------------------------
+
+def test_semana_en_curso_frente_al_mismo_tramo(db):
+    now = local("2026-10-22 10:00")   # jueves
+    b = one(db, "select * from analytics.period_bounds('week', %s, %s)", date(2026, 10, 22), now)
+    assert b[0] == local("2026-10-19 00:00")          # lunes de esta semana
+    assert b[1] == now
+    assert b[2] == local("2026-10-12 00:00")          # lunes anterior
+    assert b[3] == local("2026-10-15 10:00")          # jueves anterior, misma hora
+    assert b[4] is True and b[5] == date(2026, 10, 19) and b[6] == date(2026, 10, 22)
+
+
+def test_periodo_cerrado_completo(db):
+    b = one(db, "select * from analytics.period_bounds('week', %s, %s)", date(2026, 10, 8), local("2026-10-22 10:00"))
+    assert (b[0], b[1], b[2], b[3], b[4]) == (local("2026-10-05 00:00"), local("2026-10-12 00:00"),
+                                              local("2026-09-28 00:00"), local("2026-10-05 00:00"), False)
+
+
+@pytest.mark.parametrize("period, now, prev_to", [
+    ("month", "2027-03-31 10:00", "2027-02-28 10:00"),     # fin de mes: se recorta
+    ("year", "2028-02-29 10:00", "2027-02-28 10:00"),      # 29 de febrero
+    ("day", "2026-10-25 12:00", "2026-10-24 12:00"),       # día del cambio de hora (25 h)
+])
+def test_casos_limite_del_calendario(db, period, now, prev_to):
+    n = local(now)
+    b = one(db, "select * from analytics.period_bounds(%s, %s, %s)", period, n.date(), n)
+    assert b[3] == local(prev_to)
+
+
+def test_kpis_comparan_el_mismo_tramo_y_usan_hora_local(db):
+    load(db, [
+        ("2026-10-12 09:00", "A", "a1", None),       # semana anterior, dentro del tramo
+        ("2026-10-15 09:00", "A", "a1", None),       # jueves anterior antes de las 10:00 → cuenta
+        ("2026-10-15 20:00", "A", "a1", None),       # jueves anterior después de las 10:00 → NO cuenta
+        ("2026-10-19 00:30", "B", "b1", None),       # lunes 00:30 local (domingo en UTC) → esta semana
+        ("2026-10-19 09:00", "A", "a1", None),
+        ("2026-10-22 09:00", "A", "a1", None),
+        ("2026-10-22 11:00", "A", "a1", None),       # después de "ahora" → no cuenta
+    ])
+    k = {r[0]: r for r in rows(db, "select * from analytics.kpis('week', %s, %s)",
+                                 date(2026, 10, 22), local("2026-10-22 10:00"))}
+    assert k["actual"][3] == 3 and k["anterior"][3] == 2
+    assert k["actual"][6] == 2           # artistas únicos (A y B)
+    assert k["actual"][9] == 1           # descubrimientos: B
+    assert k["actual"][8] == 2           # pistas únicas
+
+
+def test_dia_en_curso_hasta_la_misma_hora(db):
+    load(db, [("2026-10-21 08:00", "A", "a1", None), ("2026-10-21 12:00", "A", "a1", None),
+              ("2026-10-22 09:00", "A", "a1", None)])
+    k = {r[0]: r[3] for r in rows(db, "select * from analytics.kpis('day', %s, %s)",
+                                    date(2026, 10, 22), local("2026-10-22 10:00"))}
+    assert k == {"actual": 1, "anterior": 1}
+
+
+# ---------------------------------------------------------------------
+# Minutos
+# ---------------------------------------------------------------------
+
+def test_minutos_con_respaldo_y_parte_estimada(db):
+    load(db, [("2026-10-20 09:00", "A", "con duración", None),
+              ("2026-10-20 10:00", "A", "sin duración", None),          # mediana del artista
+              ("2026-10-20 11:00", "B", "otra sin duración", None)],    # mediana global
+         durations={"con duración": 240000})
+    src = dict(rows(db, "select t.name, m.duration_source from analytics.mv_track_minutes m "
+                        "join dim_track t using (track_key)"))
+    assert src == {"con duración": "spotify", "sin duración": "artist_median", "otra sin duración": "global_median"}
+    k = one(db, "select minutes, minutes_est_pct from analytics.kpis('day', %s, %s) where periodo = 'actual'",
+            date(2026, 10, 20), local("2026-10-21 12:00"))
+    assert float(k[0]) == 12.0 and float(k[1]) == pytest.approx(66.7, abs=0.1)
+
+
+# ---------------------------------------------------------------------
+# Tops
+# ---------------------------------------------------------------------
+
+def week_rows(monday: str, plays: dict, hour=9):
+    """plays: {artista: n} → n escuchas repartidas en la semana que empieza en monday."""
+    out, d = [], datetime.fromisoformat(monday)
+    for artist, n in plays.items():
+        for i in range(n):
+            out.append((f"{(d + timedelta(days=i % 7)).date()} {hour:02d}:{i:02d}", artist, f"{artist} tema", None))
+    return out
+
+
+def test_top_con_movimiento_y_desempates(db):
+    rows_ = (week_rows("2026-10-12", {"X": 5, "Y": 4, "Z": 3})
+             + week_rows("2026-10-19", {"Y": 6, "X": 4, "Z": 3, "W": 3}))
+    load(db, rows_, durations={"Z tema": 300000, "W tema": 200000})
+    top = rows(db, "select rank, name, plays, movement, movement_n, daily, first_played "
+                   "from analytics.top('artist', 'week', %s, 10, 0, %s)",
+               date(2026, 10, 19), local("2026-10-26 12:00"))
+    assert [(r[1], r[3], r[4]) for r in top] == [
+        ("Y", "up", 1), ("X", "down", 1),
+        ("Z", "same", 0),                  # empate a 3 con W: gana Z por minutos
+        ("W", "new", None),
+    ]
+    assert len(top[0][5]) == 7 and sum(d["escuchas"] for d in top[0][5]) == 6
+    assert top[3][6] >= local("2026-10-19 00:00")          # primera escucha de W, esta semana
+
+    ins = one(db, "select * from analytics.top_insights('artist', 'week', %s, %s)",
+              date(2026, 10, 19), local("2026-10-26 12:00"))
+    assert ins[1] == "Y" and ins[2] == 1 and ins[3] == 1 and float(ins[4]) == 100.0
+
+
+def test_racha_del_numero_uno(db):
+    load(db, week_rows("2026-09-28", {"X": 3}) + week_rows("2026-10-05", {"X": 3, "Y": 1})
+         + week_rows("2026-10-12", {"X": 4, "Y": 2}))
+    ins = one(db, "select * from analytics.top_insights('artist', 'week', %s, %s)",
+              date(2026, 10, 12), local("2026-10-26 12:00"))
+    assert ins[1] == "X" and ins[2] == 3
+
+
+def test_albumes_agrupan_ediciones_y_recopilatorios(db):
+    load(db, [("2026-10-20 09:00", "Lorde", "Green Light", "Melodrama"),
+              ("2026-10-20 10:00", "Lorde", "Liability", "Melodrama (Deluxe Edition)"),
+              ("2026-10-20 11:00", "Varios A", "Canción A", "Verano 2020"),
+              ("2026-10-20 12:00", "Varios B", "Canción B", "Verano 2020")])
+    db.execute("update dim_album set album_type = 'compilation', spotify_album_id = 'comp1' where name = 'Verano 2020'")
+    refresh(db)
+    top = rows(db, "select name, subtitle, plays from analytics.top('album', 'day', %s, 10, 0, %s)",
+               date(2026, 10, 20), local("2026-10-21 12:00"))
+    assert sorted(top) == [("Melodrama", "Lorde", 2), ("Verano 2020", "Varios artistas", 2)]
+
+
+# ---------------------------------------------------------------------
+# Reloj y franjas
+# ---------------------------------------------------------------------
+
+def test_reloj_es_media_por_dia(db):
+    load(db, [("2026-10-12 09:10", "A", "a1", None), ("2026-10-12 09:40", "A", "a2", None),   # lunes 12
+              ("2026-10-17 22:00", "B", "b1", None)])                                         # sábado
+    cells = {(r[0], r[1]): r for r in rows(db, "select * from analytics.clock(%s, %s)",
+                                             date(2026, 10, 12), date(2026, 10, 25))}
+    assert cells[(1, 9)][2] == 2 and cells[(1, 9)][3] == 2 and float(cells[(1, 9)][4]) == 1.0   # 2 lunes en el rango
+    finde = rows(db, "select distinct dow from analytics.clock(%s, %s, 'finde')", date(2026, 10, 12), date(2026, 10, 25))
+    assert sorted(r[0] for r in finde) == [6, 7]
+
+
+def test_franjas(db):
+    load(db, [("2026-10-12 03:00", "Noct", "n", None), ("2026-10-12 08:00", "A", "a", None),
+              ("2026-10-12 09:00", "A", "a2", None), ("2026-10-12 15:00", "B", "b", None),
+              ("2026-10-12 22:00", "C", "c", None)])
+    f = rows(db, "select franja, plays, pct, artist_name from analytics.franjas(%s, %s)",
+             date(2026, 10, 12), date(2026, 10, 12))
+    assert [(r[0], r[1], r[3]) for r in f] == [("madrugada", 1, "Noct"), ("mañana", 2, "A"),
+                                               ("tarde", 1, "B"), ("noche", 1, "C")]
+    assert sum(float(r[2]) for r in f) == pytest.approx(100.0)
+
+
+# ---------------------------------------------------------------------
+# Obsesión
+# ---------------------------------------------------------------------
+
+def test_obsesion(db):
+    data = []
+    # T: 6 escuchas en la ventana (4 seguidas el 20), nada antes → obsesión
+    data += [(f"2026-10-20 10:0{i}", "Art", "T", None) for i in range(4)]
+    data += [("2026-10-21 10:00", "Art", "T", None), ("2026-10-22 10:00", "Art", "T", None)]
+    # U: 10 escuchas en la ventana pero 100 en los 90 días previos → ratio < 2
+    data += [(f"2026-10-{17 + i % 5} 12:{i:02d}", "Art", "U", None) for i in range(10)]
+    data += [(f"{date(2026, 7, 20) + timedelta(days=i % 85)} 18:{i % 60:02d}", "Art", "U", None) for i in range(100)]
+    # V: solo 4 escuchas → no llega al mínimo
+    data += [(f"2026-10-19 20:0{i}", "Art", "V", None) for i in range(4)]
+    load(db, data)
+    o = one(db, "select name, plays_7d, ratio, daily, max_streak, max_streak_date from analytics.obsession(%s)",
+            date(2026, 10, 22))
+    assert o[0] == "T" and o[1] == 6 and float(o[2]) >= 2
+    assert len(o[3]) == 7 and o[3][3] == {"fecha": "2026-10-19", "escuchas": 0}
+    assert o[4] == 4 and o[5] == date(2026, 10, 20)
+
+
+# ---------------------------------------------------------------------
+# Rachas, calendario, series y macrogéneros
+# ---------------------------------------------------------------------
+
+def test_rachas(db):
+    load(db, [(f"2026-10-0{d} 10:00", "A", "a", None) for d in range(1, 6)]      # 1–5 oct: 5 días
+         + [(f"2026-10-{d} 10:00", "A", "a", None) for d in (19, 20, 21)])      # 19–21: 3 días
+    s = one(db, "select * from analytics.streaks(%s)", local("2026-10-22 08:00"))   # hoy aún sin escuchas
+    assert s[0] == 3 and s[2] == date(2026, 10, 21) and s[3] is False             # sigue viva hasta medianoche
+    assert s[4] == 5 and s[5] == date(2026, 10, 1)
+    s = one(db, "select * from analytics.streaks(%s)", local("2026-10-23 08:00"))
+    assert s[0] == 0                                                              # se rompió ayer
+
+
+def test_calendario_y_series(db):
+    load(db, [("2026-10-19 10:00", "A", "a", None), ("2026-10-19 11:00", "A", "a", None),
+              ("2026-10-13 10:00", "A", "a", None)])
+    cal = rows(db, "select date, plays from analytics.calendar(%s, %s)", date(2026, 10, 18), date(2026, 10, 20))
+    assert cal == [(date(2026, 10, 18), 0), (date(2026, 10, 19), 2), (date(2026, 10, 20), 0)]
+    ser = rows(db, "select bucket, cur_plays, prev_plays from analytics.series('week', %s, %s)",
+               date(2026, 10, 19), local("2026-10-21 12:00"))
+    assert len(ser) == 7
+    assert ser[0] == (0, 2, 0) and ser[1] == (1, 0, 1)
+    assert ser[6][1] is None                                   # domingo: aún no ha llegado
+
+
+def test_macro_series(db):
+    load(db, [("2026-10-19 10:00", "A", "a", None), ("2026-10-20 10:00", "B", "b", None)])
+    db.execute("insert into artist_macro_genre (artist_key, macro, source) "
+               "select artist_key, 'Pop', 'manual' from dim_artist where name = 'A'")
+    refresh(db)
+    s = rows(db, "select bucket_start, macro, plays from analytics.macro_series('week', %s, %s)",
+             date(2026, 10, 19), date(2026, 10, 25))
+    assert s == [(date(2026, 10, 19), "Pop", 1), (date(2026, 10, 19), "Sin género", 1)]
+
+
+def test_analytics_no_es_accesible_desde_la_api(db):
+    for role in ("anon", "authenticated"):
+        db.execute(f"do $$ begin create role {role} nologin; exception when duplicate_object then null; end $$")
+    assert one(db, "select has_schema_privilege('anon', 'analytics', 'usage')")[0] is False
+    assert one(db, "select has_function_privilege('anon', 'analytics.kpis(text, date, timestamptz)', 'execute')")[0] is False

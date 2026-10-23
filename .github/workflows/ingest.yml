@@ -50,3 +50,8 @@ jobs:
       # Un lock impide que corra a la vez que una tanda manual.
       - name: Enriquecimiento
         run: python -m sona_ingest enrich --max-searches 150 --max-gets 130 --max-requests 400 --max-minutes 5
+
+      # Vistas de la capa analítica (Fase 3): se refrescan al final de cada
+      # ingesta para que la web lea datos al día sin recalcular nada.
+      - name: Refrescar analítica
+        run: python -m sona_ingest refresh-analytics
