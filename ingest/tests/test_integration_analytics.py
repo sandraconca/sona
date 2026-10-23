@@ -267,3 +267,14 @@ def test_analytics_no_es_accesible_desde_la_api(db):
         db.execute(f"do $$ begin create role {role} nologin; exception when duplicate_object then null; end $$")
     assert one(db, "select has_schema_privilege('anon', 'analytics', 'usage')")[0] is False
     assert one(db, "select has_function_privilege('anon', 'analytics.kpis(text, date, timestamptz)', 'execute')")[0] is False
+
+
+def test_mantenimiento_registra_tamano_y_avisa(db):
+    from sona_ingest.maintenance import run_maintenance
+
+    load(db, [("2026-10-20 10:00", "A", "a", None)])
+    size, over = run_maintenance(db, limit_bytes=1)            # umbral ridículo → debe avisar
+    assert over is True and size > 0
+    row = one(db, "select db_bytes, jsonb_array_length(largest), dead_tuples ? 'mv_scrobble' from db_size_log")
+    assert row[0] == size and row[1] == 10 and row[2] is True
+    assert run_maintenance(db)[1] is False                       # 400 MB: la base de pruebas está muy por debajo

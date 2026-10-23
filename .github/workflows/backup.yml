@@ -46,3 +46,15 @@ jobs:
           path: ${{ env.DUMP_FILE }}
           retention-days: 28
           if-no-files-found: error
+
+      # Mantenimiento y vigilancia del tamaño (después del backup, para que la
+      # copia se guarde aunque este paso falle). Si la base supera 400 MB el
+      # paso termina con error y GitHub envía el aviso por correo.
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Instalar
+        run: pip install -e ingest
+      - name: Mantenimiento y tamaño de la base
+        run: python -m sona_ingest maintenance

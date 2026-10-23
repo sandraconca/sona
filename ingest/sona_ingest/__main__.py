@@ -24,6 +24,7 @@ Comandos:
   apply-history   asigna a dim_track los IDs de Spotify del historial (history / history_name)
   refresh-analytics  recalcula grupos de álbum y refresca las vistas de analytics (Fase 3)
   bench-analytics    mide las funciones de analytics y valida contra Last.fm (docs/informes/fase3.md)
+  maintenance     VACUUM de analytics y registro del tamaño de la base; error si supera 400 MB
   status          estado de la cola de enriquecimiento
   spotify-pause   pausa Spotify para todas las ejecuciones (--reason "…")
   spotify-resume  quita la pausa y el bloqueo de Spotify
@@ -45,7 +46,7 @@ log = logging.getLogger("sona_ingest")
 COMMANDS = ["migrate", "backfill", "incremental", "check", "spotify-auth",
             "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
             "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history", "apply-history",
-            "refresh-analytics", "bench-analytics"]
+            "refresh-analytics", "bench-analytics", "maintenance"]
 
 
 def _fmt(n: int) -> str:
@@ -222,6 +223,18 @@ def main(argv: list[str] | None = None) -> int:
             for k, v in sorted(match_history(conn).items()):
                 log.info("  %-36s %s", k, _fmt(v))
             return 0
+
+        if args.command == "maintenance":
+            import os
+
+            from .maintenance import run_maintenance
+            db_bytes, over = run_maintenance(conn)
+            summary = os.environ.get("GITHUB_STEP_SUMMARY")
+            if summary:   # resumen visible en la página de la ejecución de GitHub
+                with open(summary, "a", encoding="utf-8") as fh:
+                    fh.write(f"### Tamaño de la base: {db_bytes / 1048576:.0f} MB de 500 MB "
+                             f"({'⚠️ supera' if over else 'por debajo de'} el umbral de 400 MB)\n")
+            return 1 if over else 0
 
         if args.command == "refresh-analytics":
             from .analytics import refresh
