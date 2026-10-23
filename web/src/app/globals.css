@@ -37,29 +37,33 @@
   --font-sans: var(--font-dm-sans), system-ui, sans-serif;
 }
 
-html {
-  background: var(--color-lavanda);
-  color: var(--color-tinta);
-}
+/* Estilos base dentro de @layer base: así las clases de Tailwind (que van en
+   @layer utilities) pueden sobrescribirlos, p. ej. un enlace en color tinta. */
+@layer base {
+  html {
+    background: var(--color-lavanda);
+    color: var(--color-tinta);
+  }
 
-body {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums; /* cifras de ancho fijo */
-  -webkit-font-smoothing: antialiased;
-}
+  body {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums; /* cifras de ancho fijo */
+    -webkit-font-smoothing: antialiased;
+  }
 
-a {
-  color: var(--color-acento-texto);
-}
-a:hover {
-  color: #2e328a;
-}
+  a {
+    color: var(--color-acento-texto);
+  }
+  a:hover {
+    color: #2e328a;
+  }
 
-/* Foco visible para quien navega con teclado */
-:focus-visible {
-  outline: 3px solid var(--color-acento-fuerte);
-  outline-offset: 2px;
-  border-radius: 6px;
+  /* Foco visible para quien navega con teclado */
+  :focus-visible {
+    outline: 3px solid var(--color-acento-fuerte);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
 }
 
 /* Barritas de "Ahora suena": se animan solo si el sistema no pide menos movimiento */
