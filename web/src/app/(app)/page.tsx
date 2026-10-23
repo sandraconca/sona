@@ -7,6 +7,7 @@
 //    consultas van EN PARALELO y cada sección aparece en cuanto tiene los suyos,
 //    con un esqueleto de carga mientras tanto.
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { PeriodHeader } from "@/components/period-header";
@@ -32,6 +33,9 @@ export default function ResumenPage({ searchParams }: { searchParams: SearchPara
 
 async function Resumen({ searchParams }: { searchParams: SearchParams }) {
   const { p, d } = await searchParams;
+  // "Hoy" depende del momento de la petición: connection() le dice a Next que
+  // esta parte no se puede prerenderizar (y así permite leer la hora).
+  await connection();
   const today = madridToday();
   const { period, anchor } = parsePeriodParams(p, d, today);
   // La obsesión mira los 7 días que terminan en el último día del periodo (o hoy).
