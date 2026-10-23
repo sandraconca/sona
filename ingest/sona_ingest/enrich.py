@@ -889,8 +889,23 @@ def _run_id_completion(ctx: RunContext) -> None:
     exhausted = {"track": pending_t == 0, "artist": pending_a == 0}
     sql = {"track": _TRACKS_WITH_ID, "artist": _ARTISTS_WITH_ID}
     done = {"track": 0, "artist": 0}
+    since_recount = 0
     try:
         while ctx.can_continue() and (state["search"] or state["get"]):
+            # Cada BATCH elementos se recuenta lo pendiente: completar pistas da
+            # ID a sus artistas, que entran en la cola durante la misma ejecución.
+            if since_recount >= BATCH:
+                since_recount = 0
+                pending_t = _count_with_id(ctx.conn, _TRACKS_WITH_ID)
+                pending_a = _count_with_id(ctx.conn, _ARTISTS_WITH_ID)
+                if pending_t + pending_a == 0:
+                    return
+                share_t = pending_t / (pending_t + pending_a)
+                done = {"track": 0, "artist": 0}
+                for kind, n in (("track", pending_t), ("artist", pending_a)):
+                    if n > 0 and exhausted[kind]:
+                        exhausted[kind] = False
+                        queue[kind] = []
             for kind in ("track", "artist"):
                 if not queue[kind] and not exhausted[kind]:
                     queue[kind] = ctx.conn.execute(sql[kind] + " limit %(limit)s",
@@ -904,6 +919,7 @@ def _run_id_completion(ctx: RunContext) -> None:
             kind = "track" if (not exhausted["track"] and (exhausted["artist"] or done["track"] <= share_t * total)) \
                 else "artist"
             row = queue[kind].pop(0)
+            since_recount += 1
             try:
                 outcome = (_complete_track if kind == "track" else _complete_artist)(ctx, state, row)
             except _Deferred:
