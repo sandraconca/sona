@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sona · Reloj de escucha</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&amp;family=DM+Sans:opsz,wght@9..40,400..700&amp;family=Fraunces:opsz,wght@9..144,300..700&amp;family=Syne:wght@500..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4146A8}a:hover{color:#2E328A}
+</style>
+</helmet>
+<div style="background: {{bg}}; color: #1F1B2E; font-family: 'DM Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums">
+<div style="max-width: 1220px; margin: 0 auto; padding: 28px 28px 44px; display: flex; flex-direction: column; gap: 40px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1F1B2E; min-height: 44px">
+<svg width="32" height="32" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#1F1B2E"></circle><circle cx="15" cy="15" r="10" fill="none" stroke="#4A4462" stroke-width="0.8"></circle><circle cx="15" cy="15" r="7" fill="none" stroke="#4A4462" stroke-width="0.8"></circle><circle cx="15" cy="15" r="4" fill="{{accent}}"></circle></svg>
+<span style="font-family: {{display}}; font-size: 26px; font-weight: 700; letter-spacing: -0.04em">Sona</span>
+</a>
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 6px 18px 6px 6px; background: #1F1B2E; border-radius: 999px; text-decoration: none; color: #FFFFFF; min-height: 48px; box-sizing: border-box">
+<img src="/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f" alt="" style="width: 36px; height: 36px; border-radius: 8px; object-fit: cover; display: block">
+<span style="display: flex; flex-direction: column; line-height: 1.25">
+<span style="font-size: 11px; color: #C9C4DA; letter-spacing: 0.08em; text-transform: uppercase">Ahora suena</span>
+<span style="font-size: 14px; font-weight: 600">Sal <span style="font-weight: 400; color: #C9C4DA">· Marea Baja</span></span>
+</span>
+<span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 2px; height: 14px; margin-left: 4px">
+<span style="width: 3px; height: 7px; background: #F2B497; border-radius: 2px"></span>
+<span style="width: 3px; height: 14px; background: #F2B497; border-radius: 2px"></span>
+<span style="width: 3px; height: 10px; background: #F2B497; border-radius: 2px"></span>
+</span>
+</a>
+<button aria-label="Cuenta y ajustes" style="width: 48px; height: 48px; border-radius: 999px; border: 0; padding: 0; background: #FFFFFF; cursor: pointer">
+<span style="font-family: {{display}}; font-size: 17px; font-weight: 700; color: #1F1B2E">S</span>
+</button>
+</div>
+</header>
+
+<nav aria-label="Secciones" style="border-top: 1px solid rgba(31,27,46,0.14); border-bottom: 1px solid rgba(31,27,46,0.14)">
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<sc-if value="{{n.active}}" hint-placeholder-val="{{false}}">
+<a href="{{n.href}}" aria-current="page" style="display: flex; align-items: baseline; gap: 8px; padding: 15px 14px 13px; text-decoration: none; color: #1F1B2E; font-size: 15px; font-weight: 700; border-bottom: 3px solid {{accent}}; margin-bottom: -1px; min-height: 48px; box-sizing: border-box">
+<span style="font-family: {{display}}; font-size: 12px; font-weight: 700; color: #4146A8">{{n.num}}</span>{{n.label}}
+</a>
+</sc-if>
+<sc-if value="{{n.inactive}}" hint-placeholder-val="{{true}}">
+<a href="{{n.href}}" style="display: flex; align-items: baseline; gap: 8px; padding: 15px 14px 13px; text-decoration: none; color: #5D5870; font-size: 15px; font-weight: 500; border-bottom: 3px solid transparent; margin-bottom: -1px; min-height: 48px; box-sizing: border-box">
+<span style="font-family: {{display}}; font-size: 12px; font-weight: 600; color: #6A6580">{{n.num}}</span>{{n.label}}
+</a>
+</sc-if>
+</sc-for>
+</div>
+</nav>
+
+<section aria-label="Filtro" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px">
+<div>
+<p style="margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5D5870">Últimos 90 días · hora de Madrid</p>
+<h1 style="margin: 0; font-family: {{display}}; font-size: 72px; font-weight: 600; letter-spacing: -0.045em; line-height: 0.95">¿Cuándo escuchas?</h1>
+</div>
+<div role="group" aria-label="Tipo de día" style="display: flex; padding: 4px; background: rgba(31,27,46,0.07); border-radius: 999px; gap: 2px">
+<sc-for list="{{modes}}" as="o" hint-placeholder-count="3">
+<sc-if value="{{o.active}}" hint-placeholder-val="{{false}}">
+<button aria-pressed="true" onClick="{{o.pick}}" style="min-height: 42px; padding: 0 20px; border: 0; border-radius: 999px; background: #1F1B2E; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; color: #FFFFFF; cursor: pointer">{{o.label}}</button>
+</sc-if>
+<sc-if value="{{o.inactive}}" hint-placeholder-val="{{true}}">
+<button aria-pressed="false" onClick="{{o.pick}}" style="min-height: 42px; padding: 0 20px; border: 0; border-radius: 999px; background: transparent; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; color: #4A4560; cursor: pointer">{{o.label}}</button>
+</sc-if>
+</sc-for>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<section aria-labelledby="clock-h" style="flex: 1 1 460px; min-width: 0; background: #231E35; color: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+<div>
+<h2 id="clock-h" style="margin: 0; font-family: {{display}}; font-size: 22px; font-weight: 600; letter-spacing: -0.02em">Reloj de escucha</h2>
+<p style="margin: 6px 0 0; font-size: 13px; color: #C9C4DA">Cada barra es una hora; cuanto más larga, más escuchas.</p>
+</div>
+<div style="display: flex; justify-content: center">
+<div role="img" aria-label="{{clockAria}}" style="position: relative; width: 420px; height: 420px; max-width: 100%">
+<div aria-hidden="true" style="position: absolute; left: 30px; top: 30px; width: 360px; height: 360px; border-radius: 999px; border: 1px dashed rgba(255,255,255,0.12); box-sizing: border-box"></div>
+<sc-for list="{{hours}}" as="b" hint-placeholder-count="24">
+<div style="position: absolute; left: 0; top: 0; width: 420px; height: 420px; transform: rotate({{b.deg}}deg)">
+<div title="{{b.title}}" style="position: absolute; left: 205px; bottom: 270px; width: 10px; height: {{b.h}}px; background: {{b.bg}}; border-radius: 5px"></div>
+</div>
+</sc-for>
+<span aria-hidden="true" style="position: absolute; left: 196px; top: 0; width: 28px; text-align: center; font-size: 12px; color: #C9C4DA">00</span>
+<span aria-hidden="true" style="position: absolute; right: 0; top: 202px; font-size: 12px; color: #C9C4DA">06</span>
+<span aria-hidden="true" style="position: absolute; left: 196px; bottom: 0; width: 28px; text-align: center; font-size: 12px; color: #C9C4DA">12</span>
+<span aria-hidden="true" style="position: absolute; left: 0; top: 202px; font-size: 12px; color: #C9C4DA">18</span>
+<div style="position: absolute; left: 150px; top: 150px; width: 120px; height: 120px; border-radius: 999px; background: #2F2945; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+<span style="font-family: {{display}}; font-size: 34px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; color: #F2B497">{{peakLabel}}</span>
+<span style="font-size: 12px; color: #C9C4DA">hora punta</span>
+</div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="heat-h" style="flex: 1.4 1 560px; min-width: 0; background: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-end">
+<div>
+<h2 id="heat-h" style="margin: 0; font-family: {{display}}; font-size: 22px; font-weight: 600; letter-spacing: -0.02em">Hora × día de la semana</h2>
+<p style="margin: 6px 0 0; font-size: 13px; color: #5D5870">{{heatInsight}}</p>
+</div>
+<div aria-hidden="true" style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: #5D5870">
+<span style="margin-right: 4px">Menos</span>
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="5">
+<span style="width: 12px; height: 12px; border-radius: 3px; background: {{l.bg}}"></span>
+</sc-for>
+<span style="margin-left: 4px">Más</span>
+</div>
+</div>
+<div style="overflow-x: auto; margin-top: auto">
+<div role="img" aria-label="Mapa de calor de escuchas por hora y día de la semana" style="min-width: 560px; display: flex; flex-direction: column; gap: 4px">
+<div aria-hidden="true" style="display: flex; gap: 4px; padding-left: 38px; font-size: 11px; color: #5D5870">
+<sc-for list="{{hourLabels}}" as="h" hint-placeholder-count="24">
+<span style="flex: 1 1 0; min-width: 0">{{h.t}}</span>
+</sc-for>
+</div>
+<sc-for list="{{grid}}" as="g" hint-placeholder-count="7">
+<div style="display: flex; gap: 4px; align-items: center">
+<span style="width: 34px; flex: none; font-size: 12px; font-weight: 700; color: #4A4560">{{g.day}}</span>
+<sc-for list="{{g.cells}}" as="c" hint-placeholder-count="24">
+<span title="{{c.title}}" style="flex: 1 1 0; min-width: 0; height: 34px; border-radius: 5px; background: {{c.bg}}"></span>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+</div>
+
+<section aria-labelledby="franjas-h" style="display: flex; flex-direction: column; gap: 22px">
+<h2 id="franjas-h" style="margin: 0; font-family: {{display}}; font-size: 40px; font-weight: 600; letter-spacing: -0.04em">Qué suena en cada momento</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px">
+
+<div style="border-top: 2px solid #1F1B2E; padding-top: 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase">Madrugada</span><span style="font-size: 12px; color: #5D5870">00 – 06 h</span></div>
+<span style="font-family: {{display}}; font-size: 54px; font-weight: 500; letter-spacing: -0.045em; line-height: 1">{{pMad}} %</span>
+<div style="display: flex; align-items: center; gap: 12px"><img src="/_blob/0f5d6f2731ac14fd35c6279d83aa3917" alt="" style="width: 52px; height: 52px; border-radius: 999px; object-fit: cover; display: block; flex: none"><span style="display: flex; flex-direction: column; font-size: 13px; color: #5D5870"><span style="font-size: 15px; font-weight: 600; color: #1F1B2E">The Quiet Hours</span>ambient</span></div>
+</div>
+
+<div style="border-top: 2px solid #1F1B2E; padding-top: 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase">Mañana</span><span style="font-size: 12px; color: #5D5870">06 – 14 h</span></div>
+<span style="font-family: {{display}}; font-size: 54px; font-weight: 500; letter-spacing: -0.045em; line-height: 1">{{pMan}} %</span>
+<div style="display: flex; align-items: center; gap: 12px"><img src="/_blob/128b903c62d901e5dea30f50e58b90f7" alt="" style="width: 52px; height: 52px; border-radius: 999px; object-fit: cover; display: block; flex: none"><span style="display: flex; flex-direction: column; font-size: 13px; color: #5D5870"><span style="font-size: 15px; font-weight: 600; color: #1F1B2E">Nora Kai</span>indie pop</span></div>
+</div>
+
+<div style="border-top: 2px solid #1F1B2E; padding-top: 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase">Tarde</span><span style="font-size: 12px; color: #5D5870">14 – 21 h</span></div>
+<span style="font-family: {{display}}; font-size: 54px; font-weight: 500; letter-spacing: -0.045em; line-height: 1">{{pTar}} %</span>
+<div style="display: flex; align-items: center; gap: 12px"><img src="/_blob/21c8f0c322b5b9267aec933ff8e76bb9" alt="" style="width: 52px; height: 52px; border-radius: 999px; object-fit: cover; display: block; flex: none"><span style="display: flex; flex-direction: column; font-size: 13px; color: #5D5870"><span style="font-size: 15px; font-weight: 600; color: #1F1B2E">Lumen Vale</span>electrónica suave</span></div>
+</div>
+
+<div style="border-top: 2px solid #1F1B2E; padding-top: 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase">Noche</span><span style="font-size: 12px; color: #5D5870">21 – 24 h</span></div>
+<span style="font-family: {{display}}; font-size: 54px; font-weight: 500; letter-spacing: -0.045em; line-height: 1">{{pNoc}} %</span>
+<div style="display: flex; align-items: center; gap: 12px"><img src="/_blob/6522bafd89cf5bc03d452c622ae36282" alt="" style="width: 52px; height: 52px; border-radius: 999px; object-fit: cover; display: block; flex: none"><span style="display: flex; flex-direction: column; font-size: 13px; color: #5D5870"><span style="font-size: 15px; font-weight: 600; color: #1F1B2E">Marea Baja</span>folk</span></div>
+</div>
+
+</div>
+</section>
+
+<footer style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; color: #5D5870; border-top: 1px solid rgba(31,27,46,0.14); padding-top: 16px">
+<span>Datos e imágenes de ejemplo para el mockup</span>
+<span>Last.fm + Spotify · actualizado hace 12 min</span>
+</footer>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"fondo":{"editor":"enum","options":["Lavanda","Salvia","Melocotón"],"default":"Lavanda","section":"Estilo"},"titulares":{"editor":"enum","options":["Bricolage Grotesque","Fraunces","Syne"],"default":"Bricolage Grotesque","section":"Estilo"},"accent":{"editor":"color","default":"#7486DC","options":["#7486DC","#5E9E8A","#D98A6C","#9A7BC8"],"section":"Estilo"},"$preview":{"width":1360,"height":1320}}'>
+class Component extends DCLogic {
+  state = { mode: 'todos' };
+
+  renderVals() {
+    const accent = this.props.accent ?? '#7486DC';
+    const BG = { 'Lavanda': '#ECEAF4', 'Salvia': '#E7EDE8', 'Melocotón': '#F6ECE4' };
+    const bg = BG[this.props.fondo] || BG['Lavanda'];
+    const FONTS = {
+      'Bricolage Grotesque': "'Bricolage Grotesque', 'DM Sans', sans-serif",
+      'Fraunces': "'Fraunces', Georgia, serif",
+      'Syne': "'Syne', 'DM Sans', sans-serif"
+    };
+    const display = FONTS[this.props.titulares] || FONTS['Bricolage Grotesque'];
+    const mode = this.state.mode;
+
+    const nav = [
+      ['01', 'Resumen', 'Main.dc.html'], ['02', 'Tops', 'Tops.dc.html'], ['03', 'Reloj', 'Reloj.dc.html'],
+      ['04', 'Géneros', '#'], ['05', 'Obsesión', '#'], ['06', 'Descubrir', '#'], ['07', 'Viaje en el tiempo', '#']
+    ].map(([num, label, href], i) => ({ num, label, href, active: i === 2, inactive: i !== 2 }));
+
+    const modes = [['todos', 'Todos los días'], ['lab', 'Laborables'], ['finde', 'Fin de semana']].map(([id, label]) => ({
+      label, active: id === mode, inactive: id !== mode,
+      pick: () => this.setState({ mode: id })
+    }));
+
+    const LAB = [4, 2, 1, 1, 0, 1, 3, 10, 20, 22, 17, 15, 16, 19, 15, 14, 17, 25, 31, 27, 21, 16, 10, 7];
+    const FIN = [12, 8, 5, 3, 2, 1, 1, 2, 4, 8, 14, 20, 24, 22, 18, 16, 15, 17, 19, 22, 26, 28, 24, 18];
+    const ALL = LAB.map((v, i) => Math.round((v * 5 + FIN[i] * 2) / 7));
+    const series = mode === 'lab' ? LAB : mode === 'finde' ? FIN : ALL;
+
+    const max = Math.max(...series);
+    const peak = series.indexOf(max);
+    const pad = (n) => String(n).padStart(2, '0');
+    const hours = series.map((v, i) => ({
+      deg: i * 15,
+      h: Math.max(4, Math.round((v / max) * 120)),
+      bg: i === peak ? '#F2B497' : '#A9B1EA',
+      title: pad(i) + ':00 – ' + pad((i + 1) % 24) + ':00 · media de ' + v + ' escuchas'
+    }));
+    const peakLabel = pad(peak) + ' h';
+    const clockAria = 'Reloj de 24 horas. La hora con más escuchas es de ' + pad(peak) + ':00 a ' + pad((peak + 1) % 24) + ':00.';
+
+    const total = series.reduce((s, v) => s + v, 0);
+    const pct = (a, b) => Math.round((series.slice(a, b).reduce((s, v) => s + v, 0) / total) * 100);
+
+    const LV = ['#F0EEF5', '#D2D6F3', '#A9B1EA', '#7C89DD', '#3E4AAE'];
+    const levels = LV.map((c) => ({ bg: c }));
+    const dayNames = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const longNames = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'];
+    const raw = dayNames.map((_, d) => {
+      const base = d < 5 ? LAB : FIN;
+      return base.map((v, h) => {
+        const x = Math.sin((d * 24 + h + 1) * 78.233) * 43758.5453;
+        const f = x - Math.floor(x);
+        return v * (0.7 + 0.6 * f);
+      });
+    });
+    const gmax = Math.max(...raw.map((r) => Math.max(...r)));
+    const dim = (d) => (mode === 'lab' && d >= 5) || (mode === 'finde' && d < 5);
+    const grid = raw.map((r, d) => ({
+      day: dayNames[d],
+      cells: r.map((v, h) => {
+        const q = v / gmax;
+        const lvl = q < 0.08 ? 0 : q < 0.3 ? 1 : q < 0.55 ? 2 : q < 0.8 ? 3 : 4;
+        return {
+          bg: dim(d) ? '#F7F6FA' : LV[lvl],
+          title: longNames[d] + ' ' + pad(h) + ':00 · ' + Math.round(v) + ' escuchas de media'
+        };
+      })
+    }));
+    const hourLabels = series.map((_, h) => ({ t: h % 3 === 0 ? pad(h) : '' }));
+    const heatInsight = mode === 'finde'
+      ? 'El fin de semana empiezas tarde y alargas la noche.'
+      : mode === 'lab'
+        ? 'Entre semana, dos picos: el trayecto de la mañana y la vuelta a casa.'
+        : 'La tarde del viernes es tu franja más intensa de la semana.';
+
+    return {
+      accent, bg, display, nav, modes, hours, peakLabel, clockAria, levels, grid, hourLabels, heatInsight,
+      pMad: pct(0, 6), pMan: pct(6, 14), pTar: pct(14, 21), pNoc: pct(21, 24)
+    };
+  }
+}
+</script>
+</body>
+</html>

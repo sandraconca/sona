@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sona · Resumen en móvil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&amp;family=DM+Sans:opsz,wght@9..40,400..700&amp;family=Fraunces:opsz,wght@9..144,300..700&amp;family=Syne:wght@500..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4146A8}a:hover{color:#2E328A}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: {{bg}}; color: #1F1B2E; font-family: 'DM Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums">
+<div style="padding: 16px 18px 0; display: flex; flex-direction: column; gap: 16px">
+
+<header style="display: flex; align-items: center; justify-content: space-between">
+<a href="#" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: #1F1B2E; min-height: 44px">
+<svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#1F1B2E"></circle><circle cx="15" cy="15" r="10" fill="none" stroke="#4A4462" stroke-width="0.8"></circle><circle cx="15" cy="15" r="7" fill="none" stroke="#4A4462" stroke-width="0.8"></circle><circle cx="15" cy="15" r="4" fill="{{accent}}"></circle></svg>
+<span style="font-family: {{display}}; font-size: 23px; font-weight: 700; letter-spacing: -0.04em">Sona</span>
+</a>
+<button aria-label="Cuenta y ajustes" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: {{display}}; font-size: 16px; font-weight: 700; color: #1F1B2E">S</button>
+</header>
+
+<nav aria-label="Secciones" style="margin: 0 -18px; overflow-x: auto">
+<div style="display: flex; gap: 8px; padding: 0 18px; white-space: nowrap">
+<a href="#" aria-current="page" style="display: flex; gap: 6px; padding: 0 16px; min-height: 44px; align-items: center; border-radius: 999px; background: #1F1B2E; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 600"><span style="font-family: {{display}}; font-size: 11px; color: #F2B497">01</span>Resumen</a>
+<a href="#" style="display: flex; gap: 6px; padding: 0 16px; min-height: 44px; align-items: center; border-radius: 999px; border: 1px solid rgba(31,27,46,0.18); color: #4A4560; text-decoration: none; font-size: 14px; font-weight: 500"><span style="font-family: {{display}}; font-size: 11px">02</span>Tops</a>
+<a href="#" style="display: flex; gap: 6px; padding: 0 16px; min-height: 44px; align-items: center; border-radius: 999px; border: 1px solid rgba(31,27,46,0.18); color: #4A4560; text-decoration: none; font-size: 14px; font-weight: 500"><span style="font-family: {{display}}; font-size: 11px">03</span>Reloj</a>
+<a href="#" style="display: flex; gap: 6px; padding: 0 16px; min-height: 44px; align-items: center; border-radius: 999px; border: 1px solid rgba(31,27,46,0.18); color: #4A4560; text-decoration: none; font-size: 14px; font-weight: 500"><span style="font-family: {{display}}; font-size: 11px">04</span>Géneros</a>
+</div>
+</nav>
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div>
+<p style="margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5D5870">13 – 19 oct 2026</p>
+<h1 style="margin: 0; font-family: {{display}}; font-size: 42px; font-weight: 600; letter-spacing: -0.045em; line-height: 0.95">Esta semana</h1>
+</div>
+<div role="group" aria-label="Escala de tiempo" style="display: flex; padding: 3px; background: rgba(31,27,46,0.07); border-radius: 999px">
+<button aria-pressed="false" aria-label="Día" style="min-width: 32px; min-height: 36px; border: 0; border-radius: 999px; background: transparent; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: #4A4560">D</button>
+<button aria-pressed="true" aria-label="Semana" style="min-width: 32px; min-height: 36px; border: 0; border-radius: 999px; background: #1F1B2E; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; color: #FFFFFF">S</button>
+<button aria-pressed="false" aria-label="Mes" style="min-width: 32px; min-height: 36px; border: 0; border-radius: 999px; background: transparent; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: #4A4560">M</button>
+<button aria-pressed="false" aria-label="Año" style="min-width: 32px; min-height: 36px; border: 0; border-radius: 999px; background: transparent; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: #4A4560">A</button>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="border-top: 2px solid #1F1B2E; padding-top: 8px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #5D5870">{{k.label}}</span>
+<span style="font-family: {{display}}; font-size: 36px; font-weight: 500; letter-spacing: -0.045em; line-height: 1">{{k.value}}</span>
+<span style="font-size: 12px; font-weight: 700">{{k.delta}}</span>
+</div>
+</sc-for>
+</div>
+
+<a href="#" style="display: flex; align-items: center; gap: 14px; background: #231E35; border-radius: 22px; padding: 12px; text-decoration: none; color: #FFFFFF">
+<img src="/_blob/5499d8a55d801631df177d517636ddda" alt="" style="width: 84px; height: 84px; flex: none; border-radius: 12px; object-fit: cover; display: block">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #F2B497">Obsesión de la semana</span>
+<span style="font-family: {{display}}; font-size: 20px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1">Septiembre otra vez</span>
+<span style="font-size: 12px; color: #C9C4DA">Nora Kai · 38 escuchas · 6,4×</span>
+</span>
+</a>
+
+<section aria-label="Escuchas por día" style="background: #FFFFFF; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-family: {{display}}; font-size: 16px; font-weight: 600">Escuchas por día</span>
+<div role="img" aria-label="Escuchas por día de esta semana: 78, 96, 85, 102, 120, 88 y 73" style="display: flex; align-items: flex-end; gap: 10px; height: 96px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div style="width: 100%; max-width: 26px; height: {{d.h}}px; background: {{d.color}}; border-radius: 7px 7px 2px 2px"></div>
+<span style="font-size: 11px; font-weight: 700">{{d.label}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+</div>
+
+<a href="#" style="position: absolute; left: 14px; right: 14px; bottom: 16px; display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 8px; background: #1F1B2E; border-radius: 999px; text-decoration: none; color: #FFFFFF; min-height: 58px; box-sizing: border-box; box-shadow: 0 10px 30px rgba(31,27,46,0.25)">
+<img src="/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f" alt="" style="width: 42px; height: 42px; flex: none; border-radius: 999px; object-fit: cover; display: block">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.25">
+<span style="font-size: 10px; color: #C9C4DA; letter-spacing: 0.08em; text-transform: uppercase">Ahora suena</span>
+<span style="font-size: 14px; font-weight: 600">Sal <span style="font-weight: 400; color: #C9C4DA">· Marea Baja</span></span>
+</span>
+<span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 2px; height: 16px">
+<span style="width: 3px; height: 8px; background: #F2B497; border-radius: 2px"></span>
+<span style="width: 3px; height: 16px; background: #F2B497; border-radius: 2px"></span>
+<span style="width: 3px; height: 11px; background: #F2B497; border-radius: 2px"></span>
+</span>
+</a>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"fondo":{"editor":"enum","options":["Lavanda","Salvia","Melocotón"],"default":"Lavanda","section":"Estilo"},"titulares":{"editor":"enum","options":["Bricolage Grotesque","Fraunces","Syne"],"default":"Bricolage Grotesque","section":"Estilo"},"accent":{"editor":"color","default":"#7486DC","options":["#7486DC","#5E9E8A","#D98A6C","#9A7BC8"],"section":"Estilo"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#7486DC';
+    const BG = { 'Lavanda': '#ECEAF4', 'Salvia': '#E7EDE8', 'Melocotón': '#F6ECE4' };
+    const bg = BG[this.props.fondo] || BG['Lavanda'];
+    const FONTS = {
+      'Bricolage Grotesque': "'Bricolage Grotesque', 'DM Sans', sans-serif",
+      'Fraunces': "'Fraunces', Georgia, serif",
+      'Syne': "'Syne', 'DM Sans', sans-serif"
+    };
+    const display = FONTS[this.props.titulares] || FONTS['Bricolage Grotesque'];
+    const kpis = [
+      { label: 'Escuchas', value: '642', delta: '▲ 12 %' },
+      { label: 'Minutos', value: '2.180', delta: '▲ 9 %' },
+      { label: 'Artistas', value: '87', delta: '▼ 4 %' },
+      { label: 'Descubrimientos', value: '9', delta: '▲ 3' }
+    ];
+    const vals = [78, 96, 85, 102, 120, 88, 73];
+    const days = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((label, i) => ({
+      label, h: Math.round((vals[i] / 120) * 76), color: i === 4 ? '#3E4AAE' : accent
+    }));
+    return { accent, bg, display, kpis, days };
+  }
+}
+</script>
+</body>
+</html>

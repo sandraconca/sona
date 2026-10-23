@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sona · Resumen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&amp;family=DM+Sans:opsz,wght@9..40,400..700&amp;family=Fraunces:opsz,wght@9..144,300..700&amp;family=Syne:wght@500..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4146A8}a:hover{color:#2E328A}
+</style>
+</helmet>
+<div style="background: {{bg}}; color: #1F1B2E; font-family: 'DM Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums">
+<div style="max-width: 1220px; margin: 0 auto; padding: 28px 28px 44px; display: flex; flex-direction: column; gap: 40px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1F1B2E; min-height: 44px">
+<svg width="32" height="32" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#1F1B2E"></circle><circle cx="15" cy="15" r="10" fill="none" stroke="#4A4462" stroke-width="0.8"></circle><circle cx="15" cy="15" r="7" fill="none" stroke="#4A4462" stroke-width="0.8"></circle><circle cx="15" cy="15" r="4" fill="{{accent}}"></circle></svg>
+<span style="font-family: {{display}}; font-size: 26px; font-weight: 700; letter-spacing: -0.04em">Sona</span>
+</a>
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 6px 18px 6px 6px; background: #1F1B2E; border-radius: 999px; text-decoration: none; color: #FFFFFF; min-height: 48px; box-sizing: border-box">
+<img src="/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f" alt="" style="width: 36px; height: 36px; border-radius: 8px; object-fit: cover; display: block">
+<span style="display: flex; flex-direction: column; line-height: 1.25">
+<span style="font-size: 11px; color: #C9C4DA; letter-spacing: 0.08em; text-transform: uppercase">Ahora suena</span>
+<span style="font-size: 14px; font-weight: 600">Sal <span style="font-weight: 400; color: #C9C4DA">· Marea Baja</span></span>
+</span>
+<span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 2px; height: 14px; margin-left: 4px">
+<span style="width: 3px; height: 7px; background: #F2B497; border-radius: 2px"></span>
+<span style="width: 3px; height: 14px; background: #F2B497; border-radius: 2px"></span>
+<span style="width: 3px; height: 10px; background: #F2B497; border-radius: 2px"></span>
+</span>
+</a>
+<button aria-label="Cuenta y ajustes" style="width: 48px; height: 48px; border-radius: 999px; border: 0; padding: 0; background: #FFFFFF; cursor: pointer; overflow: hidden">
+<span style="font-family: {{display}}; font-size: 17px; font-weight: 700; color: #1F1B2E">S</span>
+</button>
+</div>
+</header>
+
+<nav aria-label="Secciones" style="border-top: 1px solid rgba(31,27,46,0.14); border-bottom: 1px solid rgba(31,27,46,0.14)">
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<sc-if value="{{n.active}}" hint-placeholder-val="{{false}}">
+<a href="{{n.href}}" aria-current="page" style="display: flex; align-items: baseline; gap: 8px; padding: 15px 14px 13px; text-decoration: none; color: #1F1B2E; font-size: 15px; font-weight: 700; border-bottom: 3px solid {{accent}}; margin-bottom: -1px; min-height: 48px; box-sizing: border-box">
+<span style="font-family: {{display}}; font-size: 12px; font-weight: 700; color: #4146A8">{{n.num}}</span>{{n.label}}
+</a>
+</sc-if>
+<sc-if value="{{n.inactive}}" hint-placeholder-val="{{true}}">
+<a href="{{n.href}}" style="display: flex; align-items: baseline; gap: 8px; padding: 15px 14px 13px; text-decoration: none; color: #5D5870; font-size: 15px; font-weight: 500; border-bottom: 3px solid transparent; margin-bottom: -1px; min-height: 48px; box-sizing: border-box">
+<span style="font-family: {{display}}; font-size: 12px; font-weight: 600; color: #6A6580">{{n.num}}</span>{{n.label}}
+</a>
+</sc-if>
+</sc-for>
+</div>
+</nav>
+
+<section aria-label="Periodo" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px">
+<div style="display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap">
+<div>
+<p style="margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5D5870">{{range}}</p>
+<h1 style="margin: 0; font-family: {{display}}; font-size: 72px; font-weight: 600; letter-spacing: -0.045em; line-height: 0.95">{{title}}</h1>
+</div>
+<div style="display: flex; gap: 6px; padding-bottom: 6px">
+<button aria-label="Periodo anterior" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid rgba(31,27,46,0.18); background: transparent; color: #1F1B2E; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+<button aria-label="Periodo siguiente" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid rgba(31,27,46,0.18); background: transparent; color: #1F1B2E; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</div>
+</div>
+<div role="group" aria-label="Escala de tiempo" style="display: flex; padding: 4px; background: rgba(31,27,46,0.07); border-radius: 999px; gap: 2px">
+<sc-for list="{{periods}}" as="o" hint-placeholder-count="4">
+<sc-if value="{{o.active}}" hint-placeholder-val="{{false}}">
+<button aria-pressed="true" onClick="{{o.pick}}" style="min-height: 42px; padding: 0 22px; border: 0; border-radius: 999px; background: #1F1B2E; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; color: #FFFFFF; cursor: pointer">{{o.label}}</button>
+</sc-if>
+<sc-if value="{{o.inactive}}" hint-placeholder-val="{{true}}">
+<button aria-pressed="false" onClick="{{o.pick}}" style="min-height: 42px; padding: 0 22px; border: 0; border-radius: 999px; background: transparent; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; color: #4A4560; cursor: pointer">{{o.label}}</button>
+</sc-if>
+</sc-for>
+</div>
+</section>
+
+<section aria-label="Indicadores del periodo" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 28px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="border-top: 2px solid #1F1B2E; padding-top: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5D5870">{{k.label}}</span>
+<span style="font-family: {{display}}; font-size: 58px; font-weight: 500; letter-spacing: -0.045em; line-height: 1">{{k.value}}</span>
+<span style="font-size: 13px; color: #5D5870"><span style="font-weight: 700; color: #1F1B2E">{{k.delta}}</span> {{k.cmp}}</span>
+</div>
+</sc-for>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<article aria-labelledby="obs-h" style="flex: 1 1 500px; min-width: 0; background: #231E35; color: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-wrap: wrap; gap: 28px; align-items: center; box-sizing: border-box">
+<img src="/_blob/5499d8a55d801631df177d517636ddda" alt="Portada del álbum Horas azules" style="width: 220px; height: 220px; flex: none; border-radius: 16px; object-fit: cover; display: block; box-shadow: 0 18px 40px rgba(0,0,0,0.35)">
+<div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F2B497; font-weight: 700">Obsesión de la semana</span>
+<div>
+<h2 id="obs-h" style="margin: 0; font-family: {{display}}; font-size: 36px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.02">Septiembre otra vez</h2>
+<p style="margin: 8px 0 0; font-size: 15px; color: #C9C4DA">Nora Kai · Horas azules</p>
+</div>
+<div style="display: flex; gap: 28px">
+<div>
+<div style="font-family: {{display}}; font-size: 40px; font-weight: 500; letter-spacing: -0.04em; line-height: 1">38</div>
+<div style="font-size: 13px; color: #C9C4DA; margin-top: 4px">escuchas</div>
+</div>
+<div>
+<div style="font-family: {{display}}; font-size: 40px; font-weight: 500; letter-spacing: -0.04em; line-height: 1">6,4×</div>
+<div style="font-size: 13px; color: #C9C4DA; margin-top: 4px">tu media semanal</div>
+</div>
+</div>
+<div role="img" aria-label="Escuchas diarias de la canción esta semana: 2, 4, 5, 7, 6, 8 y 6" style="display: flex; align-items: flex-end; gap: 6px; height: 44px">
+<sc-for list="{{spark}}" as="s" hint-placeholder-count="7">
+<div style="flex: 1 1 0; height: {{s.h}}px; background: #F2B497; border-radius: 4px"></div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 13px; color: #C9C4DA">El jueves la pusiste 9 veces seguidas.</p>
+</div>
+</article>
+
+<section aria-labelledby="dias-h" style="flex: 1 1 420px; min-width: 0; background: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
+<div>
+<h2 id="dias-h" style="margin: 0; font-family: {{display}}; font-size: 22px; font-weight: 600; letter-spacing: -0.02em">Escuchas por día</h2>
+<p style="margin: 6px 0 0; font-size: 13px; color: #5D5870">El viernes fue tu día más musical: 120 escuchas.</p>
+</div>
+<div role="img" aria-label="Gráfico de barras de escuchas por día, esta semana frente a la anterior. Lunes 78, martes 96, miércoles 85, jueves 102, viernes 120, sábado 88, domingo 73." style="display: flex; align-items: flex-end; gap: 10px; height: 214px; margin-top: auto">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px">
+<span style="font-size: 12px; color: #5D5870">{{d.cur}}</span>
+<div style="display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 156px; width: 100%">
+<div title="{{d.prevTitle}}" style="width: 26%; max-width: 10px; height: {{d.prevH}}px; background: #DCD9E6; border-radius: 6px 6px 2px 2px"></div>
+<div title="{{d.curTitle}}" style="width: 50%; max-width: 30px; height: {{d.curH}}px; background: {{d.color}}; border-radius: 8px 8px 2px 2px"></div>
+</div>
+<span style="font-size: 13px; font-weight: 700">{{d.label}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 16px; font-size: 12px; color: #5D5870">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: {{accent}}"></span>Esta semana</span>
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #DCD9E6"></span>Semana anterior</span>
+</div>
+</section>
+</div>
+
+<section aria-labelledby="tops-h" style="display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+<h2 id="tops-h" style="margin: 0; font-family: {{display}}; font-size: 40px; font-weight: 600; letter-spacing: -0.04em">Lo más escuchado</h2>
+<a href="Tops.dc.html" style="font-size: 14px; font-weight: 700; text-decoration: none; min-height: 44px; display: flex; align-items: center">Ver todos los tops →</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px">
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #5D5870">Artistas</h3>
+<div style="position: relative">
+<img src="/_blob/128b903c62d901e5dea30f50e58b90f7" alt="Foto de Nora Kai" style="width: 100%; height: 230px; border-radius: 22px; object-fit: cover; display: block">
+<span style="position: absolute; left: 14px; top: 14px; min-width: 34px; height: 34px; padding: 0 10px; box-sizing: border-box; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: {{display}}; font-size: 16px; font-weight: 700">1</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+<span style="font-family: {{display}}; font-size: 24px; font-weight: 600; letter-spacing: -0.03em">Nora Kai</span>
+<span style="font-size: 13px; color: #5D5870">64 escuchas · <span style="font-weight: 700; color: #1F1B2E" title="Sube en el ranking">▲ 2</span></span>
+</div>
+<ol start="2" style="list-style: none; margin: 0; padding: 0">
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(31,27,46,0.12)"><span style="width: 16px; font-family: {{display}}; font-weight: 600; color: #5D5870">2</span><img src="/_blob/6522bafd89cf5bc03d452c622ae36282" alt="" style="width: 48px; height: 48px; border-radius: 999px; object-fit: cover; display: block; flex: none"><span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Marea Baja</span><span style="display: block; font-size: 13px; color: #5D5870">51 escuchas</span></span><span title="Baja en el ranking" style="font-size: 13px; font-weight: 700; color: #4A4560">▼ 1</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(31,27,46,0.12)"><span style="width: 16px; font-family: {{display}}; font-weight: 600; color: #5D5870">3</span><img src="/_blob/21c8f0c322b5b9267aec933ff8e76bb9" alt="" style="width: 48px; height: 48px; border-radius: 999px; object-fit: cover; display: block; flex: none"><span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Lumen Vale</span><span style="display: block; font-size: 13px; color: #5D5870">47 escuchas</span></span><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; padding: 4px 9px; border-radius: 999px; background: #F2B497; color: #4A1E0C">NUEVO</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(31,27,46,0.12)"><span style="width: 16px; font-family: {{display}}; font-weight: 600; color: #5D5870">4</span><img src="/_blob/83714b2495ca688653825cc71e12cc91" alt="" style="width: 48px; height: 48px; border-radius: 999px; object-fit: cover; display: block; flex: none"><span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Los Faros</span><span style="display: block; font-size: 13px; color: #5D5870">39 escuchas</span></span><span title="Mantiene la posición" style="font-size: 13px; font-weight: 700; color: #4A4560">=</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(31,27,46,0.12)"><span style="width: 16px; font-family: {{display}}; font-weight: 600; color: #5D5870">5</span><img src="/_blob/0f5d6f2731ac14fd35c6279d83aa3917" alt="" style="width: 48px; height: 48px; border-radius: 999px; object-fit: cover; display: block; flex: none"><span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">The Quiet Hours</span><span style="display: block; font-size: 13px; color: #5D5870">33 escuchas</span></span><span title="Sube en el ranking" style="font-size: 13px; font-weight: 700; color: #4A4560">▲ 4</span></li>
+</ol>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #5D5870">Álbumes</h3>
+<div style="position: relative">
+<img src="/_blob/5499d8a55d801631df177d517636ddda" alt="Portada de Horas azules" style="width: 100%; height: 230px; border-radius: 22px; object-fit: cover; display: block">
+<span style="position: absolute; left: 14px; top: 14px; min-width: 34px; height: 34px; padding: 0 10px; box-sizing: border-box; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: {{display}}; font-size: 16px; font-weight: 700">1</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+<span style="font-family: {{display}}; font-size: 24px; font-weight: 600; letter-spacing: -0.03em">Horas azules</span>
+<span style="font-size: 13px; color: #5D5870">41 · <span style="font-weight: 700; color: #1F1B2E" title="Sube en el ranking">▲ 1</span></span>
+</div>
+<ol start="2" style="list-style: none; margin: 0; padding: 0">
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(31,27,46,0.12)"><span style="width: 16px; font-family: {{display}}; font-weight: 600; color: #5D5870">2</span><img src="/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f" alt="" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; flex: none"><span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Costa norte</span><span style="display: block; font-size: 13px; color: #5D5870">Marea Baja · 30</span></span><span title="Baja en el ranking" style="font-size: 13px; font-weight: 700; color: #4A4560">▼ 1</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(31,27,46,0.12)"><span style="width: 16px; font-family: {{display}}; font-weight: 600; color: #5D5870">3</span><img src="/_blob/6a0fb1d4ce9456db63bb2928e7444163" alt="" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; flex: none"><span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Vidrio</span><span style="display: block; font-size: 13px; color: #5D5870">Lumen Vale · 28</span></span><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; padding: 4px 9px; border-radius: 999px; background: #F2B497; color: #4A1E0C">NUEVO</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(31,27,46,0.12)"><span style="width: 16px; font-family: {{display}}; font-weight: 600; color: #5D5870">4</span><img src="/_blob/c45568b2c131007f3c14aa6d403e71eb" alt="" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; flex: none"><span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Faros</span><span style="display: block; font-size: 13px; color: #5D5870">Los Faros · 22</span></span><span title="Sube en el ranking" style="font-size: 13px; font-weight: 700; color: #4A4560">▲ 3</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(31,27,46,0.12)"><span style="width: 16px; font-family: {{display}}; font-weight: 600; color: #5D5870">5</span><img src="/_blob/4fa29a3ff6dc1fac5b6b49f71c9c7f35" alt="" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; flex: none"><span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Late Light</span><span style="display: block; font-size: 13px; color: #5D5870">The Quiet Hours · 19</span></span><span title="Baja en el ranking" style="font-size: 13px; font-weight: 700; color: #4A4560">▼ 2</span></li>
+</ol>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #5D5870">Canciones</h3>
+<div style="position: relative">
+<img src="/_blob/5499d8a55d801631df177d517636ddda" alt="Portada de Septiembre otra vez" style="width: 100%; height: 230px; border-radius: 22px; object-fit: cover; object-position: center 70%; display: block">
+<span style="position: absolute; left: 14px; top: 14px; min-width: 34px; height: 34px; padding: 0 10px; box-sizing: border-box; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: {{display}}; font-size: 16px; font-weight: 700">1</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+<span style="font-family: {{display}}; font-size: 24px; font-weight: 600; letter-spacing: -0.03em">Septiembre otra vez</span>
+<span style="font-size: 13px; color: #5D5870; white-space: nowrap">38 · <span style="font-weight: 700; color: #1F1B2E" title="Sube en el ranking">▲ 5</span></span>
+</div>
+<ol start="2" style="list-style: none; margin: 0; padding: 0">
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(31,27,46,0.12)"><span style="width: 16px; font-family: {{display}}; font-weight: 600; color: #5D5870">2</span><img src="/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f" alt="" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; flex: none"><span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Sal</span><span style="display: block; font-size: 13px; color: #5D5870">Marea Baja · 21</span></span><span title="Baja en el ranking" style="font-size: 13px; font-weight: 700; color: #4A4560">▼ 1</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(31,27,46,0.12)"><span style="width: 16px; font-family: {{display}}; font-weight: 600; color: #5D5870">3</span><img src="/_blob/6a0fb1d4ce9456db63bb2928e7444163" alt="" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; flex: none"><span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Neón suave</span><span style="display: block; font-size: 13px; color: #5D5870">Lumen Vale · 19</span></span><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; padding: 4px 9px; border-radius: 999px; background: #F2B497; color: #4A1E0C">NUEVO</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(31,27,46,0.12)"><span style="width: 16px; font-family: {{display}}; font-weight: 600; color: #5D5870">4</span><img src="/_blob/c45568b2c131007f3c14aa6d403e71eb" alt="" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; flex: none"><span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Bajamar</span><span style="display: block; font-size: 13px; color: #5D5870">Los Faros · 15</span></span><span title="Mantiene la posición" style="font-size: 13px; font-weight: 700; color: #4A4560">=</span></li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(31,27,46,0.12)"><span style="width: 16px; font-family: {{display}}; font-weight: 600; color: #5D5870">5</span><img src="/_blob/4fa29a3ff6dc1fac5b6b49f71c9c7f35" alt="" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; flex: none"><span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">Slow Tides</span><span style="display: block; font-size: 13px; color: #5D5870">The Quiet Hours · 12</span></span><span title="Sube en el ranking" style="font-size: 13px; font-weight: 700; color: #4A4560">▲ 1</span></li>
+</ol>
+</div>
+
+</div>
+</section>
+
+<section aria-labelledby="cal-h" style="background: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-end">
+<div>
+<h2 id="cal-h" style="margin: 0; font-family: {{display}}; font-size: 22px; font-weight: 600; letter-spacing: -0.02em">Tu año en escuchas</h2>
+<p style="margin: 6px 0 0; font-size: 13px; color: #5D5870">Racha actual: <span style="font-weight: 700; color: #1F1B2E">23 días seguidos</span> · Mejor racha: 61 días</p>
+</div>
+<div aria-hidden="true" style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: #5D5870">
+<span style="margin-right: 4px">Menos</span>
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="5">
+<span style="width: 11px; height: 11px; border-radius: 3px; background: {{l.bg}}"></span>
+</sc-for>
+<span style="margin-left: 4px">Más</span>
+</div>
+</div>
+<div style="overflow-x: auto">
+<div style="min-width: 790px; display: flex; flex-direction: column; gap: 8px">
+<div aria-hidden="true" style="display: flex; justify-content: space-between; font-size: 12px; color: #5D5870; padding-left: 30px">
+<sc-for list="{{months}}" as="m" hint-placeholder-count="12">
+<span>{{m.label}}</span>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px">
+<div aria-hidden="true" style="width: 22px; flex: none; display: flex; flex-direction: column; gap: 3px; font-size: 10px; line-height: 11px; color: #5D5870">
+<span style="height: 11px">L</span><span style="height: 11px"></span><span style="height: 11px">X</span><span style="height: 11px"></span><span style="height: 11px">V</span><span style="height: 11px"></span><span style="height: 11px"></span>
+</div>
+<div role="img" aria-label="Calendario de actividad de los últimos doce meses, un cuadrado por día" style="flex: 1 1 auto; display: flex; justify-content: space-between; gap: 3px">
+<sc-for list="{{weeks}}" as="w" hint-placeholder-count="53">
+<div style="display: flex; flex-direction: column; gap: 3px">
+<sc-for list="{{w.days}}" as="c" hint-placeholder-count="7">
+<span style="width: 11px; height: 11px; border-radius: 3px; background: {{c.bg}}"></span>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<footer style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; color: #5D5870; border-top: 1px solid rgba(31,27,46,0.14); padding-top: 16px">
+<span>Datos e imágenes de ejemplo para el mockup</span>
+<span>Last.fm + Spotify · actualizado hace 12 min</span>
+</footer>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"fondo":{"editor":"enum","options":["Lavanda","Salvia","Melocotón"],"default":"Lavanda","section":"Estilo"},"titulares":{"editor":"enum","options":["Bricolage Grotesque","Fraunces","Syne"],"default":"Bricolage Grotesque","section":"Estilo"},"accent":{"editor":"color","default":"#7486DC","options":["#7486DC","#5E9E8A","#D98A6C","#9A7BC8"],"section":"Estilo"},"$preview":{"width":1360,"height":2000}}'>
+class Component extends DCLogic {
+  state = { period: 'semana' };
+
+  renderVals() {
+    const accent = this.props.accent ?? '#7486DC';
+    const BG = { 'Lavanda': '#ECEAF4', 'Salvia': '#E7EDE8', 'Melocotón': '#F6ECE4' };
+    const bg = BG[this.props.fondo] || BG['Lavanda'];
+    const FONTS = {
+      'Bricolage Grotesque': "'Bricolage Grotesque', 'DM Sans', sans-serif",
+      'Fraunces': "'Fraunces', Georgia, serif",
+      'Syne': "'Syne', 'DM Sans', sans-serif"
+    };
+    const display = FONTS[this.props.titulares] || FONTS['Bricolage Grotesque'];
+    const p = this.state.period;
+
+    const DATA = {
+      dia: { title: 'Hoy', range: 'Martes, 20 de octubre', cmp: 'vs. ayer',
+        k: [['Escuchas', '94', '▲ 8 %'], ['Minutos', '318', '▲ 5 %'], ['Artistas', '31', '▼ 3 %'], ['Descubrimientos', '2', '= igual']] },
+      semana: { title: 'Esta semana', range: '13 – 19 de octubre de 2026', cmp: 'vs. semana anterior',
+        k: [['Escuchas', '642', '▲ 12 %'], ['Minutos', '2.180', '▲ 9 %'], ['Artistas', '87', '▼ 4 %'], ['Descubrimientos', '9', '▲ 3']] },
+      mes: { title: 'Octubre', range: '1 – 20 de octubre de 2026', cmp: 'vs. septiembre',
+        k: [['Escuchas', '1.904', '▲ 5 %'], ['Minutos', '6.470', '▲ 2 %'], ['Artistas', '214', '▲ 6 %'], ['Descubrimientos', '23', '▼ 4']] },
+      ano: { title: '2026', range: '1 de enero – 20 de octubre', cmp: 'vs. 2025 a esta fecha',
+        k: [['Escuchas', '21.380', '▲ 14 %'], ['Minutos', '72.900', '▲ 11 %'], ['Artistas', '1.126', '▲ 8 %'], ['Descubrimientos', '241', '▲ 37']] }
+    };
+    const cur = DATA[p] || DATA.semana;
+
+    const periods = [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['ano', 'Año']].map(([id, label]) => ({
+      label, active: id === p, inactive: id !== p,
+      pick: () => this.setState({ period: id })
+    }));
+    const kpis = cur.k.map(([label, value, delta]) => ({ label, value, delta, cmp: cur.cmp }));
+
+    const nav = [
+      ['01', 'Resumen', 'Main.dc.html'], ['02', 'Tops', 'Tops.dc.html'], ['03', 'Reloj', 'Reloj.dc.html'],
+      ['04', 'Géneros', '#'], ['05', 'Obsesión', '#'], ['06', 'Descubrir', '#'], ['07', 'Viaje en el tiempo', '#']
+    ].map(([num, label, href], i) => ({ num, label, href, active: i === 0, inactive: i !== 0 }));
+
+    const short = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    const names = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    const curV = [78, 96, 85, 102, 120, 88, 73];
+    const prevV = [70, 82, 90, 88, 95, 80, 68];
+    const scale = 150 / 125;
+    const days = short.map((label, i) => ({
+      label, cur: curV[i],
+      curH: Math.round(curV[i] * scale), prevH: Math.round(prevV[i] * scale),
+      color: i === 4 ? '#3E4AAE' : accent,
+      curTitle: names[i] + ': ' + curV[i] + ' escuchas',
+      prevTitle: names[i] + ' de la semana anterior: ' + prevV[i] + ' escuchas'
+    }));
+
+    const spark = [2, 4, 5, 7, 6, 8, 6].map((v) => ({ h: Math.round((v / 8) * 40) + 4 }));
+
+    const LV = ['#ECEAF2', '#D2D6F3', '#A9B1EA', '#7C89DD', '#3E4AAE'];
+    const levels = LV.map((c) => ({ bg: c }));
+    const weeks = [];
+    for (let w = 0; w < 53; w++) {
+      const dd = [];
+      for (let d = 0; d < 7; d++) {
+        const x = Math.sin((w * 7 + d + 1) * 12.9898) * 43758.5453;
+        const f = x - Math.floor(x);
+        const v = Math.min(0.999, f + (d >= 5 ? 0.08 : 0));
+        const lvl = v < 0.1 ? 0 : v < 0.38 ? 1 : v < 0.68 ? 2 : v < 0.9 ? 3 : 4;
+        dd.push({ bg: LV[lvl] });
+      }
+      weeks.push({ days: dd });
+    }
+    const months = ['nov', 'dic', 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct'].map((label) => ({ label }));
+
+    return { accent, bg, display, title: cur.title, range: cur.range, periods, kpis, nav, days, spark, levels, weeks, months };
+  }
+}
+</script>
+</body>
+</html>

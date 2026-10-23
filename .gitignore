@@ -35,3 +35,6 @@ Thumbs.db
 
 # --- Datos personales exportados (historial ampliado de Spotify, etc.): NUNCA al repo ---
 data/
+
+# Copia local del documento del Project de Claude (no va al repo)
+docs/proyecto-dashboard-musical.md

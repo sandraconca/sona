@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sona · Tops</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&amp;family=DM+Sans:opsz,wght@9..40,400..700&amp;family=Fraunces:opsz,wght@9..144,300..700&amp;family=Syne:wght@500..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4146A8}a:hover{color:#2E328A}
+</style>
+</helmet>
+<div style="background: {{bg}}; color: #1F1B2E; font-family: 'DM Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums">
+<div style="max-width: 1220px; margin: 0 auto; padding: 28px 28px 44px; display: flex; flex-direction: column; gap: 36px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1F1B2E; min-height: 44px">
+<svg width="32" height="32" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#1F1B2E"></circle><circle cx="15" cy="15" r="10" fill="none" stroke="#4A4462" stroke-width="0.8"></circle><circle cx="15" cy="15" r="7" fill="none" stroke="#4A4462" stroke-width="0.8"></circle><circle cx="15" cy="15" r="4" fill="{{accent}}"></circle></svg>
+<span style="font-family: {{display}}; font-size: 26px; font-weight: 700; letter-spacing: -0.04em">Sona</span>
+</a>
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 6px 18px 6px 6px; background: #1F1B2E; border-radius: 999px; text-decoration: none; color: #FFFFFF; min-height: 48px; box-sizing: border-box">
+<img src="/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f" alt="" style="width: 36px; height: 36px; border-radius: 8px; object-fit: cover; display: block">
+<span style="display: flex; flex-direction: column; line-height: 1.25">
+<span style="font-size: 11px; color: #C9C4DA; letter-spacing: 0.08em; text-transform: uppercase">Ahora suena</span>
+<span style="font-size: 14px; font-weight: 600">Sal <span style="font-weight: 400; color: #C9C4DA">· Marea Baja</span></span>
+</span>
+<span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 2px; height: 14px; margin-left: 4px">
+<span style="width: 3px; height: 7px; background: #F2B497; border-radius: 2px"></span>
+<span style="width: 3px; height: 14px; background: #F2B497; border-radius: 2px"></span>
+<span style="width: 3px; height: 10px; background: #F2B497; border-radius: 2px"></span>
+</span>
+</a>
+<button aria-label="Cuenta y ajustes" style="width: 48px; height: 48px; border-radius: 999px; border: 0; padding: 0; background: #FFFFFF; cursor: pointer">
+<span style="font-family: {{display}}; font-size: 17px; font-weight: 700; color: #1F1B2E">S</span>
+</button>
+</div>
+</header>
+
+<nav aria-label="Secciones" style="border-top: 1px solid rgba(31,27,46,0.14); border-bottom: 1px solid rgba(31,27,46,0.14)">
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<sc-if value="{{n.active}}" hint-placeholder-val="{{false}}">
+<a href="{{n.href}}" aria-current="page" style="display: flex; align-items: baseline; gap: 8px; padding: 15px 14px 13px; text-decoration: none; color: #1F1B2E; font-size: 15px; font-weight: 700; border-bottom: 3px solid {{accent}}; margin-bottom: -1px; min-height: 48px; box-sizing: border-box">
+<span style="font-family: {{display}}; font-size: 12px; font-weight: 700; color: #4146A8">{{n.num}}</span>{{n.label}}
+</a>
+</sc-if>
+<sc-if value="{{n.inactive}}" hint-placeholder-val="{{true}}">
+<a href="{{n.href}}" style="display: flex; align-items: baseline; gap: 8px; padding: 15px 14px 13px; text-decoration: none; color: #5D5870; font-size: 15px; font-weight: 500; border-bottom: 3px solid transparent; margin-bottom: -1px; min-height: 48px; box-sizing: border-box">
+<span style="font-family: {{display}}; font-size: 12px; font-weight: 600; color: #6A6580">{{n.num}}</span>{{n.label}}
+</a>
+</sc-if>
+</sc-for>
+</div>
+</nav>
+
+<section aria-label="Periodo" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px">
+<div style="display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap">
+<div>
+<p style="margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5D5870">Tops · {{range}}</p>
+<h1 style="margin: 0; font-family: {{display}}; font-size: 72px; font-weight: 600; letter-spacing: -0.045em; line-height: 0.95">{{title}}</h1>
+</div>
+<div style="display: flex; gap: 6px; padding-bottom: 6px">
+<button aria-label="Periodo anterior" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid rgba(31,27,46,0.18); background: transparent; color: #1F1B2E; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+<button aria-label="Periodo siguiente" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid rgba(31,27,46,0.18); background: transparent; color: #1F1B2E; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</div>
+</div>
+<div role="group" aria-label="Escala de tiempo" style="display: flex; padding: 4px; background: rgba(31,27,46,0.07); border-radius: 999px; gap: 2px">
+<sc-for list="{{periods}}" as="o" hint-placeholder-count="4">
+<sc-if value="{{o.active}}" hint-placeholder-val="{{false}}">
+<button aria-pressed="true" onClick="{{o.pick}}" style="min-height: 42px; padding: 0 22px; border: 0; border-radius: 999px; background: #1F1B2E; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; color: #FFFFFF; cursor: pointer">{{o.label}}</button>
+</sc-if>
+<sc-if value="{{o.inactive}}" hint-placeholder-val="{{true}}">
+<button aria-pressed="false" onClick="{{o.pick}}" style="min-height: 42px; padding: 0 22px; border: 0; border-radius: 999px; background: transparent; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; color: #4A4560; cursor: pointer">{{o.label}}</button>
+</sc-if>
+</sc-for>
+</div>
+</section>
+
+<section aria-label="Qué ranking ver" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; border-bottom: 2px solid #1F1B2E; padding-bottom: 10px">
+<div role="group" aria-label="Tipo de ranking" style="display: flex; flex-wrap: wrap; gap: 4px 28px">
+<sc-for list="{{entities}}" as="e" hint-placeholder-count="3">
+<sc-if value="{{e.active}}" hint-placeholder-val="{{false}}">
+<button aria-pressed="true" onClick="{{e.pick}}" style="display: flex; align-items: flex-start; gap: 6px; min-height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer; font-family: {{display}}; font-size: 40px; font-weight: 600; letter-spacing: -0.04em; color: #1F1B2E">{{e.label}}<span style="font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0; color: #4146A8; margin-top: 6px">{{e.count}}</span></button>
+</sc-if>
+<sc-if value="{{e.inactive}}" hint-placeholder-val="{{true}}">
+<button aria-pressed="false" onClick="{{e.pick}}" style="display: flex; align-items: flex-start; gap: 6px; min-height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer; font-family: {{display}}; font-size: 40px; font-weight: 500; letter-spacing: -0.04em; color: #8A849C">{{e.label}}<span style="font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0; color: #5D5870; margin-top: 6px">{{e.count}}</span></button>
+</sc-if>
+</sc-for>
+</div>
+<div role="group" aria-label="Vista" style="display: flex; padding: 4px; background: rgba(31,27,46,0.07); border-radius: 999px; gap: 2px">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="2">
+<sc-if value="{{v.active}}" hint-placeholder-val="{{false}}">
+<button aria-pressed="true" onClick="{{v.pick}}" style="min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: #FFFFFF; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; color: #1F1B2E; cursor: pointer">{{v.label}}</button>
+</sc-if>
+<sc-if value="{{v.inactive}}" hint-placeholder-val="{{true}}">
+<button aria-pressed="false" onClick="{{v.pick}}" style="min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; color: #4A4560; cursor: pointer">{{v.label}}</button>
+</sc-if>
+</sc-for>
+</div>
+</section>
+
+<ul aria-label="Datos destacados" style="list-style: none; margin: -12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{insights}}" as="i" hint-placeholder-count="3">
+<li style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; background: rgba(255,255,255,0.65); font-size: 14px; color: #3A3550">
+<span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: {{i.dot}}; flex: none"></span>
+<span><span style="font-weight: 700; color: #1F1B2E">{{i.strong}}</span> {{i.rest}}</span>
+</li>
+</sc-for>
+</ul>
+
+<sc-if value="{{isList}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<article aria-label="{{first.aria}}" style="flex: 1.25 1 520px; min-width: 0; background: #231E35; color: #FFFFFF; border-radius: 28px; padding: 24px; display: flex; flex-wrap: wrap; gap: 26px; box-sizing: border-box">
+<div style="position: relative; flex: 1 1 260px; min-width: 0">
+<img src="{{first.img}}" alt="{{first.alt}}" style="width: 100%; height: 340px; border-radius: 22px; object-fit: cover; display: block">
+<span style="position: absolute; left: 14px; top: 14px; padding: 6px 14px; border-radius: 999px; background: #F2B497; color: #3A1608; font-family: {{display}}; font-size: 15px; font-weight: 700">Nº 1</span>
+</div>
+<div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 16px; justify-content: flex-end">
+<div>
+<h2 style="margin: 0; font-family: {{display}}; font-size: 40px; font-weight: 600; letter-spacing: -0.04em; line-height: 1">{{first.name}}</h2>
+<p style="margin: 8px 0 0; font-size: 15px; color: #C9C4DA">{{first.sub}}</p>
+</div>
+<div style="display: flex; gap: 24px; flex-wrap: wrap">
+<div>
+<div style="font-family: {{display}}; font-size: 44px; font-weight: 500; letter-spacing: -0.045em; line-height: 1">{{first.plays}}</div>
+<div style="font-size: 13px; color: #C9C4DA; margin-top: 4px">escuchas</div>
+</div>
+<div>
+<div style="font-family: {{display}}; font-size: 44px; font-weight: 500; letter-spacing: -0.045em; line-height: 1">{{first.mins}}</div>
+<div style="font-size: 13px; color: #C9C4DA; margin-top: 4px">minutos</div>
+</div>
+</div>
+<div role="img" aria-label="{{first.sparkAria}}" style="display: flex; align-items: flex-end; gap: 6px; height: 48px">
+<sc-for list="{{first.spark}}" as="s" hint-placeholder-count="7">
+<div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="width: 100%; height: {{s.h}}px; background: #A9B1EA; border-radius: 4px"></div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #C9C4DA; border-top: 1px solid rgba(255,255,255,0.14); padding-top: 12px">
+<span>{{first.note}}</span>
+<span title="{{first.moveTitle}}" style="font-weight: 700; color: #FFFFFF">{{first.moveText}}</span>
+</div>
+</div>
+</article>
+
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<sc-for list="{{podium}}" as="p" hint-placeholder-count="2">
+<article aria-label="{{p.aria}}" style="flex: 1 1 auto; background: #FFFFFF; border-radius: 28px; padding: 18px; display: flex; gap: 18px; align-items: center">
+<div style="position: relative; flex: none">
+<img src="{{p.img}}" alt="{{p.alt}}" style="width: 150px; height: 150px; border-radius: {{p.bigRadius}}; object-fit: cover; display: block">
+<span style="position: absolute; left: 8px; top: 8px; min-width: 32px; height: 32px; padding: 0 10px; box-sizing: border-box; border-radius: 999px; background: #1F1B2E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: {{display}}; font-size: 14px; font-weight: 700">{{p.rank}}</span>
+</div>
+<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div>
+<h3 style="margin: 0; font-family: {{display}}; font-size: 26px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.05">{{p.name}}</h3>
+<p style="margin: 6px 0 0; font-size: 14px; color: #5D5870">{{p.sub}}</p>
+</div>
+<div style="display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap">
+<span><span style="font-family: {{display}}; font-size: 30px; font-weight: 500; letter-spacing: -0.04em">{{p.plays}}</span> <span style="font-size: 13px; color: #5D5870">escuchas</span></span>
+<span style="font-size: 13px; color: #5D5870">{{p.mins}} min</span>
+<sc-if value="{{p.isNew}}" hint-placeholder-val="{{false}}">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; padding: 4px 9px; border-radius: 999px; background: #F2B497; color: #4A1E0C">NUEVO</span>
+</sc-if>
+<sc-if value="{{p.notNew}}" hint-placeholder-val="{{true}}">
+<span title="{{p.moveTitle}}" style="font-size: 14px; font-weight: 700; color: #1F1B2E">{{p.moveText}}</span>
+</sc-if>
+</div>
+</div>
+</article>
+</sc-for>
+</div>
+</div>
+
+<section aria-label="Del 4 al 10" style="background: #FFFFFF; border-radius: 28px; padding: 8px 24px">
+<ol start="4" style="list-style: none; margin: 0; padding: 0">
+<sc-for list="{{rest}}" as="r" hint-placeholder-count="7">
+<li style="display: flex; align-items: center; gap: 18px; padding: 12px 0; border-bottom: {{r.border}}">
+<span style="width: 34px; flex: none; font-family: {{display}}; font-size: 26px; font-weight: 500; letter-spacing: -0.04em; color: #5D5870; text-align: right">{{r.rank}}</span>
+<img src="{{r.img}}" alt="" style="width: 56px; height: 56px; flex: none; border-radius: {{r.radius}}; object-fit: cover; display: block">
+<span style="flex: 0 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
+<span style="font-size: 13px; color: #5D5870; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.sub}}</span>
+</span>
+<span aria-hidden="true" style="flex: 1 1 120px; height: 10px; border-radius: 999px; background: #EEEDF4; overflow: hidden">
+<span style="display: block; height: 10px; width: {{r.pct}}%; background: {{accent}}; border-radius: 999px"></span>
+</span>
+<span style="width: 92px; flex: none; text-align: right"><span style="font-family: {{display}}; font-size: 22px; font-weight: 600; letter-spacing: -0.03em">{{r.plays}}</span> <span style="font-size: 12px; color: #5D5870">esc.</span></span>
+<span style="width: 70px; flex: none; text-align: right; font-size: 13px; color: #5D5870">{{r.mins}} min</span>
+<span style="width: 68px; flex: none; display: flex; justify-content: flex-end">
+<sc-if value="{{r.isNew}}" hint-placeholder-val="{{false}}">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; padding: 4px 9px; border-radius: 999px; background: #F2B497; color: #4A1E0C">NUEVO</span>
+</sc-if>
+<sc-if value="{{r.notNew}}" hint-placeholder-val="{{true}}">
+<span title="{{r.moveTitle}}" style="font-size: 14px; font-weight: 700; color: #4A4560">{{r.moveText}}</span>
+</sc-if>
+</span>
+</li>
+</sc-for>
+</ol>
+</section>
+
+</div>
+</sc-if>
+
+<sc-if value="{{isGrid}}" hint-placeholder-val="{{false}}">
+<ol aria-label="Mosaico del top 10" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 28px 20px">
+<sc-for list="{{all}}" as="t" hint-placeholder-count="10">
+<li style="display: flex; flex-direction: column; gap: 10px">
+<div style="position: relative">
+<img src="{{t.img}}" alt="{{t.alt}}" style="width: 100%; aspect-ratio: 1 / 1; border-radius: {{t.bigRadius}}; object-fit: cover; display: block">
+<span style="position: absolute; left: 10px; top: 10px; min-width: 32px; height: 32px; padding: 0 10px; box-sizing: border-box; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: {{display}}; font-size: 14px; font-weight: 700">{{t.rank}}</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+<span style="min-width: 0; display: flex; flex-direction: column">
+<span style="font-family: {{display}}; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.name}}</span>
+<span style="font-size: 13px; color: #5D5870; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.plays}} escuchas</span>
+</span>
+<sc-if value="{{t.isNew}}" hint-placeholder-val="{{false}}">
+<span style="flex: none; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 999px; background: #F2B497; color: #4A1E0C">NUEVO</span>
+</sc-if>
+<sc-if value="{{t.notNew}}" hint-placeholder-val="{{true}}">
+<span title="{{t.moveTitle}}" style="flex: none; font-size: 13px; font-weight: 700; color: #4A4560">{{t.moveText}}</span>
+</sc-if>
+</div>
+</li>
+</sc-for>
+</ol>
+</sc-if>
+
+<div style="display: flex; justify-content: center">
+<a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 24px; border-radius: 999px; border: 1px solid rgba(31,27,46,0.2); text-decoration: none; color: #1F1B2E; font-weight: 700; font-size: 14px">Ver del 11 al 50
+<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 L8 10 L12 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</a>
+</div>
+
+<footer style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; color: #5D5870; border-top: 1px solid rgba(31,27,46,0.14); padding-top: 16px">
+<span>Datos e imágenes de ejemplo para el mockup · Movimiento frente al periodo anterior equivalente</span>
+<span>Last.fm + Spotify · actualizado hace 12 min</span>
+</footer>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"fondo":{"editor":"enum","options":["Lavanda","Salvia","Melocotón"],"default":"Lavanda","section":"Estilo"},"titulares":{"editor":"enum","options":["Bricolage Grotesque","Fraunces","Syne"],"default":"Bricolage Grotesque","section":"Estilo"},"accent":{"editor":"color","default":"#7486DC","options":["#7486DC","#5E9E8A","#D98A6C","#9A7BC8"],"section":"Estilo"},"$preview":{"width":1360,"height":1900}}'>
+class Component extends DCLogic {
+  state = { period: 'semana', entity: 'artistas', view: 'lista' };
+
+  renderVals() {
+    const accent = this.props.accent ?? '#7486DC';
+    const BG = { 'Lavanda': '#ECEAF4', 'Salvia': '#E7EDE8', 'Melocotón': '#F6ECE4' };
+    const bg = BG[this.props.fondo] || BG['Lavanda'];
+    const FONTS = {
+      'Bricolage Grotesque': "'Bricolage Grotesque', 'DM Sans', sans-serif",
+      'Fraunces': "'Fraunces', Georgia, serif",
+      'Syne': "'Syne', 'DM Sans', sans-serif"
+    };
+    const display = FONTS[this.props.titulares] || FONTS['Bricolage Grotesque'];
+    const { period, entity, view } = this.state;
+
+    const PER = {
+      dia: ['Hoy', 'martes, 20 de octubre'],
+      semana: ['Esta semana', '13 – 19 de octubre de 2026'],
+      mes: ['Octubre', '1 – 20 de octubre de 2026'],
+      ano: ['2026', '1 de enero – 20 de octubre']
+    };
+    const [title, range] = PER[period] || PER.semana;
+    const periods = [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['ano', 'Año']].map(([id, label]) => ({
+      label, active: id === period, inactive: id !== period, pick: () => this.setState({ period: id })
+    }));
+
+    const nav = [
+      ['01', 'Resumen', 'Main.dc.html'], ['02', 'Tops', 'Tops.dc.html'], ['03', 'Reloj', 'Reloj.dc.html'],
+      ['04', 'Géneros', '#'], ['05', 'Obsesión', '#'], ['06', 'Descubrir', '#'], ['07', 'Viaje en el tiempo', '#']
+    ].map(([num, label, href], i) => ({ num, label, href, active: i === 1, inactive: i !== 1 }));
+
+    const IMG = {
+      nora: '/_blob/128b903c62d901e5dea30f50e58b90f7', marea: '/_blob/6522bafd89cf5bc03d452c622ae36282',
+      lumen: '/_blob/21c8f0c322b5b9267aec933ff8e76bb9', faros: '/_blob/83714b2495ca688653825cc71e12cc91',
+      quiet: '/_blob/0f5d6f2731ac14fd35c6279d83aa3917', ilse: '/_blob/93714763929e5d777109f0d2c32869b8',
+      cardo: '/_blob/fab661034a93ca1512a538fb970f0029', bruma: '/_blob/0c3edea8773b85c23d54a824a262479d',
+      otto: '/_blob/824c0dd821b26a1f0d837ffde95a773a', polar: '/_blob/4653397c92a348a1826621f92c1f146e',
+      cHoras: '/_blob/5499d8a55d801631df177d517636ddda', cCosta: '/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f',
+      cVidrio: '/_blob/6a0fb1d4ce9456db63bb2928e7444163', cFaros: '/_blob/c45568b2c131007f3c14aa6d403e71eb',
+      cLate: '/_blob/4fa29a3ff6dc1fac5b6b49f71c9c7f35', cSal: '/_blob/a0dbcaf9ec391ee7c7ff6f638ee83fbd',
+      cCardo: '/_blob/6586b84718828df6792f254846a82cf2', cBruma: '/_blob/3deeb43779c6963299fd9737d2196179',
+      cVerano: '/_blob/252044ed86a434a17eeea8380d45312c', cNeon: '/_blob/0c56b871a64950af9ad06af96adc4a34'
+    };
+
+    const DATA = {
+      artistas: {
+        label: 'Artistas', count: 87, kind: 'artista', round: true,
+        note: 'Primera escucha: marzo de 2019',
+        insights: [
+          ['Nora Kai', 'lleva 3 semanas seguidas en el nº 1', '#F2B497'],
+          ['2 artistas nuevos', 'en tu top 10', '#A9B1EA'],
+          ['Tu top 10', 'suma el 56 % de tus escuchas', '#7C89DD']
+        ],
+        rows: [
+          ['Nora Kai', 'Indie y alternativa', IMG.nora, 64, '▲ 2'],
+          ['Marea Baja', 'Folk, country y cantautor', IMG.marea, 51, '▼ 1'],
+          ['Lumen Vale', 'Electrónica y baile', IMG.lumen, 47, 'NUEVO'],
+          ['Los Faros', 'Rock y punk', IMG.faros, 39, '='],
+          ['The Quiet Hours', 'Ambient, experimental y clásica', IMG.quiet, 33, '▲ 4'],
+          ['Ilse Montero', 'Pop', IMG.ilse, 31, '▲ 1'],
+          ['Cardo', 'Indie y alternativa', IMG.cardo, 27, 'NUEVO'],
+          ['Bruma Norte', 'Folk, country y cantautor', IMG.bruma, 24, '▼ 3'],
+          ['Otto & Lía', 'Pop', IMG.otto, 22, '▼ 2'],
+          ['Polar Disco', 'Electrónica y baile', IMG.polar, 19, '=']
+        ]
+      },
+      albumes: {
+        label: 'Álbumes', count: 112, kind: 'álbum', round: false,
+        note: 'Lo has escuchado entero 3 veces',
+        insights: [
+          ['Horas azules', 'es tu álbum más escuchado por 2.ª semana', '#F2B497'],
+          ['3 álbumes de 2026', 'en tu top 10', '#A9B1EA'],
+          ['Tu top 10', 'suma el 34 % de tus escuchas', '#7C89DD']
+        ],
+        rows: [
+          ['Horas azules', 'Nora Kai', IMG.cHoras, 41, '▲ 1'],
+          ['Costa norte', 'Marea Baja', IMG.cCosta, 30, '▼ 1'],
+          ['Vidrio', 'Lumen Vale', IMG.cVidrio, 28, 'NUEVO'],
+          ['Faros', 'Los Faros', IMG.cFaros, 22, '▲ 3'],
+          ['Sal de roca', 'Ilse Montero', IMG.cSal, 20, '='],
+          ['Late Light', 'The Quiet Hours', IMG.cLate, 19, '▼ 2'],
+          ['Cardo', 'Cardo', IMG.cCardo, 17, 'NUEVO'],
+          ['Bruma', 'Bruma Norte', IMG.cBruma, 15, '▼ 1'],
+          ['Verano sin fin', 'Otto & Lía', IMG.cVerano, 13, '▲ 2'],
+          ['Neón 3000', 'Polar Disco', IMG.cNeon, 12, '=']
+        ]
+      },
+      canciones: {
+        label: 'Canciones', count: 301, kind: 'canción', round: false,
+        note: '6,4× tu media · 9 veces seguidas el jueves',
+        insights: [
+          ['Septiembre otra vez', 'es tu obsesión de la semana', '#F2B497'],
+          ['4 canciones nuevas', 'en tu top 10', '#A9B1EA'],
+          ['Tu top 10', 'suma el 26 % de tus escuchas', '#7C89DD']
+        ],
+        rows: [
+          ['Septiembre otra vez', 'Nora Kai · Horas azules', IMG.cHoras, 38, '▲ 5'],
+          ['Sal', 'Marea Baja · Costa norte', IMG.cCosta, 21, '▼ 1'],
+          ['Neón suave', 'Lumen Vale · Vidrio', IMG.cVidrio, 19, 'NUEVO'],
+          ['Desierto lento', 'Ilse Montero · Sal de roca', IMG.cSal, 17, 'NUEVO'],
+          ['Bajamar', 'Los Faros · Faros', IMG.cFaros, 15, '='],
+          ['Pétalo', 'Cardo · Cardo', IMG.cCardo, 14, 'NUEVO'],
+          ['Slow Tides', 'The Quiet Hours · Late Light', IMG.cLate, 12, '▲ 1'],
+          ['Niebla alta', 'Bruma Norte · Bruma', IMG.cBruma, 11, '▼ 4'],
+          ['Bordillo', 'Otto & Lía · Verano sin fin', IMG.cVerano, 10, 'NUEVO'],
+          ['Láser', 'Polar Disco · Neón 3000', IMG.cNeon, 9, '▼ 2']
+        ]
+      }
+    };
+    const cur = DATA[entity] || DATA.artistas;
+
+    const entities = ['artistas', 'albumes', 'canciones'].map((id) => ({
+      label: DATA[id].label, count: DATA[id].count,
+      active: id === entity, inactive: id !== entity, pick: () => this.setState({ entity: id })
+    }));
+    const views = [['lista', 'Lista'], ['mosaico', 'Mosaico']].map(([id, label]) => ({
+      label, active: id === view, inactive: id !== view, pick: () => this.setState({ view: id })
+    }));
+
+    const fmt = (n) => n.toLocaleString('es-ES');
+    const moveTitle = (m) => m === 'NUEVO' ? 'Nuevo en el top'
+      : m === '=' ? 'Mantiene la posición'
+      : m.startsWith('▲') ? 'Sube ' + m.slice(2) + ' puestos frente al periodo anterior'
+      : 'Baja ' + m.slice(2) + ' puestos frente al periodo anterior';
+    const max = cur.rows[0][3];
+    const items = cur.rows.map(([name, sub, img, plays, move], i) => ({
+      rank: i + 1, name, sub, img, plays, mins: fmt(Math.round(plays * 3.4)),
+      alt: (cur.round ? 'Foto de ' : 'Portada de ') + name,
+      radius: cur.round ? '999px' : '8px',
+      bigRadius: cur.round ? '999px' : '18px',
+      pct: Math.round((plays / max) * 100),
+      isNew: move === 'NUEVO', notNew: move !== 'NUEVO',
+      moveText: move, moveTitle: moveTitle(move),
+      border: i === cur.rows.length - 1 ? '0' : '1px solid #F0EFF5',
+      aria: 'Puesto ' + (i + 1) + ': ' + name + ', ' + plays + ' escuchas'
+    }));
+
+    const sparkVals = entity === 'canciones' ? [2, 4, 5, 7, 6, 8, 6] : [7, 10, 8, 11, 12, 9, 7];
+    const sMax = Math.max(...sparkVals);
+    const f = items[0];
+    const first = {
+      ...f,
+      bigRadius: cur.round ? '22px' : '22px',
+      note: cur.note,
+      moveText: f.isNew ? 'NUEVO' : f.moveText,
+      spark: sparkVals.map((v) => ({ h: Math.round((v / sMax) * 44) + 4 })),
+      sparkAria: 'Escuchas por día de ' + f.name + ' esta semana: ' + sparkVals.join(', ')
+    };
+    const podium = items.slice(1, 3);
+    const rest = items.slice(3);
+
+    const insights = cur.insights.map(([strong, rest2, dot]) => ({ strong, rest: rest2, dot }));
+
+    return {
+      accent, bg, display, nav, periods, title, range, entities, views, insights,
+      isList: view === 'lista', isGrid: view === 'mosaico',
+      first, podium, rest, all: items
+    };
+  }
+}
+</script>
+</body>
+</html>
