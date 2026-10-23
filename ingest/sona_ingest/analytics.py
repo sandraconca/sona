@@ -20,6 +20,7 @@ from pathlib import Path
 
 import psycopg
 
+from .db import set_state
 from .lastfm import LastfmClient
 from .normalize import norm_album_group
 
@@ -77,6 +78,8 @@ def refresh(conn: psycopg.Connection) -> float:
         # CONCURRENTLY no bloquea las lecturas de la web, pero exige que la vista ya tenga datos.
         conn.execute(f"refresh materialized view {'concurrently ' if populated else ''}analytics.{mv}")
     elapsed = time.monotonic() - start
+    # Para el "actualizado hace X" de la web
+    set_state(conn, "analytics_refreshed_at", {"at": datetime.now(UTC).isoformat(), "seconds": round(elapsed, 1)})
     log.info("Analítica refrescada en %.1f s.", elapsed)
     return elapsed
 

@@ -1,0 +1,69 @@
+"""Integración: la capa de acceso de la web (funciones public.api_*).
+
+En CI no existe el esquema `auth` de Supabase: se crea uno mínimo que imita
+lo que usan las funciones (auth.users y auth.uid(), que en Supabase lee el
+usuario del JWT de la petición).
+"""
+
+import uuid
+from datetime import date
+
+import psycopg
+import pytest
+
+from .test_integration_analytics import URL, db, load  # noqa: F401  (db es una fixture)
+
+pytestmark = pytest.mark.skipif(not URL, reason="sin TEST_DATABASE_URL")
+
+OWNER = uuid.uuid4()
+OTHER = uuid.uuid4()
+
+
+@pytest.fixture
+def auth(db):
+    db.execute(
+        """
+        create schema if not exists auth;
+        create table if not exists auth.users (id uuid primary key, email text);
+        create or replace function auth.uid() returns uuid language sql stable as
+            $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+        """
+    )
+    db.execute("delete from auth.users")
+    db.execute("insert into auth.users (id, email) values (%s, 'Duena@Example.com'), (%s, 'otra@example.com')",
+               (OWNER, OTHER))
+    db.execute("insert into public.app_config (key, value) values ('owner_email', 'duena@example.com')")
+    load(db, [("2026-10-20 10:00", "A", "a", None)])
+    return db
+
+
+def as_user(conn, user):
+    conn.execute("select set_config('request.jwt.claim.sub', %s, false)", (str(user) if user else "",))
+
+
+def test_la_duena_puede_leer(auth):
+    as_user(auth, OWNER)                                   # el email se compara sin mayúsculas
+    kpis = auth.execute("select public.api_kpis('week', %s)", (date(2026, 10, 20),)).fetchone()[0]
+    assert [k["periodo"] for k in kpis] == ["actual", "anterior"]
+    top = auth.execute("select public.api_top('artist', 'week', %s, 100)", (date(2026, 10, 20),)).fetchone()[0]
+    assert top[0]["name"] == "A" and "image_sm" in top[0]
+    assert "analytics_refreshed_at" in auth.execute("select public.api_updated_at()").fetchone()[0]
+
+
+@pytest.mark.parametrize("user", [OTHER, None])
+def test_otro_usuario_o_sin_sesion_no(auth, user):
+    as_user(auth, user)
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        auth.execute("select public.api_kpis('week', %s)", (date(2026, 10, 20),))
+
+
+def test_permisos_de_ejecucion(auth):
+    for role in ("anon", "authenticated"):
+        auth.execute(f"do $$ begin create role {role} nologin; exception when duplicate_object then null; end $$")
+    # Si los roles se crean después de la migración, se aplican los permisos aquí como en Supabase
+    auth.execute("revoke execute on function public.api_kpis(text, date) from public")
+    auth.execute("grant execute on function public.api_kpis(text, date) to authenticated")
+    q = "select has_function_privilege(%s, 'public.api_kpis(text, date)', 'execute')"
+    assert auth.execute(q, ("anon",)).fetchone()[0] is False
+    assert auth.execute(q, ("authenticated",)).fetchone()[0] is True
+    assert auth.execute("select has_function_privilege('anon', 'public._sona_require_owner()', 'execute')").fetchone()[0] is False

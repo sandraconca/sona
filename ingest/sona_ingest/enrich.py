@@ -565,6 +565,8 @@ def _apply_album(conn: psycopg.Connection, track_key: int, album: SpAlbum) -> No
                release_date           = %(date)s,
                release_date_precision = %(precision)s,
                cover_url              = coalesce(%(cover)s, al.cover_url),
+               cover_url_md           = coalesce(%(cover_md)s, al.cover_url_md),
+               cover_url_sm           = coalesce(%(cover_sm)s, al.cover_url_sm),
                total_tracks           = %(total)s,
                enrichment_status      = 'done',
                updated_at             = now()
@@ -579,6 +581,8 @@ def _apply_album(conn: psycopg.Connection, track_key: int, album: SpAlbum) -> No
             "date": album.release_date,
             "precision": album.release_date_precision if album.release_date_precision in ("year", "month", "day") else None,
             "cover": album.cover_url,
+            "cover_md": album.cover_md,
+            "cover_sm": album.cover_sm,
             "total": album.total_tracks,
             "name_match": norm_match(album.name),
             "track_key": track_key,
@@ -939,11 +943,11 @@ def _apply_artist(conn: psycopg.Connection, artist_key: int, sp: SpArtist) -> No
         conn.execute(
             """
             update dim_artist
-               set spotify_artist_id = %s, image_url = %s,
+               set spotify_artist_id = %s, image_url = %s, image_url_md = %s, image_url_sm = %s,
                    enrichment_status = 'done', updated_at = now()
              where artist_key = %s
             """,
-            (sp.id, sp.image_url, artist_key),
+            (sp.id, sp.image_url, sp.image_md, sp.image_sm, artist_key),
         )
         _upsert_genres(conn, artist_key, sp.genres, "spotify")
         mark_task(conn, "artist", artist_key, "spotify", "done")

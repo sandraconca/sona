@@ -25,6 +25,7 @@ Comandos:
   refresh-analytics  recalcula grupos de álbum y refresca las vistas de analytics (Fase 3)
   bench-analytics    mide las funciones de analytics y valida contra Last.fm (docs/informes/fase3.md)
   maintenance     VACUUM de analytics y registro del tamaño de la base; error si supera 400 MB
+  derive-image-sizes  verifica el patrón de URLs de imagen y deriva los tamaños que falten
   status          estado de la cola de enriquecimiento
   spotify-pause   pausa Spotify para todas las ejecuciones (--reason "…")
   spotify-resume  quita la pausa y el bloqueo de Spotify
@@ -46,7 +47,8 @@ log = logging.getLogger("sona_ingest")
 COMMANDS = ["migrate", "backfill", "incremental", "check", "spotify-auth",
             "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
             "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history", "apply-history",
-            "refresh-analytics", "bench-analytics", "maintenance"]
+            "refresh-analytics", "bench-analytics", "maintenance",
+            "derive-image-sizes"]
 
 
 def _fmt(n: int) -> str:
@@ -222,6 +224,14 @@ def main(argv: list[str] | None = None) -> int:
             from .history import match_history
             for k, v in sorted(match_history(conn).items()):
                 log.info("  %-36s %s", k, _fmt(v))
+            return 0
+
+        if args.command == "derive-image-sizes":
+            from .analytics import refresh
+            from .images import derive_image_sizes
+            for k, v in derive_image_sizes(conn).items():
+                log.info("  %-40s %s", k, _fmt(v))
+            refresh(conn)
             return 0
 
         if args.command == "maintenance":

@@ -90,8 +90,10 @@ class SpAlbum:
     artists: list[SpArtistRef]
     release_date: date | None
     release_date_precision: str | None
-    cover_url: str | None
+    cover_url: str | None             # la mayor (≈ 640 px)
     total_tracks: int | None
+    cover_md: str | None = None       # ≈ 300 px
+    cover_sm: str | None = None       # ≈ 64 px
 
 
 @dataclass(frozen=True)
@@ -108,20 +110,31 @@ class SpTrack:
 class SpArtist:
     id: str
     name: str
-    image_url: str | None
+    image_url: str | None             # la mayor (≈ 640 px)
     genres: list[str]
+    image_md: str | None = None       # ≈ 320 px
+    image_sm: str | None = None       # ≈ 160 px
 
 
 # ---------------------------------------------------------------------
 # Parseo (funciones puras)
 # ---------------------------------------------------------------------
 
+def _image_sizes(images: Any) -> tuple[str | None, str | None, str | None]:
+    """Spotify da cada imagen en varias resoluciones, cada una con su URL:
+    portadas 640 / 300 / 64 px, artistas 640 / 320 / 160 px.
+    Devuelve (grande, mediana ≈ 300 px, pequeña)."""
+    imgs = [i for i in images or [] if i.get("url")]
+    if not imgs:
+        return None, None, None
+    by_width = sorted(imgs, key=lambda i: (i.get("width") or 0))
+    large, small = by_width[-1]["url"], by_width[0]["url"]
+    medium = min(imgs, key=lambda i: abs((i.get("width") or 0) - 300))["url"]
+    return large, medium, small
+
+
 def _largest_image(images: Any) -> str | None:
-    """Spotify da varias resoluciones; nos quedamos con la URL de la mayor."""
-    if not images:
-        return None
-    best = max(images, key=lambda i: (i.get("width") or 0) * (i.get("height") or 0))
-    return best.get("url")
+    return _image_sizes(images)[0]
 
 
 def parse_release_date(value: str | None, precision: str | None) -> date | None:
@@ -148,8 +161,10 @@ def parse_album(obj: dict[str, Any]) -> SpAlbum:
         artists=_artist_refs(obj.get("artists")),
         release_date=parse_release_date(obj.get("release_date"), precision),
         release_date_precision=precision,
-        cover_url=_largest_image(obj.get("images")),
+        cover_url=_image_sizes(obj.get("images"))[0],
         total_tracks=obj.get("total_tracks"),
+        cover_md=_image_sizes(obj.get("images"))[1],
+        cover_sm=_image_sizes(obj.get("images"))[2],
     )
 
 
@@ -168,8 +183,10 @@ def parse_artist(obj: dict[str, Any]) -> SpArtist:
     return SpArtist(
         id=obj["id"],
         name=obj["name"],
-        image_url=_largest_image(obj.get("images")),
+        image_url=_image_sizes(obj.get("images"))[0],
         genres=list(obj.get("genres") or []),
+        image_md=_image_sizes(obj.get("images"))[1],
+        image_sm=_image_sizes(obj.get("images"))[2],
     )
 
 
