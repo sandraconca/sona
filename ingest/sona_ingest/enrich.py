@@ -550,16 +550,17 @@ def _apply_album(conn: psycopg.Connection, track_key: int, album: SpAlbum) -> No
     )
 
 
-def _apply_track(conn: psycopg.Connection, track_key: int, artist_key: int, artist_match: str, sp: SpTrack) -> None:
+def _apply_track(conn: psycopg.Connection, track_key: int, artist_key: int, artist_match: str, sp: SpTrack,
+                 id_source: str = "search") -> None:
     with conn.transaction():
         conn.execute(
             """
             update dim_track
-               set spotify_track_id = %s, duration_ms = %s, explicit = %s,
+               set spotify_track_id = %s, duration_ms = %s, explicit = %s, spotify_id_source = %s,
                    enrichment_status = 'done', updated_at = now()
              where track_key = %s
             """,
-            (sp.id, sp.duration_ms, sp.explicit, track_key),
+            (sp.id, sp.duration_ms, sp.explicit, id_source, track_key),
         )
         # El ID de Spotify del artista sale gratis de la pista, pero solo si
         # el nombre coincide entero: en un dúo encontrado por su primer
@@ -671,7 +672,8 @@ def _run_track_phase(ctx: RunContext, phase: str) -> None:
                     ctx.counters["not_found"] += 1
                     progress.record("not_found")
                 else:
-                    _apply_track(ctx.conn, track_key, artist_key, artist_match, sp)
+                    _apply_track(ctx.conn, track_key, artist_key, artist_match, sp,
+                                 "manual" if forced_id else "search")
                     ctx.counters["done"] += 1
                     progress.record("done")
     finally:

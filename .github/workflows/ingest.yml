@@ -43,10 +43,10 @@ jobs:
       - name: Incremental
         run: python -m sona_ingest incremental
 
-      # Spotify: hasta 100 búsquedas por ejecución, descontadas del presupuesto
+      # Spotify: hasta 150 búsquedas por ejecución (GitHub lanza el cron cada 3-6 h, no cada hora), descontadas del presupuesto
       # diario compartido (690 por ventana de 24 h, ver docs/proyecto.md). Con
       # el presupuesto agotado solo hace GET de artistas (cuota aparte).
       # Si Spotify está en pausa o bloqueado, ni se le llama.
       # Un lock impide que corra a la vez que una tanda manual.
       - name: Enriquecimiento
-        run: python -m sona_ingest enrich --max-searches 100 --max-requests 200 --max-minutes 3
+        run: python -m sona_ingest enrich --max-searches 150 --max-requests 300 --max-minutes 4

@@ -18,6 +18,9 @@ Comandos:
   rebuild-genres  recalcula los géneros tras editar tags_excluidos.txt / tags_sinonimos.txt
   report-tags     escribe docs/informes/tags.md con los 150 géneros con más escuchas
   report-macros   escribe docs/informes/macrogeneros.md (reparto por macrogénero y revisión)
+  load-history    carga el historial ampliado de Spotify (data/spotify_history/) en fact_stream
+  match-history   cruza fact_stream con los scrobbles (history_match); no toca dim_track
+  report-history  escribe docs/informes/historial.md
   status          estado de la cola de enriquecimiento
   spotify-pause   pausa Spotify para todas las ejecuciones (--reason "…")
   spotify-resume  quita la pausa y el bloqueo de Spotify
@@ -38,7 +41,7 @@ log = logging.getLogger("sona_ingest")
 
 COMMANDS = ["migrate", "backfill", "incremental", "check", "spotify-auth",
             "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
-            "load-corrections", "renormalize", "report-macros"]
+            "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history"]
 
 
 def _fmt(n: int) -> str:
@@ -196,6 +199,25 @@ def main(argv: list[str] | None = None) -> int:
             log.info("Macrogénero principal por artista:")
             for macro in MACRO_ORDER + [NO_GENRE]:
                 log.info("  %-34s %s artistas", macro, _fmt(per_macro.get(macro, 0)))
+            return 0
+
+        if args.command == "load-history":
+            from .history import load_history
+            for k, v in load_history(conn).items():
+                log.info("  %-36s %s", k, _fmt(v))
+            return 0
+
+        if args.command == "match-history":
+            from .history import match_history
+            for k, v in sorted(match_history(conn).items()):
+                log.info("  %-36s %s", k, _fmt(v))
+            return 0
+
+        if args.command == "report-history":
+            from .history import write_history_report
+            path = REPO_ROOT / "docs" / "informes" / "historial.md"
+            write_history_report(conn, path)
+            log.info("Informe escrito en %s", path.relative_to(REPO_ROOT))
             return 0
 
         if args.command == "report-macros":
