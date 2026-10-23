@@ -2,6 +2,7 @@
 // imagen grande; del 2 al 5 en lista con miniatura y su movimiento.
 import Link from "next/link";
 
+import { Artwork } from "@/components/artwork";
 import { Bone, Loading } from "@/components/skeleton";
 import { getTop } from "@/lib/data";
 import { fmtInt, movementLabel } from "@/lib/format";
@@ -49,11 +50,14 @@ function Column({ entity, title, items }: { entity: TopEntity; title: string; it
       ) : (
         <>
           <div className="relative">
-            {largeImage(first) ? (
-              <img src={largeImage(first)!} alt={alt(entity, first)} className="block h-[230px] w-full rounded-destacada object-cover" />
-            ) : (
-              <div aria-hidden="true" className="h-[230px] w-full rounded-destacada bg-barra-previa" />
-            )}
+            <Artwork
+              src={largeImage(first)}
+              alt={alt(entity, first)}
+              name={first.name}
+              height={230}
+              eager
+              className="block h-[230px] w-full rounded-destacada"
+            />
             <span className="absolute left-3.5 top-3.5 flex h-[34px] min-w-[34px] items-center justify-center rounded-full bg-white px-2.5 font-display text-base font-bold">
               1<span className="sr-only">º</span>
             </span>
@@ -69,11 +73,7 @@ function Column({ entity, title, items }: { entity: TopEntity; title: string; it
             {rest.map((i) => (
               <li key={i.key} className="flex items-center gap-3 border-t border-tinta/12 py-[9px]">
                 <span className="w-4 font-display font-semibold text-tinta-2">{i.rank}</span>
-                {smallImage(i) ? (
-                  <img src={smallImage(i)!} alt="" width={48} height={48} loading="lazy" className={`size-12 flex-none object-cover ${round}`} />
-                ) : (
-                  <span aria-hidden="true" className={`size-12 flex-none bg-barra-previa ${round}`} />
-                )}
+                <Artwork src={smallImage(i)} alt="" name={i.name} width={48} height={48} className={`size-12 flex-none ${round}`} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-semibold">{i.name}</span>
                   <span className="block truncate text-[13px] text-tinta-2">{playsText(i)}</span>

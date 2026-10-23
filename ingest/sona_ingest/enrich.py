@@ -14,7 +14,8 @@ Ideas clave:
     1-4. Pistas SIN ID (las nuevas del incremental): búsqueda por nombre.
          Recientes (reserva) → 2+ escuchas → una por artista sin ID → resto.
     5.   Completar por ID pistas y artistas que ya tienen ID, repartiendo la
-         ejecución entre ambos según lo pendiente y por escuchas: primero una
+         ejecución entre ambos según lo pendiente; primero lo escuchado en
+         los últimos 30 días y después por escuchas totales: primero una
          búsqueda VALIDADA POR ID (se acepta solo si el resultado trae ese
          mismo ID); si no aparece, GET por ID.
 * **Artistas: nunca se aceptan por nombre.** Su ID sale de enriquecer una de
@@ -728,7 +729,9 @@ def _run_track_phase(ctx: RunContext, phase: str) -> None:
 # Pistas con ID pendientes de completar. Para la búsqueda validada se usan
 # los nombres del historial (los de Spotify), que encuentran mejor la pista.
 _TRACKS_WITH_ID = f"""
-    with plays as (select track_key, count(*) as n from fact_scrobble group by 1)
+    with plays as (select track_key, count(*) as n,
+                          count(*) filter (where played_at_utc >= now() - interval '30 days') as recent
+                     from fact_scrobble group by 1)
     select t.track_key, t.spotify_track_id, t.spotify_id_source, a.artist_key, a.name_match,
            coalesce(h.track_name, t.name), coalesce(h.artist_name, a.name)
       from enrichment_task q
@@ -739,13 +742,16 @@ _TRACKS_WITH_ID = f"""
      where q.entity_type = 'track' and q.source = 'spotify' and {_ELIGIBLE}
        and t.spotify_track_id is not null
        and not (t.track_key = any(%(deferred)s::bigint[]))
-     order by coalesce(p.n, 0) desc, t.track_key
+     -- Primero lo escuchado en los últimos 30 días (lo que se ve en la web), luego el resto
+     order by coalesce(p.recent, 0) desc, coalesce(p.n, 0) desc, t.track_key
 """
 
 # Artistas con ID (llegado a través de sus pistas o de una corrección manual).
 # Los artistas SIN ID no se buscan por nombre: esperan a que una pista lo traiga.
 _ARTISTS_WITH_ID = f"""
-    with artist_plays as (select artist_key, count(*) as n from fact_scrobble group by 1)
+    with artist_plays as (select artist_key, count(*) as n,
+                                 count(*) filter (where played_at_utc >= now() - interval '30 days') as recent
+                            from fact_scrobble group by 1)
     select a.artist_key, a.name, coalesce(c.spotify_id, a.spotify_artist_id), coalesce(c.skip, false)
       from enrichment_task q
       join dim_artist a on a.artist_key = q.entity_key
@@ -754,7 +760,7 @@ _ARTISTS_WITH_ID = f"""
      where q.entity_type = 'artist' and q.source = 'spotify' and {_ELIGIBLE}
        and (coalesce(c.spotify_id, a.spotify_artist_id) is not null or coalesce(c.skip, false))
        and not (a.artist_key = any(%(deferred)s::bigint[]))
-     order by coalesce(ap.n, 0) desc, a.artist_key
+     order by coalesce(ap.recent, 0) desc, coalesce(ap.n, 0) desc, a.artist_key
 """
 
 
