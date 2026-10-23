@@ -50,6 +50,31 @@ def test_la_duena_puede_leer(auth):
     assert "analytics_refreshed_at" in auth.execute("select public.api_updated_at()").fetchone()[0]
 
 
+def test_todas_las_api_responden(auth):
+    """Cada api_* se ejecuta con search_path vacío: una tabla sin esquema en
+    alguna función de analytics falla aquí (pasó con api_obsession)."""
+    load(auth, [(f"2026-10-2{i % 3} 1{i}:00", "B", "b", "Disco") for i in range(6)])   # una obsesión
+    as_user(auth, OWNER)
+    d = date(2026, 10, 22)
+    calls = [
+        ("api_period_bounds('week', %s)", (d,)),
+        ("api_kpis('month', %s)", (d,)),
+        ("api_series('week', %s)", (d,)),
+        ("api_top('track', 'week', %s, 10, 0)", (d,)),
+        ("api_top_insights('artist', 'week', %s)", (d,)),
+        ("api_clock(%s, %s, 'todos')", (date(2026, 10, 1), d)),
+        ("api_franjas(%s, %s, 'finde')", (date(2026, 10, 1), d)),
+        ("api_obsession(%s)", (d,)),
+        ("api_streaks()", ()),
+        ("api_calendar(%s, %s)", (date(2026, 10, 1), d)),
+        ("api_updated_at()", ()),
+    ]
+    for sql, params in calls:
+        assert auth.execute(f"select public.{sql}", params).fetchone()[0] is not None, sql
+    o = auth.execute("select public.api_obsession(%s)", (d,)).fetchone()[0]
+    assert o["name"] == "b" and o["album_name"] == "Disco"
+
+
 @pytest.mark.parametrize("user", [OTHER, None])
 def test_otro_usuario_o_sin_sesion_no(auth, user):
     as_user(auth, user)

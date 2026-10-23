@@ -59,6 +59,7 @@ export type Obsession = {
   track_key: number;
   name: string;
   artist_name: string;
+  album_name: string | null; // álbum en el que más ha sonado la canción
   cover_url: string | null;
   cover_md: string | null;
   plays_7d: number;

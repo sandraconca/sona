@@ -211,8 +211,9 @@ def test_franjas(db):
 def test_obsesion(db):
     data = []
     # T: 6 escuchas en la ventana (4 seguidas el 20), nada antes → obsesión
-    data += [(f"2026-10-20 10:0{i}", "Art", "T", None) for i in range(4)]
-    data += [("2026-10-21 10:00", "Art", "T", None), ("2026-10-22 10:00", "Art", "T", None)]
+    # (el álbum que se muestra es en el que más ha sonado: "Disco", 4 de 6)
+    data += [(f"2026-10-20 10:0{i}", "Art", "T", "Disco") for i in range(4)]
+    data += [("2026-10-21 10:00", "Art", "T", "Recopilatorio"), ("2026-10-22 10:00", "Art", "T", "Recopilatorio")]
     # U: 10 escuchas en la ventana pero 100 en los 90 días previos → ratio < 2
     data += [(f"2026-10-{17 + i % 5} 12:{i:02d}", "Art", "U", None) for i in range(10)]
     data += [(f"{date(2026, 7, 20) + timedelta(days=i % 85)} 18:{i % 60:02d}", "Art", "U", None) for i in range(100)]
@@ -224,6 +225,7 @@ def test_obsesion(db):
     assert o[0] == "T" and o[1] == 6 and float(o[2]) >= 2
     assert len(o[3]) == 7 and o[3][3] == {"fecha": "2026-10-19", "escuchas": 0}
     assert o[4] == 4 and o[5] == date(2026, 10, 20)
+    assert one(db, "select album_name from analytics.obsession(%s)", date(2026, 10, 22))[0] == "Disco"
 
 
 # ---------------------------------------------------------------------

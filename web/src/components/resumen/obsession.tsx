@@ -5,6 +5,7 @@
 // Fondo "ambiental": la propia portada, muy desenfocada (blur 60 px), con una
 // capa encima (--heroe-capa) que garantiza el contraste del texto.
 import { Loading } from "@/components/skeleton";
+import { TruncText } from "@/components/trunc-text";
 import { getObsession } from "@/lib/data";
 import { fmtDec1, fmtInt } from "@/lib/format";
 import { WEEKDAY_INITIALS, dayLong } from "@/lib/period";
@@ -47,6 +48,8 @@ export async function ObsessionPanel({ anchor }: { anchor: string }) {
   // Día resaltado en la minigráfica: el de las escuchas seguidas o, si no, el de más escuchas
   const highlight = hasStreak ? o.max_streak_date : o.daily.reduce((a, b) => (b.escuchas > a.escuchas ? b : a)).fecha;
   const cover = o.cover_url ?? o.cover_md;
+  // «Artista · Álbum» (el álbum en el que más ha sonado; se omite si coincide con la canción)
+  const byline = o.album_name && o.album_name !== o.name ? `${o.artist_name} · ${o.album_name}` : o.artist_name;
   const blurSrc = o.cover_md ?? o.cover_url; // para desenfocar basta la mediana
 
   return (
@@ -77,10 +80,18 @@ export async function ObsessionPanel({ anchor }: { anchor: string }) {
             Obsesión de la semana
           </span>
           <div>
-            <h2 id="obs-h" className="text-xl font-extrabold leading-[1.1] tracking-[-0.03em] md:text-[44px] md:leading-[1.02] md:tracking-[-0.035em]">
-              {o.name}
-            </h2>
-            <p className="mt-0.5 text-[13px] text-heroe-texto-2 md:mt-1.5 md:text-[19px] md:font-medium">{o.artist_name}</p>
+            <TruncText
+              as="h2"
+              id="obs-h"
+              text={o.name}
+              lines={2}
+              className="text-xl font-extrabold leading-[1.1] tracking-[-0.03em] md:text-[44px] md:leading-[1.02] md:tracking-[-0.035em]"
+            />
+            <TruncText
+              as="p"
+              text={byline}
+              className="mt-0.5 text-[13px] text-heroe-texto-2 md:mt-1.5 md:text-[19px] md:font-medium"
+            />
           </div>
           {/* Móvil: las cifras en una línea */}
           <p className="text-[13px] md:hidden">

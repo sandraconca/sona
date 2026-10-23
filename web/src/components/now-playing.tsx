@@ -8,6 +8,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 
+import { TruncText } from "@/components/trunc-text";
 import { relativeTime } from "@/lib/format";
 import type { NowPlaying as NP } from "@/lib/lastfm";
 
@@ -90,9 +91,9 @@ export function NowPlayingPill() {
       <Cover src={np.image} size={36} />
       <span className="flex min-w-0 flex-col leading-tight" aria-hidden="true">
         <span className="text-[11px] text-texto-2">{label}</span>
-        <span className="truncate text-[13px] font-semibold">
+        <TruncText text={`${np.track} · ${np.artist}`} focusable={false} className="text-[13px] font-semibold">
           {np.track} <span className="font-normal text-texto-2">· {np.artist}</span>
-        </span>
+        </TruncText>
       </span>
       {np.nowPlaying && <Equalizer height={13} />}
     </div>
@@ -112,10 +113,8 @@ export function NowPlayingFloating() {
     >
       <Cover src={np.image} size={40} />
       <span className="flex min-w-0 flex-1 flex-col leading-[1.3]" aria-hidden="true">
-        <span className="truncate text-sm font-semibold">{np.track}</span>
-        <span className="truncate text-xs text-texto-2">
-          {np.artist} · {label.toLowerCase()}
-        </span>
+        <TruncText text={np.track} focusable={false} className="text-sm font-semibold" />
+        <TruncText text={`${np.artist} · ${label.toLowerCase()}`} focusable={false} className="text-xs text-texto-2" />
       </span>
       {np.nowPlaying && <Equalizer height={16} />}
     </div>
@@ -132,8 +131,8 @@ export function NowPlayingCard() {
       <Cover src={np.image} size={44} />
       <span className="flex min-w-0 flex-1 flex-col leading-[1.3]" aria-hidden="true">
         <span className="text-[11px] text-texto-2">{label}</span>
-        <span className="truncate text-sm font-semibold">{np.track}</span>
-        <span className="truncate text-xs text-texto-2">{np.artist}</span>
+        <TruncText text={np.track} focusable={false} className="text-sm font-semibold" />
+        <TruncText text={np.artist} focusable={false} className="text-xs text-texto-2" />
       </span>
       {np.nowPlaying && <Equalizer height={14} />}
     </div>

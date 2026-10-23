@@ -223,3 +223,25 @@
     animation: sona-cajon 0.22s ease-out;
   }
 }
+
+/* Títulos que pueden no caber (ver components/trunc-text.tsx).
+   Sin ratón (móvil): hasta 2 líneas. Con ratón: 1 línea con «…» (trunc-1)
+   o 2 líneas (trunc-2); el texto completo sale en un tooltip. */
+.trunc-1,
+.trunc-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .trunc-1 {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: none;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}

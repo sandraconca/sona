@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { Artwork } from "@/components/artwork";
 import { Bone, Loading } from "@/components/skeleton";
+import { TruncText } from "@/components/trunc-text";
 import { getTop } from "@/lib/data";
 import { fmtInt, movementLabel } from "@/lib/format";
 import { largeImage, smallImage } from "@/lib/images";
@@ -67,8 +68,8 @@ function Column({ entity, title, items }: { entity: TopEntity; title: string; it
           </div>
           <div className="flex items-start justify-between gap-2.5 px-1">
             <span className="flex min-w-0 flex-col gap-[3px]">
-              <span className="break-words text-xl font-bold leading-[1.15] tracking-[-0.02em]">{first.name}</span>
-              {sub && <span className="text-[13px] text-texto-2">{sub}</span>}
+              <TruncText text={first.name} lines={2} className="text-xl font-bold leading-[1.15] tracking-[-0.02em]" />
+              {sub && <TruncText text={sub} className="text-[13px] text-texto-2" />}
             </span>
             <span className="flex flex-none flex-col items-end gap-[3px] text-right">
               <span className="text-[15px]">
@@ -83,8 +84,8 @@ function Column({ entity, title, items }: { entity: TopEntity; title: string; it
                 <span className="w-3.5 flex-none text-sm font-semibold text-texto-2">{i.rank}</span>
                 <Artwork src={smallImage(i)} alt="" name={i.name} width={46} height={46} className={`size-[46px] flex-none ${round}`} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-[15px] font-semibold">{i.name}</span>
-                  <span className="truncate text-[13px] text-texto-2">{rowSub(i)}</span>
+                  <TruncText text={i.name} className="text-[15px] font-semibold" />
+                  <TruncText text={rowSub(i)} className="text-[13px] text-texto-2" />
                 </span>
                 <Movement item={i} />
               </li>
