@@ -79,16 +79,19 @@ def _print_status(conn) -> None:
     from datetime import UTC, datetime
 
     from .db import get_state
-    from .enrich import SEARCH_DAILY_LIMIT, SEARCH_WINDOW, SPOTIFY_PAUSE_KEY, search_budget_status
+    from .enrich import SEARCH_DAILY_LIMIT, SEARCH_WINDOW, SPOTIFY_PAUSE_KEY
     pause = get_state(conn, SPOTIFY_PAUSE_KEY)
     if pause:
         log.info("Spotify en pausa: %s", pause.get("reason"))
-    used, start = search_budget_status(conn)
-    if start and start + SEARCH_WINDOW > datetime.now(UTC):
-        log.info("Búsquedas de Spotify: %d de %d usadas en la ventana que acaba el %s.", used, SEARCH_DAILY_LIMIT,
-                 (start + SEARCH_WINDOW).astimezone().strftime("%d/%m %H:%M"))
-    else:
-        log.info("Búsquedas de Spotify: ventana nueva (%d disponibles).", SEARCH_DAILY_LIMIT)
+    from .enrich import GET_BUDGET_KEY, GET_DAILY_LIMIT, SEARCH_BUDGET_KEY, budget_status
+    for label, key, limit in (("Búsquedas", SEARCH_BUDGET_KEY, SEARCH_DAILY_LIMIT),
+                              ("GET", GET_BUDGET_KEY, GET_DAILY_LIMIT)):
+        used, start = budget_status(conn, key)
+        if start and start + SEARCH_WINDOW > datetime.now(UTC):
+            log.info("%s de Spotify: %d de %d usadas en la ventana que acaba el %s.", label, used, limit,
+                     (start + SEARCH_WINDOW).astimezone().strftime("%d/%m %H:%M"))
+        else:
+            log.info("%s de Spotify: ventana nueva (%d disponibles).", label, limit)
 
 
 def _enrich(conn, args) -> int:
@@ -106,7 +109,7 @@ def _enrich(conn, args) -> int:
             else:
                 env = require("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN")
                 limits = Limits(max_requests=args.max_requests, max_minutes=args.max_minutes,
-                                max_searches=args.max_searches, max_track_gets=args.max_track_gets)
+                                max_searches=args.max_searches, max_gets=args.max_gets)
                 try:
                     c = run_spotify(
                         conn,
@@ -114,10 +117,10 @@ def _enrich(conn, args) -> int:
                                                     env["SPOTIFY_REFRESH_TOKEN"]),
                         limits,
                     )
-                    log.info("Spotify: %d peticiones (%d GET /tracks, %d búsquedas, %d de ellas 2ª de dúo) · "
-                             "%d enriquecidos · %d sin coincidencia · %d errores",
-                             c["requests"], c["track_gets"], c["searches"], c["duo_searches"], c["done"],
-                             c["not_found"], c["error"])
+                    log.info("Spotify: %d peticiones · %d búsquedas (%d aciertos validados por ID, %d 2ª de dúo) · "
+                             "%d GET (%d pistas, %d artistas) · %d enriquecidos · %d sin coincidencia · %d errores",
+                             c["requests"], c["searches"], c["search_hits"], c["duo_searches"], c["gets"],
+                             c["track_gets"], c["artist_gets"], c["done"], c["not_found"], c["error"])
                 except (SpotifyFatalError, SpotifyAuthError, TooManyErrors) as exc:
                     log.error("Spotify se ha parado: %s", exc)
                     exit_code = 1
@@ -153,8 +156,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="enrich: máximo de peticiones a Spotify en esta ejecución (por defecto 2000)")
     parser.add_argument("--max-searches", type=int, default=None,
                         help="enrich: máximo de búsquedas de Spotify en esta ejecución")
-    parser.add_argument("--max-track-gets", type=int, default=None,
-                        help="enrich: máximo de GET /tracks/{id} en esta ejecución")
+    parser.add_argument("--max-gets", type=int, default=None,
+                        help="enrich: máximo de GET (/tracks + /artists) en esta ejecución")
     parser.add_argument("--max-minutes", type=float, default=None,
                         help="enrich: minutos máximos por fuente (por defecto, sin límite)")
     parser.add_argument("--reason", default="pausa manual", help="spotify-pause: motivo")

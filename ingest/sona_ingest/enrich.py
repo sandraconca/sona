@@ -4,21 +4,25 @@ géneros) y Last.fm (tags y oyentes globales).
 Ideas clave:
 * **Cola** (``enrichment_task``): una tarea por entidad y fuente. Lo que
   está ``done`` nunca se vuelve a pedir: es la caché.
-* **Presupuesto de búsquedas** compartido (cron + tandas manuales): Spotify
-  admite ~700 búsquedas por ventana de 24 h, contada desde la primera. Usamos
-  690 y reservamos el 10 % para pistas escuchadas en los últimos 14 días.
-  ``GET /artists/{id}`` tiene cuota aparte y no gasta de este presupuesto.
+* **Dos presupuestos independientes** (cron + tandas manuales), cada uno
+  por ventana de 24 h contada desde la primera petición, como en Spotify:
+    - búsquedas (/search): ~700 → usamos 690, con el 10 % reservado a pistas
+      escuchadas en los últimos 14 días;
+    - GET (/tracks/{id} y /artists/{id}, cuota común): ~600 → usamos 590.
+  Un 429 de un tipo agota solo su presupuesto; el otro sigue.
 * **Orden** de gasto en cada ejecución:
-    1. pistas recientes (últimos 14 días)            → reserva del 10 %
-    2. pistas con 2+ escuchas, por escuchas
-    3. cola larga: UNA pista por cada artista sin ID de Spotify
-    4. artistas sin ID, buscados por nombre
-    5. resto de la cola larga
-    6. artistas con ID → GET /artists/{id} (imagen y géneros; sin búsqueda)
-* **Límites** por ejecución: --max-searches, --max-requests y --max-minutes.
-* **Bloqueos**: un 429 en /search agota el presupuesto hasta la hora que diga
-  Spotify (los GET de artistas siguen). Un 429 en otro endpoint, o un
-  401/403, bloquea Spotify entero (``spotify_bloqueado_hasta``).
+    1-4. Pistas SIN ID (las nuevas del incremental): búsqueda por nombre.
+         Recientes (reserva) → 2+ escuchas → una por artista sin ID → resto.
+    5.   Completar por ID pistas y artistas que ya tienen ID, repartiendo la
+         ejecución entre ambos según lo pendiente y por escuchas: primero una
+         búsqueda VALIDADA POR ID (se acepta solo si el resultado trae ese
+         mismo ID); si no aparece, GET por ID.
+* **Artistas: nunca se aceptan por nombre.** Su ID sale de enriquecer una de
+  sus pistas (y solo si el nombre coincide con un artista de esa pista).
+* **Límites** por ejecución: --max-searches, --max-gets, --max-requests y --max-minutes.
+* **Bloqueos**: un 429 en /search o en GET agota su presupuesto hasta la hora
+  que diga Spotify. Un 429 en otro endpoint, o un 401/403, bloquea Spotify
+  entero (``spotify_bloqueado_hasta``).
 """
 
 from __future__ import annotations
@@ -47,7 +51,6 @@ from .spotify import (
     SpotifyError,
     SpotifyFatalError,
     SpTrack,
-    pick_artist,
     pick_track,
 )
 from .tags import GENRES_LOCK_ID, load_exclusions, load_synonyms, rebuild_genres, select_tags
@@ -66,6 +69,10 @@ SEARCH_BUDGET_KEY = "spotify_busquedas"
 SEARCH_DAILY_LIMIT = 690              # Spotify corta a las ~700 por ventana de 24 h
 SEARCH_RESERVE = 69                   # 10 % reservado a pistas recientes
 SEARCH_WINDOW = timedelta(hours=24)
+# Presupuesto de GET (/tracks/{id} + /artists/{id}): {"window_start": ..., "used": n}
+GET_BUDGET_KEY = "spotify_gets"
+GET_DAILY_LIMIT = 590                 # Spotify corta a los ~600 por ventana de 24 h
+GET_PATHS = ("/tracks", "/artists")
 RECENT_DAYS = 14
 
 # Tras un 401/403 (error de configuración) se bloquea Spotify este tiempo,
@@ -83,8 +90,16 @@ class TooManyErrors(Exception):
     """Muchos errores seguidos: se para la ejecución para no gastar cuota en balde."""
 
 
-class SearchBudgetExhausted(Exception):
-    """No quedan búsquedas (por ventana de 24 h o por ejecución)."""
+class BudgetExhausted(Exception):
+    """No queda presupuesto (por ventana de 24 h o por ejecución)."""
+
+
+class SearchBudgetExhausted(BudgetExhausted):
+    """No quedan búsquedas."""
+
+
+class GetBudgetExhausted(BudgetExhausted):
+    """No quedan GET."""
 
 
 # ---------------------------------------------------------------------
@@ -184,7 +199,7 @@ class Limits:
     max_requests: int | None = None    # Spotify: peticiones totales en esta ejecución
     max_minutes: float | None = None
     max_searches: int | None = None    # Spotify: búsquedas en esta ejecución (además del presupuesto diario)
-    max_track_gets: int | None = None  # Spotify: GET /tracks/{id} en esta ejecución
+    max_gets: int | None = None        # Spotify: GET /tracks + /artists en esta ejecución
 
     def __post_init__(self):
         self._deadline = time.monotonic() + self.max_minutes * 60 if self.max_minutes else None
@@ -194,20 +209,27 @@ class Limits:
 
 
 # ---------------------------------------------------------------------
-# Presupuesto de búsquedas compartido
+# Presupuestos compartidos (búsquedas y GET)
 # ---------------------------------------------------------------------
 
-class SearchBudget:
-    """Contador de búsquedas por ventana de 24 h, guardado en ingest_state.
+class QuotaBudget:
+    """Contador por ventana de 24 h, guardado en ingest_state.
 
-    Cada búsqueda descuenta 1 de forma atómica (un solo UPDATE): aunque el
+    Cada petición descuenta 1 de forma atómica (un solo UPDATE): aunque el
     cron y una tanda manual coincidieran, nunca se pasarían del límite.
-    La ventana empieza con la primera búsqueda y dura 24 h, como en Spotify.
+    La ventana empieza con la primera petición y dura 24 h, como en Spotify.
     """
 
-    def __init__(self, conn: psycopg.Connection, per_run: int | None = None):
+    def __init__(self, conn: psycopg.Connection, key: str, limit: int, reserve: int = 0,
+                 per_run: int | None = None, exhausted_exc: type[BudgetExhausted] = BudgetExhausted,
+                 label: str = "peticiones"):
         self.conn = conn
+        self.key = key
+        self.limit = limit
+        self.reserve = reserve
         self.per_run = per_run
+        self.exhausted_exc = exhausted_exc
+        self.label = label
         self.used_this_run = 0
         conn.execute(
             """
@@ -215,15 +237,15 @@ class SearchBudget:
             values (%s, jsonb_build_object('window_start', now(), 'used', 0))
             on conflict (key) do nothing
             """,
-            (SEARCH_BUDGET_KEY,),
+            (key,),
         )
 
     def consume(self, reserved: bool = False) -> None:
-        """Descuenta una búsqueda o lanza SearchBudgetExhausted.
-        ``reserved=True`` solo para pistas recientes: pueden usar la reserva."""
+        """Descuenta una petición o lanza la excepción de presupuesto agotado.
+        ``reserved=True`` puede usar la reserva (solo pistas recientes)."""
         if self.per_run is not None and self.used_this_run >= self.per_run:
-            raise SearchBudgetExhausted(f"límite de {self.per_run} búsquedas por ejecución")
-        limit = SEARCH_DAILY_LIMIT if reserved else SEARCH_DAILY_LIMIT - SEARCH_RESERVE
+            raise self.exhausted_exc(f"límite de {self.per_run} {self.label} por ejecución")
+        limit = self.limit if reserved else self.limit - self.reserve
         row = self.conn.execute(
             """
             update ingest_state
@@ -239,35 +261,45 @@ class SearchBudget:
                     or (value->>'used')::int < %(limit)s)
             returning (value->>'used')::int
             """,
-            {"key": SEARCH_BUDGET_KEY, "window": SEARCH_WINDOW, "limit": limit},
+            {"key": self.key, "window": SEARCH_WINDOW, "limit": limit},
         ).fetchone()
         if row is None:
-            raise SearchBudgetExhausted(
-                "presupuesto diario agotado" if reserved else "presupuesto diario agotado (queda la reserva para novedades)"
-            )
+            raise self.exhausted_exc(f"{self.label}: presupuesto diario agotado")
         self.used_this_run += 1
 
     def exhaust_until(self, until: datetime) -> None:
-        """Tras un 429 en /search: sincroniza con Spotify (agotado hasta ``until``)."""
-        set_state(self.conn, SEARCH_BUDGET_KEY,
-                  {"window_start": (until - SEARCH_WINDOW).isoformat(), "used": SEARCH_DAILY_LIMIT})
+        """Tras un 429: sincroniza con Spotify (agotado hasta ``until``)."""
+        set_state(self.conn, self.key, {"window_start": (until - SEARCH_WINDOW).isoformat(), "used": self.limit})
 
     def left(self, reserved: bool = False) -> int:
-        used, start = search_budget_status(self.conn)
+        used, start = budget_status(self.conn, self.key)
         if start is None or start + SEARCH_WINDOW <= datetime.now(UTC):
             used = 0
-        limit = SEARCH_DAILY_LIMIT if reserved else SEARCH_DAILY_LIMIT - SEARCH_RESERVE
+        limit = self.limit if reserved else self.limit - self.reserve
         left = max(limit - used, 0)
         if self.per_run is not None:
             left = min(left, max(self.per_run - self.used_this_run, 0))
         return left
 
 
-def search_budget_status(conn: psycopg.Connection) -> tuple[int, datetime | None]:
-    state = get_state(conn, SEARCH_BUDGET_KEY)
+def SearchBudget(conn: psycopg.Connection, per_run: int | None = None) -> QuotaBudget:  # noqa: N802
+    return QuotaBudget(conn, SEARCH_BUDGET_KEY, SEARCH_DAILY_LIMIT, SEARCH_RESERVE, per_run,
+                       SearchBudgetExhausted, "búsquedas")
+
+
+def GetBudget(conn: psycopg.Connection, per_run: int | None = None) -> QuotaBudget:  # noqa: N802
+    return QuotaBudget(conn, GET_BUDGET_KEY, GET_DAILY_LIMIT, 0, per_run, GetBudgetExhausted, "GET")
+
+
+def budget_status(conn: psycopg.Connection, key: str) -> tuple[int, datetime | None]:
+    state = get_state(conn, key)
     if not state:
         return 0, None
     return int(state.get("used", 0)), datetime.fromisoformat(state["window_start"])
+
+
+def search_budget_status(conn: psycopg.Connection) -> tuple[int, datetime | None]:
+    return budget_status(conn, SEARCH_BUDGET_KEY)
 
 
 # ---------------------------------------------------------------------
@@ -600,9 +632,10 @@ class RunContext:
     """Lo que comparten las fases de una ejecución."""
     conn: psycopg.Connection
     client: SpotifyClient
-    budget: SearchBudget
+    budget: QuotaBudget          # búsquedas
     limits: Limits
     counters: dict[str, int]
+    gets: QuotaBudget | None = None   # GET /tracks + /artists
 
     def requests_left(self) -> bool:
         return self.limits.max_requests is None or self.client.requests_made < self.limits.max_requests
@@ -685,125 +718,203 @@ def _run_track_phase(ctx: RunContext, phase: str) -> None:
 
 
 # ---------------------------------------------------------------------
-# Spotify · pistas que ya tienen ID (historial) → GET /tracks/{id}
+# Spotify · completar por ID (pistas y artistas que ya tienen ID)
 # ---------------------------------------------------------------------
 
-_TRACKS_BY_ID = f"""
+# Pistas con ID pendientes de completar. Para la búsqueda validada se usan
+# los nombres del historial (los de Spotify), que encuentran mejor la pista.
+_TRACKS_WITH_ID = f"""
     with plays as (select track_key, count(*) as n from fact_scrobble group by 1)
-    select t.track_key, t.spotify_track_id, t.spotify_id_source, a.artist_key, a.name_match
+    select t.track_key, t.spotify_track_id, t.spotify_id_source, a.artist_key, a.name_match,
+           coalesce(h.track_name, t.name), coalesce(h.artist_name, a.name)
       from enrichment_task q
       join dim_track t on t.track_key = q.entity_key
       join dim_artist a using (artist_key)
       left join plays p using (track_key)
+      left join spotify_history_track h on h.spotify_track_uri = 'spotify:track:' || t.spotify_track_id
      where q.entity_type = 'track' and q.source = 'spotify' and {_ELIGIBLE}
        and t.spotify_track_id is not null
+       and not (t.track_key = any(%(deferred)s::bigint[]))
      order by coalesce(p.n, 0) desc, t.track_key
 """
 
-
-def _run_tracks_by_id(ctx: RunContext) -> None:
-    """Completa (duración, explicit, álbum, ID del artista) las pistas cuyo
-    ID ya conocemos. No gasta búsquedas. Se conserva el ID del historial
-    aunque Spotify devuelva otro por el "relinking" de mercado."""
-    from dataclasses import replace
-
-    cap = ctx.limits.max_track_gets
-    start = ctx.client.requests_made
-
-    def can_continue() -> bool:
-        return ctx.can_continue() and (cap is None or ctx.client.requests_made - start < cap)
-
-    if not can_continue():
-        return
-    params = {"max_attempts": MAX_ATTEMPTS}
-    pending = ctx.conn.execute(f"select count(*) from ({_TRACKS_BY_ID}) x", params).fetchone()[0]
-    if not pending:
-        return
-    label = "Spotify · pistas con ID (GET /tracks)"
-    log.info("%s: %s en cola", label, _fmt_int(pending))
-    progress = Progress(label, pending, ctx.client,
-                        (lambda: max(cap - (ctx.client.requests_made - start), 0)) if cap is not None else None)
-    try:
-        while can_continue():
-            batch = ctx.conn.execute(_TRACKS_BY_ID + " limit %(limit)s", {**params, "limit": BATCH}).fetchall()
-            if not batch:
-                return
-            for track_key, spotify_id, id_source, artist_key, artist_match in batch:
-                if not can_continue():
-                    return
-                try:
-                    sp = ctx.client.track(spotify_id)
-                except SpotifyError as exc:
-                    if exc.status == 404:   # retirada del catálogo: se conserva el ID
-                        _not_found(ctx.conn, "track", track_key, "GET /tracks: 404")
-                        ctx.counters["not_found"] += 1
-                        progress.record("not_found")
-                    else:
-                        mark_task(ctx.conn, "track", track_key, "spotify", "error", str(exc))
-                        ctx.counters["error"] += 1
-                        progress.record("error")
-                    continue
-                _apply_track(ctx.conn, track_key, artist_key, artist_match, replace(sp, id=spotify_id),
-                             id_source or "history")
-                ctx.counters["done"] += 1
-                ctx.counters["track_gets"] += 1
-                progress.record("done")
-    finally:
-        progress.finish()
-
-
-# ---------------------------------------------------------------------
-# Spotify · artistas
-# ---------------------------------------------------------------------
-
-_ARTISTS_BASE = f"""
-    with track_plays as (select track_key, count(*) as n from fact_scrobble group by 1),
-    artist_plays as (select artist_key, count(*) as n from fact_scrobble group by 1),
-    eligible_tracks as (
-        select t.artist_key, tp.n
-          from enrichment_task q
-          join dim_track t on t.track_key = q.entity_key
-          join track_plays tp on tp.track_key = t.track_key
-         where q.entity_type = 'track' and q.source = 'spotify' and {_ELIGIBLE}
-    ),
-    processed as (
-        select distinct t.artist_key
-          from enrichment_task q join dim_track t on t.track_key = q.entity_key
-         where q.entity_type = 'track' and q.source = 'spotify' and q.status in ('done', 'not_found', 'skipped')
-    ),
-    candidates as (
-        select a.artist_key, a.name, a.name_match,
-               coalesce(c.spotify_id, a.spotify_artist_id) as spotify_id,
-               coalesce(c.skip, false) as skip, ap.n,
-               -- Un artista sin ID "espera" a que su ID llegue a través de una
-               -- pista (más fiable que buscarlo por nombre) mientras tenga
-               -- pistas con 2+ escuchas pendientes, o mientras no se haya
-               -- intentado aún ninguna de sus pistas.
-               (exists (select 1 from eligible_tracks e where e.artist_key = a.artist_key and e.n >= 2)
-                or (a.artist_key not in (select artist_key from processed)
-                    and exists (select 1 from eligible_tracks e where e.artist_key = a.artist_key))) as waiting
-          from enrichment_task q
-          join dim_artist a on a.artist_key = q.entity_key
-          join artist_plays ap on ap.artist_key = a.artist_key
-          left join name_correction c on c.entity_type = 'artist' and c.entity_key = a.artist_key
-         where q.entity_type = 'artist' and q.source = 'spotify' and {_ELIGIBLE}
-    )
+# Artistas con ID (llegado a través de sus pistas o de una corrección manual).
+# Los artistas SIN ID no se buscan por nombre: esperan a que una pista lo traiga.
+_ARTISTS_WITH_ID = f"""
+    with artist_plays as (select artist_key, count(*) as n from fact_scrobble group by 1)
+    select a.artist_key, a.name, coalesce(c.spotify_id, a.spotify_artist_id), coalesce(c.skip, false)
+      from enrichment_task q
+      join dim_artist a on a.artist_key = q.entity_key
+      left join artist_plays ap on ap.artist_key = a.artist_key
+      left join name_correction c on c.entity_type = 'artist' and c.entity_key = a.artist_key
+     where q.entity_type = 'artist' and q.source = 'spotify' and {_ELIGIBLE}
+       and (coalesce(c.spotify_id, a.spotify_artist_id) is not null or coalesce(c.skip, false))
+       and not (a.artist_key = any(%(deferred)s::bigint[]))
+     order by coalesce(ap.n, 0) desc, a.artist_key
 """
 
-_ARTIST_PHASES = {
-    # 4. Sin ID: búsqueda por nombre (gasta búsquedas)
-    "search": "select artist_key, name, name_match, spotify_id, skip from candidates "
-              "where spotify_id is null and not waiting order by n desc, artist_key",
-    # 6. Con ID: GET /artists/{id} (no gasta búsquedas)
-    "by_id": "select artist_key, name, name_match, spotify_id, skip from candidates "
-             "where spotify_id is not null or skip order by n desc, artist_key",
-}
 
-ARTIST_PHASE_LABELS = {
-    "search": "Spotify · artistas sin ID (búsqueda por nombre)",
-    "by_id": "Spotify · artistas con ID (imagen y géneros)",
-}
+def _count_with_id(conn: psycopg.Connection, sql: str) -> int:
+    return conn.execute(f"select count(*) from ({sql}) x", {"max_attempts": MAX_ATTEMPTS, "deferred": []}).fetchone()[0]
 
+
+class _Deferred(Exception):
+    """El elemento no se pudo completar en esta ejecución (sin presupuesto)."""
+
+
+def _try_search(ctx: RunContext, state: dict) -> bool:
+    """¿Se puede gastar una búsqueda ahora? Consume una si es así."""
+    if not state["search"]:
+        return False
+    try:
+        ctx.budget.consume()
+        return True
+    except BudgetExhausted:
+        state["search"] = False
+        return False
+
+
+def _try_get(ctx: RunContext, state: dict) -> bool:
+    if not state["get"] or ctx.gets is None:
+        return False
+    try:
+        ctx.gets.consume()
+        return True
+    except BudgetExhausted:
+        state["get"] = False
+        return False
+
+
+def _call(ctx: RunContext, state: dict, kind: str, fn):
+    """Llama a Spotify; un 429 agota SOLO el presupuesto de ese tipo."""
+    try:
+        return fn()
+    except SpotifyBlocked as exc:
+        if not _handle_blocked(ctx, exc):
+            raise
+        state[kind] = False
+        return None
+
+
+def _complete_track(ctx: RunContext, state: dict, row: tuple) -> str:
+    from dataclasses import replace
+
+    track_key, spotify_id, id_source, artist_key, artist_match, sp_track_name, sp_artist_name = row
+    sp = None
+    if _try_search(ctx, state):
+        results = _call(ctx, state, "search",
+                        lambda: ctx.client.search_tracks(norm_query(sp_track_name), norm_query(sp_artist_name)))
+        sp = next((r for r in results or [] if r.id == spotify_id), None)
+        if sp is not None:
+            ctx.counters["search_hits"] += 1
+    if sp is None:
+        if not _try_get(ctx, state):
+            raise _Deferred()
+        try:
+            sp = _call(ctx, state, "get", lambda: ctx.client.track(spotify_id))
+        except SpotifyError as exc:
+            if exc.status == 404:   # retirada del catálogo: se conserva el ID
+                _not_found(ctx.conn, "track", track_key, "GET /tracks: 404")
+                return "not_found"
+            raise
+        if sp is None:
+            raise _Deferred()
+        ctx.counters["track_gets"] += 1
+    # Se conserva el ID del historial aunque Spotify devuelva otro (relinking de mercado)
+    _apply_track(ctx.conn, track_key, artist_key, artist_match, replace(sp, id=spotify_id), id_source or "history")
+    return "done"
+
+
+def _complete_artist(ctx: RunContext, state: dict, row: tuple) -> str:
+    artist_key, name, spotify_id, skip = row
+    if skip:
+        mark_task(ctx.conn, "artist", artist_key, "spotify", "skipped")
+        return "skipped"
+    sp = None
+    if _try_search(ctx, state):
+        results = _call(ctx, state, "search", lambda: ctx.client.search_artists(norm_query(name)))
+        sp = next((r for r in results or [] if r.id == spotify_id), None)   # validada por ID, nunca por nombre
+        if sp is not None:
+            ctx.counters["search_hits"] += 1
+    if sp is None:
+        if not _try_get(ctx, state):
+            raise _Deferred()
+        try:
+            sp = _call(ctx, state, "get", lambda: ctx.client.artist(spotify_id))
+        except SpotifyError as exc:
+            if exc.status == 404:
+                _not_found(ctx.conn, "artist", artist_key, "GET /artists: 404")
+                return "not_found"
+            raise
+        if sp is None:
+            raise _Deferred()
+        ctx.counters["artist_gets"] += 1
+    _apply_artist(ctx.conn, artist_key, sp)
+    return "done"
+
+
+def _run_id_completion(ctx: RunContext) -> None:
+    """Completa pistas y artistas con ID, repartiendo la ejecución entre ambos
+    en proporción a lo pendiente y, dentro de cada uno, por escuchas."""
+    state = {"search": ctx.budget.left() > 0, "get": ctx.gets is not None and ctx.gets.left() > 0}
+    if not ctx.can_continue() or not (state["search"] or state["get"]):
+        return
+    pending_t = _count_with_id(ctx.conn, _TRACKS_WITH_ID)
+    pending_a = _count_with_id(ctx.conn, _ARTISTS_WITH_ID)
+    if not pending_t and not pending_a:
+        return
+    share_t = pending_t / (pending_t + pending_a)
+    log.info("Spotify · completar por ID: %s pistas y %s artistas en cola (reparto %.0f %% / %.0f %%) · "
+             "búsquedas disponibles %d · GET disponibles %d",
+             _fmt_int(pending_t), _fmt_int(pending_a), 100 * share_t, 100 * (1 - share_t),
+             ctx.budget.left(), ctx.gets.left() if ctx.gets else 0)
+
+    def budget_left() -> int:
+        return ctx.budget.left() + (ctx.gets.left() if ctx.gets else 0)
+
+    prog = {"track": Progress("Spotify · pistas por ID", pending_t, ctx.client, budget_left),
+            "artist": Progress("Spotify · artistas por ID", pending_a, ctx.client, budget_left)}
+    deferred = {"track": [], "artist": []}
+    queue = {"track": [], "artist": []}
+    exhausted = {"track": pending_t == 0, "artist": pending_a == 0}
+    sql = {"track": _TRACKS_WITH_ID, "artist": _ARTISTS_WITH_ID}
+    done = {"track": 0, "artist": 0}
+    try:
+        while ctx.can_continue() and (state["search"] or state["get"]):
+            for kind in ("track", "artist"):
+                if not queue[kind] and not exhausted[kind]:
+                    queue[kind] = ctx.conn.execute(sql[kind] + " limit %(limit)s",
+                                                   {"max_attempts": MAX_ATTEMPTS, "deferred": deferred[kind],
+                                                    "limit": BATCH}).fetchall()
+                    exhausted[kind] = not queue[kind]
+            if exhausted["track"] and exhausted["artist"]:
+                return
+            # Reparto proporcional a lo pendiente
+            total = done["track"] + done["artist"]
+            kind = "track" if (not exhausted["track"] and (exhausted["artist"] or done["track"] <= share_t * total)) \
+                else "artist"
+            row = queue[kind].pop(0)
+            try:
+                outcome = (_complete_track if kind == "track" else _complete_artist)(ctx, state, row)
+            except _Deferred:
+                deferred[kind].append(row[0])
+                continue
+            except SpotifyError as exc:
+                mark_task(ctx.conn, kind, row[0], "spotify", "error", str(exc))
+                ctx.counters["error"] += 1
+                prog[kind].record("error")
+                continue
+            done[kind] += 1
+            ctx.counters["done" if outcome == "done" else "not_found" if outcome == "not_found" else "skipped"] += 1
+            prog[kind].record(outcome)
+    finally:
+        for p in prog.values():
+            p.finish()
+
+
+# ---------------------------------------------------------------------
+# Spotify · artistas (aplicar resultado)
+# ---------------------------------------------------------------------
 
 def _upsert_genres(conn: psycopg.Connection, artist_key: int, genres: list[str], source: str) -> None:
     conn.execute("delete from bridge_artist_genre where artist_key = %s and source = %s", (artist_key, source))
@@ -838,56 +949,6 @@ def _apply_artist(conn: psycopg.Connection, artist_key: int, sp: SpArtist) -> No
         mark_task(conn, "artist", artist_key, "spotify", "done")
 
 
-def _run_artist_phase(ctx: RunContext, phase: str) -> None:
-    uses_search = phase == "search"
-    if not ctx.can_continue() or (uses_search and ctx.budget.left() == 0):
-        return
-    sql = _ARTISTS_BASE + _ARTIST_PHASES[phase]
-    params = {"max_attempts": MAX_ATTEMPTS}
-    pending = ctx.conn.execute(f"{_ARTISTS_BASE} select count(*) from ({_ARTIST_PHASES[phase]}) x", params).fetchone()[0]
-    if not pending:
-        return
-    log.info("%s: %s en cola", ARTIST_PHASE_LABELS[phase], _fmt_int(pending))
-    progress = Progress(ARTIST_PHASE_LABELS[phase], pending, ctx.client,
-                        (lambda: ctx.budget.left()) if uses_search else None)
-    try:
-        while ctx.can_continue():
-            batch = ctx.conn.execute(sql + " limit %(limit)s", {**params, "limit": BATCH}).fetchall()
-            if not batch:
-                return
-            for artist_key, name, artist_match, spotify_id, skip in batch:
-                if not ctx.can_continue():
-                    return
-                if skip:
-                    mark_task(ctx.conn, "artist", artist_key, "spotify", "skipped")
-                    progress.record("skipped")
-                    continue
-                try:
-                    if spotify_id:
-                        sp = ctx.client.artist(spotify_id)
-                    else:
-                        ctx.budget.consume()
-                        sp = pick_artist(ctx.client.search_artists(norm_query(name)), artist_match)
-                except SpotifyError as exc:
-                    if exc.status == 404:
-                        sp = None
-                    else:
-                        mark_task(ctx.conn, "artist", artist_key, "spotify", "error", str(exc))
-                        ctx.counters["error"] += 1
-                        progress.record("error")
-                        continue
-                if sp is None:
-                    _not_found(ctx.conn, "artist", artist_key)
-                    ctx.counters["not_found"] += 1
-                    progress.record("not_found")
-                else:
-                    _apply_artist(ctx.conn, artist_key, sp)
-                    ctx.counters["done"] += 1
-                    progress.record("done")
-    finally:
-        progress.finish()
-
-
 # ---------------------------------------------------------------------
 # Spotify · ejecución completa
 # ---------------------------------------------------------------------
@@ -907,7 +968,12 @@ def _handle_blocked(ctx: RunContext, exc: SpotifyBlocked) -> bool:
     _record_quota(ctx.conn, ctx.client, exc)
     if exc.path == "/search":
         ctx.budget.exhaust_until(exc.until)
-        log.warning("Búsquedas agotadas hasta %s (Spotify pide %d s). Sigo con lo que no busca.",
+        log.warning("Búsquedas agotadas hasta %s (Spotify pide %d s). Sigo con los GET.",
+                    exc.until.astimezone().strftime("%d/%m %H:%M"), exc.retry_after_s)
+        return True
+    if ctx.gets is not None and exc.path.startswith(GET_PATHS):
+        ctx.gets.exhaust_until(exc.until)
+        log.warning("GET agotados hasta %s (Spotify pide %d s). Sigo con las búsquedas.",
                     exc.until.astimezone().strftime("%d/%m %H:%M"), exc.retry_after_s)
         return True
     set_state(ctx.conn, SPOTIFY_BLOCK_KEY, {"until": exc.until.isoformat(), "retry_after_s": exc.retry_after_s,
@@ -919,8 +985,8 @@ def _handle_blocked(ctx: RunContext, exc: SpotifyBlocked) -> bool:
 
 def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dict[str, int]:
     """Una ejecución de enriquecimiento con Spotify, dentro de los límites."""
-    counters = {"done": 0, "not_found": 0, "error": 0, "requests": 0, "searches": 0, "duo_searches": 0,
-                "track_gets": 0}
+    counters = {"done": 0, "not_found": 0, "error": 0, "skipped": 0, "requests": 0, "searches": 0,
+                "duo_searches": 0, "search_hits": 0, "track_gets": 0, "artist_gets": 0, "gets": 0}
 
     pause = get_state(conn, SPOTIFY_PAUSE_KEY)
     if pause:
@@ -939,33 +1005,27 @@ def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dic
         log.info("Correcciones: %d cargadas, %d entidades vuelven a la cola.", corrections.loaded, corrections.changed)
 
     budget = SearchBudget(conn, per_run=limits.max_searches)
+    gets = GetBudget(conn, per_run=limits.max_gets)
     used, start = search_budget_status(conn)
     window = (f"ventana desde {start.astimezone().strftime('%d/%m %H:%M')}"
               if start and start + SEARCH_WINDOW > datetime.now(UTC) else "ventana nueva")
-    log.info("Spotify · en cola: %s pistas y %s artistas · búsquedas: quedan %d (+%d reservadas a novedades) · %s%s",
+    log.info("Spotify · en cola: %s pistas y %s artistas · búsquedas: quedan %d (+%d reservadas a novedades), %s"
+             " · GET: quedan %d%s",
              _fmt_int(_count_eligible(conn, "spotify", "track")),
              _fmt_int(_count_eligible(conn, "spotify", "artist")),
-             budget.left(), SEARCH_RESERVE if budget.left(True) > budget.left() else 0, window,
+             budget.left(), SEARCH_RESERVE if budget.left(True) > budget.left() else 0, window, gets.left(),
              f" · máx. {limits.max_requests} peticiones" if limits.max_requests is not None else "")
 
     client: SpotifyClient = client_factory()
-    ctx = RunContext(conn, client, budget, limits, counters)
+    ctx = RunContext(conn, client, budget, limits, counters, gets)
     try:
-        # 0. Pistas con ID (historial): GET /tracks, sin búsqueda.
-        try:
-            _run_tracks_by_id(ctx)
-        except SpotifyBlocked as exc:
-            _handle_blocked(ctx, exc)
-            return counters
+        # 1-4. Pistas SIN ID: búsqueda por nombre.
         searching = True
-        for step in ("recent", "multi", "tail_first", "artists_search", "tail"):
+        for step in ("recent", "multi", "tail_first", "tail"):
             if not searching:
                 break
             try:
-                if step == "artists_search":
-                    _run_artist_phase(ctx, "search")
-                else:
-                    _run_track_phase(ctx, step)
+                _run_track_phase(ctx, step)
             except SearchBudgetExhausted as exc:
                 if step == "recent":
                     continue  # la reserva se agotó, pero el resto del presupuesto sigue
@@ -975,11 +1035,8 @@ def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dic
                 if not _handle_blocked(ctx, exc):
                     return counters
                 searching = False
-        # 6. Artistas con ID: no gastan búsquedas.
-        try:
-            _run_artist_phase(ctx, "by_id")
-        except SpotifyBlocked as exc:
-            _handle_blocked(ctx, exc)
+        # 5. Completar por ID pistas y artistas (búsqueda validada por ID → GET).
+        _run_id_completion(ctx)
     except SpotifyFatalError as exc:
         # La tarea en curso NO se marca como error: el problema no es suyo.
         until = datetime.now(UTC) + timedelta(hours=FATAL_BLOCK_HOURS)
@@ -993,6 +1050,7 @@ def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dic
     finally:
         counters["requests"] = client.requests_made
         counters["searches"] = budget.used_this_run
+        counters["gets"] = gets.used_this_run
     return counters
 
 

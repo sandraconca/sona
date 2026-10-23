@@ -10,6 +10,8 @@ import pytest
 
 from sona_ingest.db import get_state, set_state
 from sona_ingest.enrich import (
+    GET_BUDGET_KEY,
+    GET_DAILY_LIMIT,
     SEARCH_BUDGET_KEY,
     SEARCH_DAILY_LIMIT,
     SEARCH_RESERVE,
@@ -22,7 +24,7 @@ from sona_ingest.enrich import (
 )
 from sona_ingest.lastfm import Scrobble
 from sona_ingest.load import load_scrobbles
-from sona_ingest.spotify import SpotifyBlocked
+from sona_ingest.spotify import SpArtist, SpotifyBlocked
 
 from .test_integration_enrich import URL, T0, FakeSpotify, conn, q, sp_track  # noqa: F401  (conn es una fixture)
 
@@ -114,6 +116,65 @@ def test_segunda_busqueda_para_duos(conn):
     assert c["duo_searches"] >= 1
     # Al dúo NO se le asigna el ID de su primer artista
     assert q(conn, "select spotify_artist_id from dim_artist where name like 'Hamilton%%'") is None
+
+
+def _with_ids(conn):
+    """Queen y su pista con ID (como si vinieran del historial)."""
+    sync_tasks(conn)
+    conn.execute("update dim_track set spotify_track_id = 't-br', spotify_id_source = 'history' "
+                 "where name like 'Bohemian%%'")
+    conn.execute("update dim_artist set spotify_artist_id = 'sp-Queen' where name = 'Queen'")
+
+
+def test_busqueda_validada_por_id_y_respaldo_get(conn):
+    _with_ids(conn)
+
+    class Validating(FakeSpotify):
+        def search_artists(self, artist_query):
+            self._count()
+            # Un homónimo con OTRO ID: nunca se acepta por nombre → GET
+            return [SpArtist("otro-id", "Queen", "img-falsa", [])]
+
+        def track(self, track_id):
+            raise AssertionError("la pista se encontró por búsqueda validada: no hace falta GET")
+
+    fake = Validating()
+    c = run_spotify(conn, lambda: fake, Limits(max_requests=100))
+    assert c["search_hits"] >= 1 and c["artist_gets"] == 1
+    assert q(conn, "select image_url from dim_artist where name = 'Queen'") == "img-sp-Queen"   # del GET, no del homónimo
+
+
+def test_artistas_sin_id_nunca_por_nombre(conn):
+    sync_tasks(conn)
+
+    class NoTracks(FakeSpotify):
+        CATALOG = {}
+
+        def search_artists(self, artist_query):
+            raise AssertionError("no se busca un artista sin ID")
+
+    run_spotify(conn, lambda: NoTracks(), Limits(max_requests=100))
+    assert q(conn, "select count(*) from dim_artist where spotify_artist_id is not null") == 0
+    assert q(conn, "select count(*) from enrichment_task where entity_type = 'artist' and source = 'spotify' "
+                   "and status = 'pending'") == q(conn, "select count(*) from dim_artist")
+
+
+def test_429_de_get_no_frena_las_busquedas(conn):
+    _with_ids(conn)
+
+    class GetQuota(FakeSpotify):
+        def search_artists(self, artist_query):
+            self._count()
+            return []                     # obliga a ir por GET
+
+        def artist(self, artist_id):
+            raise SpotifyBlocked(datetime.now(UTC) + timedelta(hours=5), 18000, "/artists/" + artist_id, "QUOTA_EXCEEDED")
+
+    fake = GetQuota()
+    run_spotify(conn, lambda: fake, Limits(max_requests=100))
+    assert get_state(conn, SPOTIFY_BLOCK_KEY) is None                       # sin bloqueo global
+    assert get_state(conn, GET_BUDGET_KEY)["used"] == GET_DAILY_LIMIT        # GET agotados
+    assert "cancion a" in fake.searched                                      # las búsquedas siguieron
 
 
 def test_correcciones_csv(conn, tmp_path):
