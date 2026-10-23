@@ -140,7 +140,9 @@ def test_busqueda_validada_por_id_y_respaldo_get(conn):
 
     fake = Validating()
     c = run_spotify(conn, lambda: fake, Limits(max_requests=100))
-    assert c["search_hits"] >= 1 and c["artist_gets"] == 1
+    # Ningún artista se acepta por la búsqueda (el homónimo trae otro ID): todos van por GET
+    with_id = q(conn, "select count(*) from dim_artist where spotify_artist_id is not null")
+    assert c["search_hits"] >= 1 and c["artist_gets"] == with_id
     assert q(conn, "select image_url from dim_artist where name = 'Queen'") == "img-sp-Queen"   # del GET, no del homónimo
 
 
