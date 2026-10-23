@@ -43,7 +43,8 @@ def test_carga_cruce_e_informe(conn, tmp_path):
     stats = load_history(conn, d)
     assert stats["filas nuevas en fact_stream"] == 5          # el duplicado exacto y el podcast no entran
     assert load_history(conn, d)["filas nuevas en fact_stream"] == 0   # idempotente
-    assert q(conn, "select count(*) from fact_stream where platform = 'android'") == 5
+    assert q(conn, "select count(*) from v_stream where platform = 'android'") == 5
+    assert q(conn, "select count(*) from stream_code where kind = 'platform'") == 1      # un solo código
 
     counts = match_history(conn)
     assert counts["A"] == 1 and counts["B"] == 1

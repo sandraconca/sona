@@ -8,6 +8,10 @@ Tres pasos, separados a propósito:
    incognito_mode y offline_timestamp; de platform solo la familia; fuera
    podcasts y audiolibros.
 
+   Las tablas están compactadas (migración 0009): URI → history_track_key,
+   textos repetidos → stream_code. Para leer, vistas v_stream y
+   v_history_match con las columnas de siempre.
+
 2. ``match_history``: cruza cada escucha (≥ 30 s) con un scrobble de Last.fm
    por la hora de inicio (ts − ms_played ≈ played_at_utc). Guarda el
    resultado en ``history_match``. No toca dim_track.
@@ -49,6 +53,7 @@ TIER_A_S = 10                   # margen del nivel A
 TIER_B_S = 300                  # margen del nivel B (5 min)
 SIMILARITY_MIN = 0.7            # similitud aproximada de "título artista" para el nivel A
 TIER_RANK = {"A": 0, "A_aprox": 1, "B": 2}
+TIER_CODE = {"A": "A", "A_aprox": "a", "B": "B"}   # history_match.tier es un "char"
 
 
 # ---------------------------------------------------------------------
@@ -140,14 +145,23 @@ def load_history(conn: psycopg.Connection, directory: Path = HISTORY_DIR) -> dic
                          norm_match(r.track_name), norm_match(r.artist_name))
 
     with conn.transaction():
-        conn.execute("""create temp table stg_history_track (like spotify_history_track) on commit drop""")
+        conn.execute(
+            """
+            create temp table stg_history_track (
+                spotify_track_uri text, track_name text, artist_name text, album_name text,
+                track_match text, artist_match text
+            ) on commit drop
+            """
+        )
         with conn.cursor() as cur:
             with cur.copy("copy stg_history_track from stdin") as copy:
                 for t in tracks.values():
                     copy.write_row(t)
         conn.execute(
             """
-            insert into spotify_history_track select * from stg_history_track
+            insert into spotify_history_track (spotify_track_uri, track_name, artist_name, album_name,
+                                               track_match, artist_match)
+            select * from stg_history_track
             on conflict (spotify_track_uri) do update
                set track_name = excluded.track_name, artist_name = excluded.artist_name,
                    album_name = excluded.album_name, track_match = excluded.track_match,
@@ -167,12 +181,30 @@ def load_history(conn: psycopg.Connection, directory: Path = HISTORY_DIR) -> dic
                 for r in rows:
                     copy.write_row((r.ended_at, r.started_at, r.ms_played, r.uri, r.platform, r.shuffle,
                                     r.skipped, r.offline, r.reason_start, r.reason_end))
+        # Códigos nuevos (plataformas o motivos que no existieran aún)
+        conn.execute(
+            """
+            insert into stream_code (kind, value)
+            select distinct k, v from (
+                select 'platform' as k, platform as v from stg_stream
+                union all select 'reason_start', reason_start from stg_stream
+                union all select 'reason_end', reason_end from stg_stream
+            ) x where v is not null
+            on conflict (kind, value) do nothing
+            """
+        )
         inserted = conn.execute(
             """
-            insert into fact_stream (ended_at_utc, started_at_utc, ms_played, spotify_track_uri, platform,
-                                     shuffle, skipped, offline, reason_start, reason_end)
-            select * from stg_stream
-            on conflict (ended_at_utc, spotify_track_uri) do nothing
+            insert into fact_stream (ended_at_utc, ms_played, history_track_key, platform, reason_start,
+                                     reason_end, shuffle, skipped, offline)
+            select s.ended_at_utc, s.ms_played, h.history_track_key, p.code, rs.code, re.code,
+                   s.shuffle, s.skipped, s.offline
+              from stg_stream s
+              join spotify_history_track h using (spotify_track_uri)
+              left join stream_code p  on p.kind = 'platform'     and p.value  = s.platform
+              left join stream_code rs on rs.kind = 'reason_start' and rs.value = s.reason_start
+              left join stream_code re on re.kind = 'reason_end'   and re.value = s.reason_end
+            on conflict (ended_at_utc, history_track_key) do nothing
             """
         ).rowcount
 
@@ -239,7 +271,7 @@ def match_history(conn: psycopg.Connection) -> Counter:
     streams = conn.execute(
         """
         select s.stream_id, s.started_at_utc, h.track_match, h.artist_match
-          from fact_stream s join spotify_history_track h using (spotify_track_uri)
+          from v_stream s join spotify_history_track h using (history_track_key)
          where s.ms_played >= %s
         """,
         (MIN_MS,),
@@ -262,8 +294,8 @@ def match_history(conn: psycopg.Connection) -> Counter:
         conn.execute("delete from history_match")
         with conn.cursor() as cur:
             with cur.copy("copy history_match (stream_id, scrobble_id, tier, diff_s) from stdin") as copy:
-                for m in matches:
-                    copy.write_row(m)
+                for stream_id, scrobble_id, tier, diff in matches:
+                    copy.write_row((stream_id, scrobble_id, TIER_CODE[tier], diff))
     counts = Counter(m[2] for m in matches)
     counts["escuchas candidatas (>= 30 s)"] = len(streams)
     return counts
@@ -306,7 +338,7 @@ def apply_history_ids(conn: psycopg.Connection) -> Counter:
                     select h.spotify_track_uri
                       from spotify_history_track h
                      where h.track_match = t.name_match and h.artist_match = a.name_match
-                     order by (select count(*) from fact_stream s where s.spotify_track_uri = h.spotify_track_uri) desc,
+                     order by (select count(*) from fact_stream s where s.history_track_key = h.history_track_key) desc,
                               h.spotify_track_uri
                      limit 1
                    ) c
@@ -385,9 +417,9 @@ _PROPOSED_SQL = """
     create temp table tmp_track_uri on commit drop as
     with per_uri as (
         select f.track_key, s.spotify_track_uri, count(*) as n, max(f.played_at_utc) as last_played
-          from history_match m
+          from v_history_match m
           join fact_scrobble f using (scrobble_id)
-          join fact_stream s using (stream_id)
+          join v_stream s using (stream_id)
          group by f.track_key, s.spotify_track_uri
     )
     select track_key, spotify_track_uri, n,
@@ -409,7 +441,7 @@ def write_history_report(conn: psycopg.Connection, path: Path) -> None:
         # ninguno (una escucha que arranca 3 s antes del primer scrobble ES ese scrobble).
         pre = conn.execute(
             """
-            select count(*), count(*) filter (where ms_played >= %s) from fact_stream s
+            select count(*), count(*) filter (where ms_played >= %s) from v_stream s
              where started_at_utc < %s
                and not exists (select 1 from history_match m where m.stream_id = s.stream_id)
             """,
@@ -417,7 +449,7 @@ def write_history_report(conn: psycopg.Connection, path: Path) -> None:
         scrobbles = q1("select count(*) from fact_scrobble")
         hist_window = q1("select count(*) from fact_scrobble where played_at_utc between %s and %s",
                          rng[0] - timedelta(minutes=10), rng[1])
-        tiers = dict(conn.execute("select tier, count(*) from history_match group by 1").fetchall())
+        tiers = dict(conn.execute("select tier, count(*) from v_history_match group by 1").fetchall())
         matched = sum(tiers.values())
 
         tracks_total = q1("select count(*) from dim_track")
@@ -452,12 +484,12 @@ def write_history_report(conn: psycopg.Connection, path: Path) -> None:
         aprox_sample = conn.execute(
             """
             select a.name, t.name, h.artist_name, h.track_name, m.diff_s
-              from history_match m
+              from v_history_match m
               join fact_scrobble f using (scrobble_id)
               join dim_track t using (track_key)
               join dim_artist a on a.artist_key = f.artist_key
               join fact_stream s using (stream_id)
-              join spotify_history_track h using (spotify_track_uri)
+              join spotify_history_track h using (history_track_key)
              where m.tier = 'A_aprox'
              order by random() limit 20
             """).fetchall()
@@ -475,14 +507,14 @@ def write_history_report(conn: psycopg.Connection, path: Path) -> None:
             select u.track_key, u.artist, u.name, u.plays,
                    (select h.spotify_track_uri from spotify_history_track h
                      where h.track_match = u.name_match and h.artist_match = u.artist_match
-                     order by (select count(*) from fact_stream s where s.spotify_track_uri = h.spotify_track_uri) desc
+                     order by (select count(*) from fact_stream s where s.history_track_key = h.history_track_key) desc
                      limit 1) as uri
               from unmatched u
             """).fetchall()
         level_c = [r for r in level_c if r[4]]
         level_c_plays = sum(r[3] for r in level_c)
         long_unmatched = q1(
-            "select count(*) from fact_stream s where s.ms_played >= %s and s.started_at_utc >= %s "
+            "select count(*) from v_stream s where s.ms_played >= %s and s.started_at_utc >= %s "
             "and not exists (select 1 from history_match m where m.stream_id = s.stream_id)",
             MIN_MS, first_scrobble)
 
