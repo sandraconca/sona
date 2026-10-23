@@ -305,8 +305,14 @@ def write_history_report(conn: psycopg.Connection, path: Path) -> None:
         total_streams = q1("select count(*) from fact_stream")
         rng = conn.execute("select min(ended_at_utc), max(ended_at_utc) from fact_stream").fetchone()
         eligible = q1("select count(*) from fact_stream where ms_played >= %s", MIN_MS)
+        # Anteriores a Last.fm: empiezan antes del primer scrobble y no casan con
+        # ninguno (una escucha que arranca 3 s antes del primer scrobble ES ese scrobble).
         pre = conn.execute(
-            "select count(*), count(*) filter (where ms_played >= %s) from fact_stream where started_at_utc < %s",
+            """
+            select count(*), count(*) filter (where ms_played >= %s) from fact_stream s
+             where started_at_utc < %s
+               and not exists (select 1 from history_match m where m.stream_id = s.stream_id)
+            """,
             (MIN_MS, first_scrobble)).fetchone()
         scrobbles = q1("select count(*) from fact_scrobble")
         hist_window = q1("select count(*) from fact_scrobble where played_at_utc between %s and %s",
