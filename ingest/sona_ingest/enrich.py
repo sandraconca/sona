@@ -81,6 +81,11 @@ RECENT_DAYS = 14
 FATAL_BLOCK_HOURS = 6
 MAX_ATTEMPTS = 5          # tras 5 errores seguidos, la tarea se deja en 'error'
 BATCH = 50                # tareas que se leen de la cola de cada vez
+# Parte mínima de cada ejecución de "completar por ID" reservada a artistas,
+# mientras queden artistas con escuchas en los últimos 30 días sin completar
+# (sus fotos son las que se ven en la web). Sin esto, el reparto proporcional
+# a lo pendiente les daba ~2 % (unos 300 artistas frente a ~17.800 pistas).
+ARTIST_RECENT_SHARE = 0.30
 PROGRESS_EVERY = 50       # una línea de progreso cada 50 entidades
 MAX_CONSECUTIVE_ERRORS = 10  # cortacircuitos: tantos errores seguidos = algo general va mal
 ALBUM_TYPES = {"album", "single", "compilation"}
@@ -752,7 +757,8 @@ _ARTISTS_WITH_ID = f"""
     with artist_plays as (select artist_key, count(*) as n,
                                  count(*) filter (where played_at_utc >= now() - interval '30 days') as recent
                             from fact_scrobble group by 1)
-    select a.artist_key, a.name, coalesce(c.spotify_id, a.spotify_artist_id), coalesce(c.skip, false)
+    select a.artist_key, a.name, coalesce(c.spotify_id, a.spotify_artist_id), coalesce(c.skip, false),
+           coalesce(ap.recent, 0) as recent
       from enrichment_task q
       join dim_artist a on a.artist_key = q.entity_key
       left join artist_plays ap on ap.artist_key = a.artist_key
@@ -766,6 +772,24 @@ _ARTISTS_WITH_ID = f"""
 
 def _count_with_id(conn: psycopg.Connection, sql: str) -> int:
     return conn.execute(f"select count(*) from ({sql}) x", {"max_attempts": MAX_ATTEMPTS, "deferred": []}).fetchone()[0]
+
+
+def _count_recent_artists(conn: psycopg.Connection) -> int:
+    """Artistas pendientes con escuchas en los últimos 30 días."""
+    return conn.execute(f"select count(*) from ({_ARTISTS_WITH_ID}) x where x.recent > 0",
+                        {"max_attempts": MAX_ATTEMPTS, "deferred": []}).fetchone()[0]
+
+
+def track_share(pending_t: int, pending_a: int, recent_a: int) -> float:
+    """Fracción de la ejecución para pistas: proporcional a lo pendiente, pero
+    dejando al menos ARTIST_RECENT_SHARE a los artistas mientras haya
+    artistas recientes por completar."""
+    if pending_t + pending_a == 0:
+        return 0.0
+    share = pending_t / (pending_t + pending_a)
+    if recent_a > 0 and pending_t > 0:
+        share = min(share, 1 - ARTIST_RECENT_SHARE)
+    return share
 
 
 class _Deferred(Exception):
@@ -836,7 +860,7 @@ def _complete_track(ctx: RunContext, state: dict, row: tuple) -> str:
 
 
 def _complete_artist(ctx: RunContext, state: dict, row: tuple) -> str:
-    artist_key, name, spotify_id, skip = row
+    artist_key, name, spotify_id, skip, _recent = row
     if skip:
         mark_task(ctx.conn, "artist", artist_key, "spotify", "skipped")
         return "skipped"
@@ -865,7 +889,8 @@ def _complete_artist(ctx: RunContext, state: dict, row: tuple) -> str:
 
 def _run_id_completion(ctx: RunContext) -> None:
     """Completa pistas y artistas con ID, repartiendo la ejecución entre ambos
-    en proporción a lo pendiente y, dentro de cada uno, por escuchas."""
+    en proporción a lo pendiente (con un mínimo para artistas recientes, ver
+    track_share) y, dentro de cada uno, por escuchas."""
     state = {"search": ctx.budget.left() > 0, "get": ctx.gets is not None and ctx.gets.left() > 0}
     if not ctx.can_continue() or not (state["search"] or state["get"]):
         return
@@ -873,10 +898,11 @@ def _run_id_completion(ctx: RunContext) -> None:
     pending_a = _count_with_id(ctx.conn, _ARTISTS_WITH_ID)
     if not pending_t and not pending_a:
         return
-    share_t = pending_t / (pending_t + pending_a)
-    log.info("Spotify · completar por ID: %s pistas y %s artistas en cola (reparto %.0f %% / %.0f %%) · "
-             "búsquedas disponibles %d · GET disponibles %d",
-             _fmt_int(pending_t), _fmt_int(pending_a), 100 * share_t, 100 * (1 - share_t),
+    recent_a = _count_recent_artists(ctx.conn)
+    share_t = track_share(pending_t, pending_a, recent_a)
+    log.info("Spotify · completar por ID: %s pistas y %s artistas en cola (%s con escuchas recientes; "
+             "reparto %.0f %% / %.0f %%) · búsquedas disponibles %d · GET disponibles %d",
+             _fmt_int(pending_t), _fmt_int(pending_a), _fmt_int(recent_a), 100 * share_t, 100 * (1 - share_t),
              ctx.budget.left(), ctx.gets.left() if ctx.gets else 0)
 
     def budget_left() -> int:
@@ -900,7 +926,7 @@ def _run_id_completion(ctx: RunContext) -> None:
                 pending_a = _count_with_id(ctx.conn, _ARTISTS_WITH_ID)
                 if pending_t + pending_a == 0:
                     return
-                share_t = pending_t / (pending_t + pending_a)
+                share_t = track_share(pending_t, pending_a, _count_recent_artists(ctx.conn))
                 done = {"track": 0, "artist": 0}
                 for kind, n in (("track", pending_t), ("artist", pending_a)):
                     if n > 0 and exhausted[kind]:
@@ -914,7 +940,7 @@ def _run_id_completion(ctx: RunContext) -> None:
                     exhausted[kind] = not queue[kind]
             if exhausted["track"] and exhausted["artist"]:
                 return
-            # Reparto proporcional a lo pendiente
+            # Reparto según track_share
             total = done["track"] + done["artist"]
             kind = "track" if (not exhausted["track"] and (exhausted["artist"] or done["track"] <= share_t * total)) \
                 else "artist"
