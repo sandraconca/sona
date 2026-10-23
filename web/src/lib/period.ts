@@ -212,6 +212,25 @@ export function comparisonLabel(period: PeriodKey, anchor: string, today: string
   }
 }
 
+/** Tras la cifra del periodo anterior en los KPIs: "573 la semana anterior",
+ *  "1.813 en septiembre a estas alturas", "87 ayer a esta hora"… */
+export function prevPeriodLabel(period: PeriodKey, anchor: string, today: string): string {
+  const current = isCurrent(period, anchor, today);
+  const prev = shiftPeriod(period, anchor, -1, today)!;
+  switch (period) {
+    case "day":
+      return current ? "ayer a esta hora" : "el día anterior";
+    case "week":
+      // (en la semana en curso también se compara "a esta hora"; lo dice el
+      // texto emergente, que usa comparisonLabel, para que la línea quepa)
+      return "la semana anterior";
+    case "month":
+      return `en ${MONTHS[parts(prev).m]}${current ? " a estas alturas" : ""}`;
+    case "year":
+      return `en ${parts(prev).y}${current ? " a esta fecha" : ""}`;
+  }
+}
+
 /** Leyendas de la serie actual y anterior. */
 export function seriesLegend(period: PeriodKey, anchor: string, today: string): { cur: string; prev: string } {
   const title = periodTitle(period, anchor, today);

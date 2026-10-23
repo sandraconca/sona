@@ -1,14 +1,15 @@
-// Layout raíz: idioma, tipografías y metadatos. Las páginas con datos viven
-// en el grupo (app)/, que añade la cabecera y la navegación.
+// Layout raíz: idioma, tipografía, tema y metadatos. Las páginas con datos
+// viven en el grupo (app)/, que añade la barra superior y la navegación.
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
+
+import { ThemeScript } from "@/components/theme-script";
 
 import "./globals.css";
 
-// next/font descarga las fuentes al compilar y las sirve desde la propia web:
-// el navegador no llama a Google Fonts.
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
-const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans", display: "swap" });
+// next/font descarga la fuente al compilar y la sirve desde la propia web:
+// el navegador no llama a Google Fonts. En Apple se usa la del sistema.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Sona", template: "%s · Sona" },
@@ -17,13 +18,22 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ECEAF4",
+  // Color de la barra del navegador en móvil, según el tema del sistema
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0B0B0D" },
+    { media: "(prefers-color-scheme: light)", color: "#F7F7F9" },
+  ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className={`${bricolage.variable} ${dmSans.variable}`}>
-      <body className="min-h-dvh bg-lavanda text-tinta">{children}</body>
+    // suppressHydrationWarning: el script del tema añade data-theme antes de que
+    // React arranque, y eso no es un error.
+    <html lang="es" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
+      <body className="min-h-dvh bg-fondo text-texto">{children}</body>
     </html>
   );
 }

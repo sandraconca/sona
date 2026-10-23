@@ -1,17 +1,18 @@
-// Logotipo: un vinilo oscuro con el centro en el color de acento.
+// Logotipo: un vinilo con el centro en el color de acento. Los colores salen
+// de los tokens, así que cambia solo con el tema.
 import Link from "next/link";
 
 export function Logo({ small = false }: { small?: boolean }) {
-  const size = small ? 28 : 32;
+  const size = small ? 24 : 26;
   return (
-    <Link href="/" className="flex min-h-11 items-center gap-2.5 text-tinta no-underline hover:text-tinta">
-      <svg width={size} height={size} viewBox="0 0 30 30" aria-hidden="true">
-        <circle cx="15" cy="15" r="14" fill="#1F1B2E" />
-        <circle cx="15" cy="15" r="10" fill="none" stroke="#4A4462" strokeWidth="0.8" />
-        <circle cx="15" cy="15" r="7" fill="none" stroke="#4A4462" strokeWidth="0.8" />
-        <circle cx="15" cy="15" r="4" fill="#7486DC" />
+    <Link href="/" className="flex min-h-11 items-center gap-2 text-texto no-underline">
+      <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
+        <circle cx="14" cy="14" r="13" fill="var(--texto)" />
+        <circle cx="14" cy="14" r="9" fill="none" stroke="var(--logo-aro)" strokeWidth="0.8" />
+        <circle cx="14" cy="14" r="6" fill="none" stroke="var(--logo-aro)" strokeWidth="0.8" />
+        <circle cx="14" cy="14" r="3.5" fill="var(--acento)" />
       </svg>
-      <span className={`font-display font-bold tracking-[-0.04em] ${small ? "text-[23px]" : "text-[26px]"}`}>Sona</span>
+      <span className={`font-bold tracking-[-0.03em] ${small ? "text-lg" : "text-xl"}`}>Sona</span>
     </Link>
   );
 }

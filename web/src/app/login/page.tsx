@@ -13,8 +13,8 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
     <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center gap-10 px-6 py-12">
       <Logo />
       <div className="flex flex-col gap-3">
-        <h1 className="font-display text-[44px] font-semibold leading-[0.95] tracking-[-0.045em]">Entrar en Sona</h1>
-        <p className="text-[15px] text-tinta-2">Te enviaré un enlace de acceso a tu correo.</p>
+        <h1 className="text-[40px] font-bold leading-[1.05] tracking-[-0.03em]">Entrar en Sona</h1>
+        <p className="text-[15px] text-texto-2">Te enviaré un enlace de acceso a tu correo.</p>
       </div>
       {/* Leer la URL (searchParams) es un dato de la petición: va dentro de Suspense */}
       <Suspense fallback={<div className="h-40" />}>

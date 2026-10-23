@@ -1,43 +1,63 @@
-// Armazón de todas las páginas con datos: cabecera, navegación y pie.
+// Armazón de todas las páginas con datos: barra superior, contenido y pie.
 // Las partes que dependen de la sesión o de la URL van dentro de <Suspense>:
 // así el resto de la página se pinta al instante y esas partes llegan después.
+//
+// El contenedor raíz es "relative isolate": las páginas pueden pintar detrás
+// un degradado ambiental (ver ambient.tsx) que empieza bajo la barra superior.
 import { Suspense } from "react";
 
 import { AccountButton } from "@/components/account-button";
 import { Logo } from "@/components/logo";
-import { NowPlaying } from "@/components/now-playing";
-import { TrackNav } from "@/components/track-nav";
+import { NowPlayingFloating, NowPlayingPill, NowPlayingProvider } from "@/components/now-playing";
+import { MobileMenu, SectionsBar } from "@/components/site-nav";
 import { UpdatedAt } from "@/components/updated-at";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex max-w-[1220px] flex-col gap-4 px-[18px] pb-28 pt-4 md:gap-10 md:px-7 md:pb-11 md:pt-7">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <span className="md:hidden"><Logo small /></span>
-        <span className="hidden md:block"><Logo /></span>
-        <div className="flex items-center gap-3">
-          <NowPlaying variant="header" />
-          <AccountButton />
+    <NowPlayingProvider>
+      <div className="relative isolate min-h-dvh">
+        {/* Barra superior a todo el ancho, fija arriba y con efecto cristal */}
+        <header className="cristal sticky top-0 z-30 border-b border-divisor">
+          {/* Escritorio: logo · secciones · Ahora suena · cuenta */}
+          <div className="mx-auto hidden max-w-[1220px] items-center justify-between gap-5 px-8 py-2.5 lg:flex">
+            <Logo />
+            {/* Las secciones leen la URL (useSearchParams): necesitan su propio Suspense */}
+            {/* flex-1: las secciones no se mueven cuando aparece "Ahora suena" */}
+            <div className="ml-6 min-w-0 flex-1">
+              <Suspense fallback={<div className="h-11" />}>
+                <SectionsBar />
+              </Suspense>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <NowPlayingPill />
+              <AccountButton />
+            </div>
+          </div>
+          {/* Móvil y tableta: menú · logo · cuenta */}
+          <div className="flex items-center justify-between px-3 py-2.5 lg:hidden">
+            <Suspense fallback={<div className="size-11" />}>
+              <MobileMenu />
+            </Suspense>
+            <Logo small />
+            <AccountButton />
+          </div>
+        </header>
+
+        <div className="mx-auto flex max-w-[1220px] flex-col gap-4 px-4 pb-28 pt-[18px] md:gap-8 md:px-8 md:pt-10 min-[1180px]:pb-12">
+          <main id="contenido" className="flex flex-col gap-4 md:gap-8">
+            {children}
+          </main>
+
+          <footer className="flex flex-wrap justify-between gap-2 border-t border-divisor pt-4 text-xs leading-normal text-texto-2">
+            <span>Sona · tu escucha en Last.fm y Spotify</span>
+            <Suspense fallback={<span>Last.fm + Spotify</span>}>
+              <UpdatedAt />
+            </Suspense>
+          </footer>
         </div>
-      </header>
 
-      {/* La navegación lee la URL (useSearchParams): necesita su propio Suspense */}
-      <Suspense fallback={<div className="h-12 border-y border-tinta/15 max-md:h-11 max-md:border-0" />}>
-        <TrackNav />
-      </Suspense>
-
-      <main id="contenido" className="flex flex-col gap-6 md:gap-10">
-        {children}
-      </main>
-
-      <footer className="flex flex-wrap justify-between gap-2 border-t border-tinta/15 pt-4 text-xs text-tinta-2">
-        <span>Sona · tu escucha en Last.fm y Spotify</span>
-        <Suspense fallback={<span>Last.fm + Spotify</span>}>
-          <UpdatedAt />
-        </Suspense>
-      </footer>
-
-      <NowPlaying variant="floating" />
-    </div>
+        <NowPlayingFloating />
+      </div>
+    </NowPlayingProvider>
   );
 }

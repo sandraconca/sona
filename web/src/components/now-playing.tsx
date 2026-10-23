@@ -1,15 +1,21 @@
 "use client";
-// "Ahora suena": píldora en la cabecera (escritorio) y flotante abajo (móvil).
-// Pregunta a /api/now-playing cada 30 s, SOLO con la pestaña visible.
+// "Ahora suena": cápsula en la barra superior (escritorio), reproductor
+// flotante abajo (móvil) y tarjeta dentro del menú móvil.
+//
+// Una sola consulta para todos: NowPlayingProvider pregunta a /api/now-playing
+// cada 30 s, SOLO con la pestaña visible, y reparte el resultado por contexto
+// (antes cada variante hacía su propia consulta).
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 import { relativeTime } from "@/lib/format";
 import type { NowPlaying as NP } from "@/lib/lastfm";
 
 const POLL_MS = 30_000;
 
-function useNowPlaying() {
+const NowPlayingContext = createContext<NP | null>(null);
+
+export function NowPlayingProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<NP | null>(null);
 
   useEffect(() => {
@@ -40,58 +46,94 @@ function useNowPlaying() {
     };
   }, []);
 
-  return data;
+  return <NowPlayingContext.Provider value={data}>{children}</NowPlayingContext.Provider>;
+}
+
+function useNowPlaying() {
+  const np = useContext(NowPlayingContext);
+  if (!np) return null;
+  const label = np.nowPlaying ? "Ahora suena" : `Última escucha · ${relativeTime(np.playedAt)}`;
+  return { np, label, sr: `${label}: ${np.track}, de ${np.artist}` };
 }
 
 function Equalizer({ height }: { height: number }) {
-  // Tres barritas melocotón (animadas si el sistema lo permite)
+  // Tres barritas en el color de acento (animadas si el sistema lo permite)
   return (
-    <span aria-hidden="true" className="sona-eq ml-1 flex items-end gap-0.5" style={{ height }}>
-      <span className="w-[3px] rounded-[2px] bg-melocoton" style={{ height: height * 0.5 }} />
-      <span className="w-[3px] rounded-[2px] bg-melocoton" style={{ height }} />
-      <span className="w-[3px] rounded-[2px] bg-melocoton" style={{ height: height * 0.7 }} />
+    <span aria-hidden="true" className="sona-eq ml-0.5 flex flex-none items-end gap-0.5" style={{ height }}>
+      <span className="w-[3px] rounded-[2px] bg-acento" style={{ height: height * 0.5 }} />
+      <span className="w-[3px] rounded-[2px] bg-acento" style={{ height }} />
+      <span className="w-[3px] rounded-[2px] bg-acento" style={{ height: height * 0.7 }} />
     </span>
   );
 }
 
-export function NowPlaying({ variant }: { variant: "header" | "floating" }) {
-  const np = useNowPlaying();
-  if (!np) return null;
+function Cover({ src, size }: { src: string | null; size: number }) {
+  return src ? (
+    <img src={src} alt="" width={size} height={size} className="flex-none rounded-miniatura object-cover" style={{ width: size, height: size }} />
+  ) : (
+    <span aria-hidden="true" className="flex-none rounded-miniatura bg-divisor" style={{ width: size, height: size }} />
+  );
+}
 
-  const label = np.nowPlaying ? "Ahora suena" : `Última escucha · ${relativeTime(np.playedAt)}`;
-  const sr = `${label}: ${np.track}, de ${np.artist}`;
-
-  if (variant === "floating") {
-    return (
-      <div
-        role="status"
-        aria-label={sr}
-        className="fixed inset-x-3.5 bottom-4 z-20 flex min-h-[58px] items-center gap-3 rounded-full bg-tinta py-2 pl-2 pr-[18px] text-white shadow-[0_10px_30px_rgba(31,27,46,0.25)] md:hidden"
-      >
-        {np.image && <img src={np.image} alt="" width={42} height={42} className="size-[42px] flex-none rounded-full object-cover" />}
-        <span className="flex min-w-0 flex-1 flex-col leading-tight" aria-hidden="true">
-          <span className="text-[10px] uppercase tracking-[0.08em] text-sobre-oscuro">{label}</span>
-          <span className="truncate text-sm font-semibold">
-            {np.track} <span className="font-normal text-sobre-oscuro">· {np.artist}</span>
-          </span>
-        </span>
-        {np.nowPlaying && <Equalizer height={16} />}
-      </div>
-    );
-  }
-
+/** Cápsula de la barra superior (escritorio desde 1180 px; por debajo no
+ *  cabe junto a las secciones y se usa el reproductor flotante). */
+export function NowPlayingPill() {
+  const x = useNowPlaying();
+  if (!x) return null;
+  const { np, label, sr } = x;
   return (
     <div
       role="status"
       aria-label={sr}
-      className="hidden min-h-12 max-w-[420px] items-center gap-3 rounded-full bg-tinta py-1.5 pl-1.5 pr-[18px] text-white md:flex"
+      className="hidden min-h-11 max-w-[280px] items-center gap-2.5 rounded-full bg-elevado py-1 pl-1 pr-3.5 min-[1180px]:flex"
     >
-      {np.image && <img src={np.image} alt="" width={36} height={36} className="size-9 flex-none rounded-miniatura object-cover" />}
+      <Cover src={np.image} size={36} />
       <span className="flex min-w-0 flex-col leading-tight" aria-hidden="true">
-        <span className="text-[11px] uppercase tracking-[0.08em] text-sobre-oscuro">{label}</span>
-        <span className="truncate text-sm font-semibold">
-          {np.track} <span className="font-normal text-sobre-oscuro">· {np.artist}</span>
+        <span className="text-[11px] text-texto-2">{label}</span>
+        <span className="truncate text-[13px] font-semibold">
+          {np.track} <span className="font-normal text-texto-2">· {np.artist}</span>
         </span>
+      </span>
+      {np.nowPlaying && <Equalizer height={13} />}
+    </div>
+  );
+}
+
+/** Reproductor flotante abajo (móvil, tableta y escritorio estrecho), con efecto cristal. */
+export function NowPlayingFloating() {
+  const x = useNowPlaying();
+  if (!x) return null;
+  const { np, label, sr } = x;
+  return (
+    <div
+      role="status"
+      aria-label={sr}
+      className="cristal fixed inset-x-2.5 bottom-4 z-20 flex md:left-auto md:right-6 md:w-[360px] items-center gap-2.5 rounded-2xl border border-divisor py-2 pl-2 pr-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.3)] min-[1180px]:hidden"
+    >
+      <Cover src={np.image} size={40} />
+      <span className="flex min-w-0 flex-1 flex-col leading-[1.3]" aria-hidden="true">
+        <span className="truncate text-sm font-semibold">{np.track}</span>
+        <span className="truncate text-xs text-texto-2">
+          {np.artist} · {label.toLowerCase()}
+        </span>
+      </span>
+      {np.nowPlaying && <Equalizer height={16} />}
+    </div>
+  );
+}
+
+/** Tarjeta al pie del menú móvil. */
+export function NowPlayingCard() {
+  const x = useNowPlaying();
+  if (!x) return null;
+  const { np, label, sr } = x;
+  return (
+    <div role="status" aria-label={sr} className="flex items-center gap-2.5 rounded-[14px] bg-elevado p-2">
+      <Cover src={np.image} size={44} />
+      <span className="flex min-w-0 flex-1 flex-col leading-[1.3]" aria-hidden="true">
+        <span className="text-[11px] text-texto-2">{label}</span>
+        <span className="truncate text-sm font-semibold">{np.track}</span>
+        <span className="truncate text-xs text-texto-2">{np.artist}</span>
       </span>
       {np.nowPlaying && <Equalizer height={14} />}
     </div>

@@ -5,9 +5,9 @@ export const metadata: Metadata = { title: "Tops" };
 
 export default function TopsPage() {
   return (
-    <section className="rounded-panel bg-white p-7">
-      <h1 className="font-display text-[40px] font-semibold tracking-[-0.04em]">Tops</h1>
-      <p className="mt-2 text-[15px] text-tinta-2">Próximamente.</p>
+    <section className="rounded-panel bg-superficie p-6">
+      <h1 className="text-4xl font-bold tracking-[-0.025em]">Tops</h1>
+      <p className="mt-2 text-[15px] text-texto-2">Próximamente.</p>
     </section>
   );
 }

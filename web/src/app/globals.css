@@ -1,48 +1,170 @@
 @import "tailwindcss";
 
 /* =====================================================================
-   Tokens de diseño de Sona (CLAUDE.md · docs/design/fuentes/*.dc.html)
-   Con @theme, Tailwind genera clases a partir de ellos: bg-lavanda,
-   text-tinta, rounded-panel, font-display…
-   ===================================================================== */
-@theme {
-  /* Colores */
-  --color-lavanda: #eceaf4;        /* fondo */
-  --color-tinta: #1f1b2e;          /* texto principal */
-  --color-tinta-2: #5d5870;        /* texto secundario (contraste ≥ 4,5:1 sobre el fondo) */
-  --color-tinta-3: #4a4560;        /* controles inactivos */
-  --color-panel: #231e35;          /* paneles oscuros (Obsesión, reloj) */
-  --color-sobre-oscuro: #c9c4da;   /* texto sobre panel oscuro */
-  --color-acento: #7486dc;
-  --color-acento-fuerte: #3e4aae;
-  --color-acento-texto: #4146a8;
-  --color-melocoton: #f2b497;      /* obsesión, NUEVO, hora punta */
-  --color-melocoton-texto: #4a1e0c;
-  --color-barra-previa: #dcd9e6;   /* periodo anterior en las barras */
+   Tokens de diseño de Sona · sistema v3 (CLAUDE.md · docs/design/fuentes-v3)
+   Oscuro primero, con modo claro completo.
 
-  /* Escala secuencial de los mapas de calor (de menos a más) */
-  --color-calor-0: #eceaf2;
-  --color-calor-1: #d2d6f3;
-  --color-calor-2: #a9b1ea;
-  --color-calor-3: #7c89dd;
-  --color-calor-4: #3e4aae;
+   Cómo funciona el tema:
+   * Los valores viven en variables CSS (--fondo, --texto…) definidas en :root.
+   * Por defecto, oscuro. Si el sistema prefiere claro, claro… salvo que la
+     usuaria haya elegido "Oscuro" en el menú de cuenta (data-theme="dark").
+   * data-theme="light" fuerza el claro. Lo pone un script en <head> antes de
+     pintar (ver theme-script.tsx), así no hay parpadeo.
+   * @theme inline convierte cada variable en clases de Tailwind:
+     bg-fondo, bg-superficie, text-texto-2, border-divisor, bg-acento…
+   ===================================================================== */
+
+:root {
+  color-scheme: dark;
+  --fondo: #0b0b0d;
+  --superficie: #1c1c1e;
+  --elevado: #2c2c2e;
+  --texto: #ffffff;
+  --texto-2: #a1a1a6;
+  --divisor: #38383b;
+  --eje: #48484a;
+  --acento: #fa2d48;
+  --acento-texto: #ff6482;      /* #FA2D48 no llega a 4,5:1 como texto sobre #1C1C1E */
+  --boton: #d81f41;             /* botones: siempre con texto blanco */
+  --barra-previa: #757579;      /* periodo anterior en las barras */
+  --segmento-activo: #636366;   /* opción activa del control Día · Semana · Mes · Año */
+  --segmento-sombra: none;
+  --cristal: rgba(22, 22, 24, 0.78);
+  --cajon: #1c1c1e;             /* panel lateral del menú móvil */
+  --heroe-capa: rgba(11, 11, 13, 0.48);  /* capa sobre la portada desenfocada */
+  --heroe-texto: #ffffff;
+  --heroe-texto-2: #d1d1d6;
+  --insignia: rgba(0, 0, 0, 0.55);       /* el "1" sobre la imagen del nº 1 */
+  --spark-on: #ff6482;
+  --spark-off: rgba(255, 255, 255, 0.28);
+  --logo-aro: #5a5a60;
+  --ambiente-alfa: 0.34;        /* intensidad de los dos tonos del degradado de la cabecera */
+  --ambiente-alfa-2: 0.16;
+  --calor-0: #2c2c2e;
+  --calor-1: #5a1f2b;
+  --calor-2: #8e2336;
+  --calor-3: #c8283f;
+  --calor-4: #fa2d48;
+}
+
+/* Valores del modo claro (se repiten en dos selectores: preferencia del
+   sistema y elección manual) */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --fondo: #f7f7f9;
+    --superficie: #ffffff;
+    --elevado: #eeeef1;
+    --texto: #151518;
+    --texto-2: #66666d;
+    --divisor: #e3e3e7;
+    --eje: #c7c7cc;
+    --acento: #d81f41;
+    --acento-texto: #c41a3a;
+    --barra-previa: #8e8e93;
+    --segmento-activo: #ffffff;
+    --segmento-sombra: 0 1px 3px rgba(0, 0, 0, 0.14);
+    --cristal: rgba(247, 247, 249, 0.8);
+    --cajon: #ffffff;
+    --heroe-capa: rgba(247, 247, 249, 0.66);
+    --heroe-texto: #151518;
+    --heroe-texto-2: #45454b;
+    --insignia: rgba(21, 21, 24, 0.62);
+    --spark-on: #d81f41;
+    --spark-off: rgba(21, 21, 24, 0.18);
+    --ambiente-alfa: 0.16;
+    --ambiente-alfa-2: 0.22;
+    --calor-0: #eeeef1;
+    --calor-1: #f6c3cc;
+    --calor-2: #ee8b9c;
+    --calor-3: #e2506a;
+    --calor-4: #b5163a;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --fondo: #f7f7f9;
+  --superficie: #ffffff;
+  --elevado: #eeeef1;
+  --texto: #151518;
+  --texto-2: #66666d;
+  --divisor: #e3e3e7;
+  --eje: #c7c7cc;
+  --acento: #d81f41;
+  --acento-texto: #c41a3a;
+  --barra-previa: #8e8e93;
+  --segmento-activo: #ffffff;
+  --segmento-sombra: 0 1px 3px rgba(0, 0, 0, 0.14);
+  --cristal: rgba(247, 247, 249, 0.8);
+  --cajon: #ffffff;
+  --heroe-capa: rgba(247, 247, 249, 0.66);
+  --heroe-texto: #151518;
+  --heroe-texto-2: #45454b;
+  --insignia: rgba(21, 21, 24, 0.62);
+  --spark-on: #d81f41;
+  --spark-off: rgba(21, 21, 24, 0.18);
+  --ambiente-alfa: 0.16;
+  --ambiente-alfa-2: 0.22;
+  --calor-0: #eeeef1;
+  --calor-1: #f6c3cc;
+  --calor-2: #ee8b9c;
+  --calor-3: #e2506a;
+  --calor-4: #b5163a;
+}
+
+/* Si el sistema pide menos transparencias, el cristal pasa a ser opaco y la
+   capa sobre la portada desenfocada casi tapa la imagen. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --cristal: var(--superficie);
+    --heroe-capa: color-mix(in srgb, var(--superficie) 90%, transparent);
+  }
+}
+
+@theme inline {
+  /* Colores (las clases cambian solas con el tema) */
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-elevado: var(--elevado);
+  --color-texto: var(--texto);
+  --color-texto-2: var(--texto-2);
+  --color-divisor: var(--divisor);
+  --color-eje: var(--eje);
+  --color-acento: var(--acento);
+  --color-acento-texto: var(--acento-texto);
+  --color-boton: var(--boton);
+  --color-barra-previa: var(--barra-previa);
+  --color-segmento-activo: var(--segmento-activo);
+  --color-cristal: var(--cristal);
+  --color-cajon: var(--cajon);
+  --color-heroe-capa: var(--heroe-capa);
+  --color-heroe-texto: var(--heroe-texto);
+  --color-heroe-texto-2: var(--heroe-texto-2);
+  --color-insignia: var(--insignia);
+  --color-spark-on: var(--spark-on);
+  --color-spark-off: var(--spark-off);
+  --color-calor-0: var(--calor-0);
+  --color-calor-1: var(--calor-1);
+  --color-calor-2: var(--calor-2);
+  --color-calor-3: var(--calor-3);
+  --color-calor-4: var(--calor-4);
 
   /* Radios */
-  --radius-panel: 28px;
-  --radius-destacada: 22px;
+  --radius-kpi: 16px;
+  --radius-panel: 20px;
+  --radius-destacada: 14px;
   --radius-miniatura: 8px;
 
-  /* Tipografías (las variables las define next/font en layout.tsx) */
-  --font-display: var(--font-bricolage), "DM Sans", system-ui, sans-serif;
-  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  /* Tipografía: la del sistema en Apple; Inter (servida por next/font) en el resto */
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), system-ui, sans-serif;
 }
 
 /* Estilos base dentro de @layer base: así las clases de Tailwind (que van en
-   @layer utilities) pueden sobrescribirlos, p. ej. un enlace en color tinta. */
+   @layer utilities) pueden sobrescribirlos, p. ej. un enlace en color texto. */
 @layer base {
   html {
-    background: var(--color-lavanda);
-    color: var(--color-tinta);
+    background: var(--fondo);
+    color: var(--texto);
   }
 
   body {
@@ -52,17 +174,27 @@
   }
 
   a {
-    color: var(--color-acento-texto);
-  }
-  a:hover {
-    color: #2e328a;
+    color: var(--acento-texto);
   }
 
   /* Foco visible para quien navega con teclado */
   :focus-visible {
-    outline: 3px solid var(--color-acento-fuerte);
+    outline: 3px solid var(--acento-texto);
     outline-offset: 2px;
     border-radius: 6px;
+  }
+}
+
+/* Efecto cristal (solo barra superior, menú móvil y reproductor flotante) */
+.cristal {
+  background: var(--cristal);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cristal {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -80,10 +212,14 @@
   .sona-eq > span:nth-child(3) { animation-delay: -0.7s; }
 }
 
-/* Barra de navegación en móvil: se desliza sin barra de scroll visible */
-.sin-scrollbar {
-  scrollbar-width: none;
+/* Menú móvil: entra deslizándose desde la izquierda (sin animación si el
+   sistema pide menos movimiento) */
+@keyframes sona-cajon {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
 }
-.sin-scrollbar::-webkit-scrollbar {
-  display: none;
+@media (prefers-reduced-motion: no-preference) {
+  .cajon-entra {
+    animation: sona-cajon 0.22s ease-out;
+  }
 }

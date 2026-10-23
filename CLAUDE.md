@@ -79,19 +79,24 @@ sona/
 - GitHub Actions privado: 2.000 min/mes. Mantener cada ejecución corta (incremental + lote limitado de enriquecimiento).
 - Supabase: 500 MB. Vigilar tamaño.
 
-## Diseño de la web (referencia: capturas en `docs/design/`)
+## Diseño de la web (sistema v3 · referencia: `docs/design/fuentes-v3/`, que manda sobre las fuentes antiguas)
 
-- Claro, suave y con carácter. **Sin panel lateral.**
-- **Navegación "tracklist"**: barra horizontal centrada bajo la cabecera, secciones numeradas como pistas de un disco: 01 Resumen · 02 Tops · 03 Reloj · 04 Géneros · 05 Obsesión · 06 Descubrir · 07 Viaje en el tiempo. Activa en negrita con subrayado de acento (3 px). En móvil: chips deslizables y píldora flotante de "Ahora suena" abajo.
-- **Periodo como titular**: etiqueta de rango en versalitas + título enorme ("Esta semana"), flechas anterior/siguiente y control segmentado Día · Semana · Mes · Año (activo en tinta con texto blanco).
-- **Superficies variadas**: KPIs sin tarjeta, sobre el fondo, con filete superior de 2 px y cifra grande; paneles oscuros para "Obsesión" y el reloj radial; tarjetas blancas (radio 28 px) solo para gráficos; tops con el nº 1 en imagen grande y el resto en lista con miniatura.
-- **Tokens**:
-  - Fondo `#ECEAF4` (lavanda) · tinta `#1F1B2E` · texto secundario `#5D5870` · panel oscuro `#231E35` · texto sobre oscuro `#C9C4DA`
-  - Acento `#7486DC` · acento fuerte / texto de acento `#3E4AAE` / `#4146A8` · melocotón `#F2B497` (obsesión, "NUEVO", hora punta)
-  - Escala secuencial (heatmaps): `#ECEAF2` `#D2D6F3` `#A9B1EA` `#7C89DD` `#3E4AAE`
-  - Radios: 28 px paneles, 22 px imágenes destacadas, 8 px miniaturas de álbum, círculo para artistas
-- **Tipografía**: titulares y cifras en Bricolage Grotesque (600 títulos, 500 cifras, tracking negativo); texto en DM Sans; números tabulares.
-- **Accesibilidad**: contraste ≥ 4,5:1 en texto; cambios de ranking con símbolo + texto (▲ ▼ = NUEVO), nunca solo color; objetivos táctiles ≥ 44 px; `alt` en portadas; gráficos con `aria-label` descriptivo; navegación por teclado; modo oscuro más adelante.
+- **Oscuro primero, con modo claro completo.** Sigue la preferencia del sistema; el menú de cuenta tiene un interruptor Sistema · Oscuro · Claro (se guarda en el navegador).
+- **Navegación**: barra superior a todo el ancho (logo, secciones en cápsula, "Ahora suena", cuenta), con efecto cristal. En móvil: botón de menú que abre un panel lateral (foco atrapado, Escape cierra, `aria-expanded`) y reproductor flotante abajo.
+- **Periodo**: rango de fechas encima del título ("Esta semana"), flechas anterior/siguiente y control segmentado Día · Semana · Mes · Año, todo en cápsula.
+- **Superficies**: KPIs en tarjetas (16 px); paneles (20 px) para Obsesión, gráficos, cada columna de "Lo más escuchado" y el calendario; nº 1 con imagen grande y el resto en lista con miniatura.
+- **Tokens** (oscuro / claro):
+  - bg `#0B0B0D` / `#F7F7F9` · surface `#1C1C1E` / `#FFFFFF` · raised `#2C2C2E` / `#EEEEF1`
+  - text `#FFFFFF` / `#151518` · text2 `#A1A1A6` / `#66666D` · divider `#38383B` / `#E3E3E7`
+  - accent `#FA2D48` / `#D81F41` · texto de acento en oscuro `#FF6482` (en claro `#C41A3A`) · botones `#D81F41` con texto blanco
+  - Periodo anterior en barras: `#757579` (oscuro) / `#8E8E93` (claro)
+  - Heatmap secuencial: `#2C2C2E` `#5A1F2B` `#8E2336` `#C8283F` `#FA2D48` (oscuro) y `#EEEEF1` `#F6C3CC` `#EE8B9C` `#E2506A` `#B5163A` (claro)
+- **Tipografía**: `-apple-system, BlinkMacSystemFont, Inter, system-ui` (Inter con next/font). Números tabulares.
+- **Radios**: 16 px KPIs, 20 px paneles, 14 px imagen destacada, 8 px miniaturas, círculo para artistas; botones y selectores en cápsula.
+- **Color ambiental**: el panel de Obsesión usa su portada desenfocada (blur ~60 px) con una capa encima que garantiza el contraste; la cabecera de la página, un degradado muy tenue con 1–2 tonos de esa portada (extraídos en el servidor). Los gráficos NO cambian de color: acento = periodo actual, gris = periodo anterior.
+- **Cristal** solo en la barra superior, el menú móvil y el reproductor flotante. Se respetan `prefers-reduced-motion` y `prefers-reduced-transparency`.
+- **Imágenes que faltan**: artista sin foto → portada de su álbum más escuchado; si tampoco hay, fondo neutro con la inicial.
+- **Accesibilidad**: contraste ≥ 4,5:1 en texto; cambios de ranking con símbolo + texto (▲ ▼ = NUEVO), nunca solo color; objetivos táctiles ≥ 44 px; `alt` en portadas; gráficos con `aria-label` descriptivo; navegación por teclado.
 
 ## Fases y estado
 

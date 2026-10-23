@@ -1,5 +1,5 @@
 // "Tu año en escuchas": un cuadrado por día de los últimos 12 meses, en
-// columnas de semana (lunes arriba). HTML/CSS como en el mockup, sin librería.
+// columnas de semana (lunes arriba). HTML/CSS como en el diseño, sin librería.
 // Color según el nivel de escucha del día (cuartiles de los días con escuchas).
 import { Bone, Loading } from "@/components/skeleton";
 import { getCalendar, getStreaks } from "@/lib/data";
@@ -38,8 +38,11 @@ export async function YearCalendar({ today }: { today: string }) {
   });
 
   // Etiqueta de mes encima de la primera semana en que empieza cada mes
+  // (la primera columna solo lleva su mes si el siguiente tarda en empezar,
+  // para que no se solapen "oct" y "nov")
   const monthAt = weeks.map((w, i) => {
     const first = w.find((d) => d.date.endsWith("-01")) ?? (i === 0 ? w[0] : undefined);
+    if (i === 0 && weeks.slice(1, 3).some((x) => x.some((d) => d.date.endsWith("-01")))) return "";
     return first ? monthShort(first.date) : "";
   });
 
@@ -50,28 +53,31 @@ export async function YearCalendar({ today }: { today: string }) {
 
   const streakNow = streaks.current_len;
   return (
-    <section aria-labelledby="cal-h" className="flex flex-col gap-[18px] rounded-panel bg-white p-5 md:p-7">
+    <section aria-labelledby="cal-h" className="flex flex-col gap-[18px] rounded-[18px] bg-superficie p-4 md:rounded-panel md:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="cal-h" className="font-display text-[22px] font-semibold tracking-[-0.02em]">Tu año en escuchas</h2>
-          <p className="mt-1.5 text-[13px] text-tinta-2">
+          <h2 id="cal-h" className="text-[17px] font-bold tracking-[-0.02em] md:text-[22px]">Tu año en escuchas</h2>
+          <p className="mt-1 text-[13px] text-texto-2 md:text-sm">
             Racha actual:{" "}
-            <span className="font-bold text-tinta">
+            <span className="font-bold text-texto">
               {streakNow === 0 ? "sin racha" : `${fmtInt(streakNow)} ${streakNow === 1 ? "día" : "días seguidos"}`}
             </span>
             {streakNow > 0 && !streaks.played_today && " (sigue viva si escuchas algo hoy)"} · Mejor racha:{" "}
             {fmtInt(streaks.best_len)} días
           </p>
         </div>
-        <div aria-hidden="true" className="flex items-center gap-1 text-xs text-tinta-2">
+        <div aria-hidden="true" className="flex items-center gap-1 text-xs text-texto-2">
           <span className="mr-1">Menos</span>
           {LEVELS.map((c) => <span key={c} className={`size-[11px] rounded-[3px] ${c}`} />)}
           <span className="ml-1">Más</span>
         </div>
       </div>
-      <div className="overflow-x-auto">
-        <div className="flex min-w-[790px] flex-col gap-2">
-          <div aria-hidden="true" className="flex gap-2 pl-[30px] text-xs text-tinta-2">
+      {/* En pantallas estrechas el calendario se desplaza en horizontal; con
+          dirección "rtl" en el contenedor arranca mostrando lo más reciente
+          (a la derecha). Dentro se vuelve a "ltr". */}
+      <div className="overflow-x-auto [direction:rtl]">
+        <div className="flex min-w-[790px] flex-col gap-2 [direction:ltr]">
+          <div aria-hidden="true" className="flex gap-2 pl-[30px] text-xs text-texto-2">
             <div className="flex flex-1 justify-between gap-[3px]">
               {monthAt.map((m, i) => (
                 <span key={i} className="w-[11px] overflow-visible whitespace-nowrap">{m}</span>
@@ -79,7 +85,7 @@ export async function YearCalendar({ today }: { today: string }) {
             </div>
           </div>
           <div className="flex gap-2">
-            <div aria-hidden="true" className="flex w-[22px] flex-none flex-col gap-[3px] text-[10px] leading-[11px] text-tinta-2">
+            <div aria-hidden="true" className="flex w-[22px] flex-none flex-col gap-[3px] text-[10px] leading-[11px] text-texto-2">
               {["L", "", "X", "", "V", "", ""].map((l, i) => <span key={i} className="h-[11px]">{l}</span>)}
             </div>
             <div role="img" aria-label={ariaLabel} className="flex flex-1 justify-between gap-[3px]">
@@ -105,7 +111,7 @@ export async function YearCalendar({ today }: { today: string }) {
 export function YearCalendarSkeleton() {
   return (
     <Loading label="el calendario anual">
-      <div className="flex flex-col gap-[18px] rounded-panel bg-white p-7">
+      <div className="flex flex-col gap-[18px] rounded-panel bg-superficie p-6">
         <Bone className="h-5 w-48" />
         <Bone className="h-3 w-72" />
         <Bone className="h-[110px] w-full" />

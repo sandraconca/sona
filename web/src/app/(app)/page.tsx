@@ -11,6 +11,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { PeriodHeader } from "@/components/period-header";
+import { Ambient } from "@/components/resumen/ambient";
 import { Bone } from "@/components/skeleton";
 import { DailyBars, DailyBarsSkeleton } from "@/components/resumen/daily-bars";
 import { Kpis, KpisSkeleton } from "@/components/resumen/kpis";
@@ -45,20 +46,24 @@ async function Resumen({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
+      {/* Degradado tenue con los tonos de la portada de la obsesión (detrás de todo) */}
+      <Suspense fallback={null}>
+        <Ambient anchor={obsessionAnchor} />
+      </Suspense>
+
       <PeriodHeader period={period} anchor={anchor} today={today} basePath="/" />
 
       <Suspense fallback={<KpisSkeleton />}>
         <Kpis period={period} anchor={anchor} today={today} />
       </Suspense>
 
-      <div className="flex flex-wrap gap-5">
-        <Suspense fallback={<ObsessionSkeleton />}>
-          <ObsessionPanel anchor={obsessionAnchor} />
-        </Suspense>
-        <Suspense fallback={<DailyBarsSkeleton />}>
-          <DailyBars period={period} anchor={anchor} today={today} />
-        </Suspense>
-      </div>
+      <Suspense fallback={<ObsessionSkeleton />}>
+        <ObsessionPanel anchor={obsessionAnchor} />
+      </Suspense>
+
+      <Suspense fallback={<DailyBarsSkeleton />}>
+        <DailyBars period={period} anchor={anchor} today={today} />
+      </Suspense>
 
       <Suspense fallback={<TopsPreviewSkeleton />}>
         <TopsPreview period={period} anchor={anchor} topsHref={topsHref} />
@@ -76,7 +81,7 @@ function ResumenSkeleton() {
     <>
       <div className="flex flex-col gap-2">
         <Bone className="h-3 w-48" />
-        <Bone className="h-14 w-80 md:h-[68px]" />
+        <Bone className="h-9 w-64 md:h-10" />
       </div>
       <KpisSkeleton />
     </>

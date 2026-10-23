@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  comparisonLabel, isIsoDate, madridToday, parsePeriodParams, peakSentence, periodEnd, periodStart,
+  comparisonLabel, prevPeriodLabel, isIsoDate, madridToday, parsePeriodParams, peakSentence, periodEnd, periodStart,
   periodTitle, rangeLabel, rangeLabelShort, shiftPeriod,
 } from "./period";
 
@@ -64,6 +64,8 @@ describe("textos", () => {
   it("comparativas y frase del pico", () => {
     expect(comparisonLabel("month", TODAY, TODAY)).toBe("vs. septiembre a esta fecha");
     expect(comparisonLabel("year", "2025-05-01", TODAY)).toBe("vs. 2024");
+    expect(prevPeriodLabel("month", TODAY, TODAY)).toBe("en septiembre a estas alturas");
+    expect(prevPeriodLabel("week", "2026-10-01", TODAY)).toBe("la semana anterior");
     expect(peakSentence("week", "2026-10-23T00:00:00", 1200, true)).toBe("El viernes fue tu día más musical: 1.200 escuchas.");
   });
 });

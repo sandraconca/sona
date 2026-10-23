@@ -1,8 +1,8 @@
-// Esqueletos de carga: bloques grises con la forma de lo que va a llegar,
-// para que la página no "salte" cuando aparecen los datos.
+// Esqueletos de carga: bloques con la forma de lo que va a llegar, para que
+// la página no "salte" cuando aparecen los datos.
 
 export function Bone({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`rounded-xl bg-tinta/[0.07] motion-safe:animate-pulse ${className}`} />;
+  return <div aria-hidden="true" className={`rounded-xl bg-elevado motion-safe:animate-pulse ${className}`} />;
 }
 
 /** Envoltorio accesible: anuncia "Cargando…" una sola vez. */
