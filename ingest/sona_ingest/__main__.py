@@ -21,6 +21,7 @@ Comandos:
   load-history    carga el historial ampliado de Spotify (data/spotify_history/) en fact_stream
   match-history   cruza fact_stream con los scrobbles (history_match); no toca dim_track
   report-history  escribe docs/informes/historial.md
+  apply-history   asigna a dim_track los IDs de Spotify del historial (history / history_name)
   status          estado de la cola de enriquecimiento
   spotify-pause   pausa Spotify para todas las ejecuciones (--reason "…")
   spotify-resume  quita la pausa y el bloqueo de Spotify
@@ -41,7 +42,7 @@ log = logging.getLogger("sona_ingest")
 
 COMMANDS = ["migrate", "backfill", "incremental", "check", "spotify-auth",
             "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
-            "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history"]
+            "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history", "apply-history"]
 
 
 def _fmt(n: int) -> str:
@@ -105,7 +106,7 @@ def _enrich(conn, args) -> int:
             else:
                 env = require("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN")
                 limits = Limits(max_requests=args.max_requests, max_minutes=args.max_minutes,
-                                max_searches=args.max_searches)
+                                max_searches=args.max_searches, max_track_gets=args.max_track_gets)
                 try:
                     c = run_spotify(
                         conn,
@@ -113,9 +114,10 @@ def _enrich(conn, args) -> int:
                                                     env["SPOTIFY_REFRESH_TOKEN"]),
                         limits,
                     )
-                    log.info("Spotify: %d peticiones (%d búsquedas, %d de ellas 2ª búsqueda de dúo) · "
+                    log.info("Spotify: %d peticiones (%d GET /tracks, %d búsquedas, %d de ellas 2ª de dúo) · "
                              "%d enriquecidos · %d sin coincidencia · %d errores",
-                             c["requests"], c["searches"], c["duo_searches"], c["done"], c["not_found"], c["error"])
+                             c["requests"], c["track_gets"], c["searches"], c["duo_searches"], c["done"],
+                             c["not_found"], c["error"])
                 except (SpotifyFatalError, SpotifyAuthError, TooManyErrors) as exc:
                     log.error("Spotify se ha parado: %s", exc)
                     exit_code = 1
@@ -151,6 +153,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="enrich: máximo de peticiones a Spotify en esta ejecución (por defecto 2000)")
     parser.add_argument("--max-searches", type=int, default=None,
                         help="enrich: máximo de búsquedas de Spotify en esta ejecución")
+    parser.add_argument("--max-track-gets", type=int, default=None,
+                        help="enrich: máximo de GET /tracks/{id} en esta ejecución")
     parser.add_argument("--max-minutes", type=float, default=None,
                         help="enrich: minutos máximos por fuente (por defecto, sin límite)")
     parser.add_argument("--reason", default="pausa manual", help="spotify-pause: motivo")
@@ -210,6 +214,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "match-history":
             from .history import match_history
             for k, v in sorted(match_history(conn).items()):
+                log.info("  %-36s %s", k, _fmt(v))
+            return 0
+
+        if args.command == "apply-history":
+            from .history import apply_history_ids
+            for k, v in sorted(apply_history_ids(conn).items()):
                 log.info("  %-36s %s", k, _fmt(v))
             return 0
 

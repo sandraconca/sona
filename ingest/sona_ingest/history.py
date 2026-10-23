@@ -195,11 +195,17 @@ def classify(diff_s: float, s_track: str | None, s_artist: str | None,
     """Nivel del par escucha/scrobble, o None si no se empareja."""
     title_eq = bool(s_track) and s_track == l_track
     artist_eq = bool(s_artist) and s_artist == l_artist
+    # Un título contiene al otro: "yellow flicker beat" ⊂ "yellow flicker beat from the hunger games…"
+    title_contained = bool(s_track) and bool(l_track) and (s_track in l_track or l_track in s_track)
     d = abs(diff_s)
     if d <= TIER_A_S:
         if title_eq and artist_eq:
             return "A"
-        if title_eq or artist_eq or similarity(f"{s_track} {s_artist}", f"{l_track} {l_artist}") >= SIMILARITY_MIN:
+        if title_eq or similarity(f"{s_track} {s_artist}", f"{l_track} {l_artist}") >= SIMILARITY_MIN:
+            return "A_aprox"
+        # Solo coincide el artista: además un título debe contener al otro. Sin
+        # esto se emparejaban pistas vecinas del mismo disco (decisión 23/10).
+        if artist_eq and title_contained:
             return "A_aprox"
         return None
     if d <= TIER_B_S and title_eq and artist_eq:
@@ -261,6 +267,100 @@ def match_history(conn: psycopg.Connection) -> Counter:
     counts = Counter(m[2] for m in matches)
     counts["escuchas candidatas (>= 30 s)"] = len(streams)
     return counts
+
+
+# ---------------------------------------------------------------------
+# 2b. Aplicar los IDs a dim_track
+# ---------------------------------------------------------------------
+
+def apply_history_ids(conn: psycopg.Connection) -> Counter:
+    """Asigna spotify_track_id desde el historial (decisión del 23/10):
+
+    * 'history': la URI más frecuente entre los scrobbles emparejados por
+      hora. Gana sobre el ID que viniera de la búsqueda.
+    * 'history_name' (nivel C): pistas sin emparejamiento por hora cuyo
+      título y artista normalizados coinciden con una URI que realmente
+      escuchaste (la más escuchada de las que coinciden).
+    No toca los IDs manuales (name_correction / spotify_id_source = 'manual').
+
+    Las pistas cuyo ID cambia (o es nuevo) vuelven a la cola como 'pending':
+    el enriquecimiento las completará con GET /tracks/{id}, sin búsqueda.
+    """
+    stats: Counter = Counter()
+    with conn.transaction():
+        conn.execute(_PROPOSED_SQL)
+        conn.execute(
+            """
+            create temp table tmp_new_ids on commit drop as
+            select u.track_key, split_part(u.spotify_track_uri, ':', 3) as spotify_id, 'history'::text as source
+              from tmp_track_uri u where u.rk = 1
+            """
+        )
+        conn.execute(
+            """
+            insert into tmp_new_ids (track_key, spotify_id, source)
+            select t.track_key, split_part(c.spotify_track_uri, ':', 3), 'history_name'
+              from dim_track t
+              join dim_artist a using (artist_key)
+              cross join lateral (
+                    select h.spotify_track_uri
+                      from spotify_history_track h
+                     where h.track_match = t.name_match and h.artist_match = a.name_match
+                     order by (select count(*) from fact_stream s where s.spotify_track_uri = h.spotify_track_uri) desc,
+                              h.spotify_track_uri
+                     limit 1
+                   ) c
+             where not exists (select 1 from tmp_new_ids n where n.track_key = t.track_key)
+            """
+        )
+        # Las correcciones manuales mandan
+        conn.execute(
+            """
+            delete from tmp_new_ids n
+             using dim_track t
+             where t.track_key = n.track_key
+               and (t.spotify_id_source = 'manual'
+                    or exists (select 1 from name_correction c where c.entity_type = 'track' and c.entity_key = n.track_key))
+            """
+        )
+        for source, kind, n in conn.execute(
+            """
+            select n.source,
+                   case when t.spotify_track_id is null then 'nuevo'
+                        when t.spotify_track_id = n.spotify_id then 'igual'
+                        else 'cambia' end,
+                   count(*)
+              from tmp_new_ids n join dim_track t using (track_key)
+             group by 1, 2
+            """
+        ).fetchall():
+            stats[f"{source} · {kind}"] = n
+
+        # A la cola (pending) las que hay que completar con GET /tracks/{id}:
+        # ID nuevo, ID distinto, o pistas sin enriquecer todavía.
+        conn.execute(
+            """
+            update enrichment_task q
+               set status = 'pending', attempts = 0, last_error = null, next_attempt_at = null, updated_at = now()
+              from tmp_new_ids n join dim_track t using (track_key)
+             where q.entity_type = 'track' and q.source = 'spotify' and q.entity_key = n.track_key
+               and (t.spotify_track_id is distinct from n.spotify_id or q.status <> 'done')
+            """
+        )
+        conn.execute(
+            """
+            update dim_track t
+               set spotify_track_id = n.spotify_id,
+                   spotify_id_source = n.source,
+                   enrichment_status = case when t.spotify_track_id = n.spotify_id then t.enrichment_status
+                                            else 'pending' end,
+                   updated_at = now()
+              from tmp_new_ids n
+             where t.track_key = n.track_key
+               and (t.spotify_track_id is distinct from n.spotify_id or t.spotify_id_source is distinct from n.source)
+            """
+        )
+    return stats
 
 
 # ---------------------------------------------------------------------

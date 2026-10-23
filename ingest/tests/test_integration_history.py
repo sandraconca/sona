@@ -53,7 +53,54 @@ def test_carga_cruce_e_informe(conn, tmp_path):
 
     report = tmp_path / "historial.md"
     write_history_report(conn, report)
+    _check_report(report)
+
+
+def _check_report(report):
     text = report.read_text(encoding="utf-8")
     assert "**1** escuchas" in text            # anterior al primer scrobble
     assert "Pistas con un ID propuesto: **1**" in text
     assert "203.0.113.7" not in text
+
+
+def test_aplicar_ids_y_completar_por_get(conn, tmp_path):
+    from sona_ingest.enrich import Limits, run_spotify, sync_tasks
+    from sona_ingest.history import apply_history_ids
+
+    from .test_integration_enrich import FakeSpotify, sp_track
+
+    first = conn.execute("select min(played_at_utc) from fact_scrobble").fetchone()[0]
+    d = tmp_path / "hist"
+    d.mkdir()
+    records = [
+        rec(first - timedelta(seconds=2), 200000, "Bohemian Rhapsody - Remastered 2011", "Queen", "spotify:track:br"),
+        # Nivel C: "Rareza" no casa por hora, pero el título y el artista coinciden con una URI escuchada
+        rec(first + timedelta(days=3), 200000, "Rareza", "Desconocido", "spotify:track:rz"),
+    ]
+    (d / "Streaming_History_Audio_2024.json").write_text(json.dumps(records), encoding="utf-8")
+    load_history(conn, d)
+    match_history(conn)
+    sync_tasks(conn)
+    # Simula un ID previo por búsqueda distinto: gana el historial
+    conn.execute("update dim_track set spotify_track_id = 'viejo', spotify_id_source = 'search' "
+                 "where name like 'Bohemian%%'")
+
+    stats = apply_history_ids(conn)
+    assert stats["history · cambia"] == 1 and stats["history_name · nuevo"] == 1
+    assert q(conn, "select spotify_track_id || '/' || spotify_id_source from dim_track where name like 'Bohemian%%'") == "br/history"
+    assert q(conn, "select spotify_track_id || '/' || spotify_id_source from dim_track where name = 'Rareza'") == "rz/history_name"
+
+    class ById(FakeSpotify):
+        def track(self, track_id):
+            self._count()
+            self.got = getattr(self, "got", []) + [track_id]
+            # Spotify devuelve otro ID (relinking): debe conservarse el del historial
+            return sp_track("relinked-" + track_id, "X", "Queen" if track_id == "br" else "Desconocido", "Álbum")
+
+    fake = ById()
+    c = run_spotify(conn, lambda: fake, Limits(max_requests=100, max_searches=0))
+    assert sorted(fake.got) == ["br", "rz"] and c["track_gets"] == 2
+    assert fake.searched == []                                   # ninguna búsqueda para pistas con ID
+    assert q(conn, "select spotify_track_id from dim_track where name like 'Bohemian%%'") == "br"
+    assert q(conn, "select duration_ms from dim_track where name = 'Rareza'") == 210000
+    assert q(conn, "select spotify_artist_id from dim_artist where name = 'Queen'") == "sp-Queen"

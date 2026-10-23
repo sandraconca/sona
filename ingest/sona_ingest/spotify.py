@@ -264,6 +264,7 @@ class SpotifyClient:
         self._access_token: str | None = None
         self.requests_made = 0  # peticiones a la API (no cuenta la renovación del token)
         self.search_requests = 0  # de ellas, búsquedas (/search): la cuota de búsqueda va aparte
+        self.requests_by_path: dict[str, int] = {}  # "/search", "/tracks", "/artists"… (para medir cuotas)
         self.first_search_at: datetime | None = None
 
     # -- token ---------------------------------------------------------
@@ -305,6 +306,8 @@ class SpotifyClient:
         for attempt in range(1, self.max_retries + 1):
             self._throttle()
             self.requests_made += 1
+            family = "/" + path.strip("/").split("/")[0]
+            self.requests_by_path[family] = self.requests_by_path.get(family, 0) + 1
             if path == "/search":
                 self.search_requests += 1
                 self.first_search_at = self.first_search_at or datetime.now(UTC)

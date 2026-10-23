@@ -65,6 +65,14 @@ def test_nivel_a_aprox_por_similitud():
     assert classify(2, "tu que vienes a rondarme", "maria arnal", "tu que vienes a rondarme", "maria arnal i marcel bages") == "A_aprox"
 
 
+def test_solo_artista_exige_que_un_titulo_contenga_al_otro():
+    # Pistas vecinas del mismo disco en el mismo segundo: NO
+    assert classify(1, "faded", "kim petras", "heart to break", "kim petras") is None
+    # Un título contiene al otro: SÍ
+    assert classify(1, "yellow flicker beat from the hunger games mockingjay part 1", "lorde",
+                    "yellow flicker beat", "lorde") == "A_aprox"
+
+
 def test_sin_parecido_no_empareja_ni_a_10_s():
     assert classify(1, "song a", "artist x", "otra cosa", "otro grupo") is None
 

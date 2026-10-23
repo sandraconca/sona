@@ -184,6 +184,7 @@ class Limits:
     max_requests: int | None = None    # Spotify: peticiones totales en esta ejecución
     max_minutes: float | None = None
     max_searches: int | None = None    # Spotify: búsquedas en esta ejecución (además del presupuesto diario)
+    max_track_gets: int | None = None  # Spotify: GET /tracks/{id} en esta ejecución
 
     def __post_init__(self):
         self._deadline = time.monotonic() + self.max_minutes * 60 if self.max_minutes else None
@@ -452,6 +453,9 @@ _TRACKS_BASE = f"""
           join dim_artist a on a.artist_key = t.artist_key
           join artist_plays ap on ap.artist_key = a.artist_key
           left join name_correction c on c.entity_type = 'track' and c.entity_key = t.track_key
+         -- Las pistas que ya tienen ID (p. ej. del historial) no se buscan:
+         -- se completan con GET /tracks/{id} en su propia fase.
+         where t.spotify_track_id is null
     )
 """
 
@@ -681,6 +685,74 @@ def _run_track_phase(ctx: RunContext, phase: str) -> None:
 
 
 # ---------------------------------------------------------------------
+# Spotify · pistas que ya tienen ID (historial) → GET /tracks/{id}
+# ---------------------------------------------------------------------
+
+_TRACKS_BY_ID = f"""
+    with plays as (select track_key, count(*) as n from fact_scrobble group by 1)
+    select t.track_key, t.spotify_track_id, t.spotify_id_source, a.artist_key, a.name_match
+      from enrichment_task q
+      join dim_track t on t.track_key = q.entity_key
+      join dim_artist a using (artist_key)
+      left join plays p using (track_key)
+     where q.entity_type = 'track' and q.source = 'spotify' and {_ELIGIBLE}
+       and t.spotify_track_id is not null
+     order by coalesce(p.n, 0) desc, t.track_key
+"""
+
+
+def _run_tracks_by_id(ctx: RunContext) -> None:
+    """Completa (duración, explicit, álbum, ID del artista) las pistas cuyo
+    ID ya conocemos. No gasta búsquedas. Se conserva el ID del historial
+    aunque Spotify devuelva otro por el "relinking" de mercado."""
+    from dataclasses import replace
+
+    cap = ctx.limits.max_track_gets
+    start = ctx.client.requests_made
+
+    def can_continue() -> bool:
+        return ctx.can_continue() and (cap is None or ctx.client.requests_made - start < cap)
+
+    if not can_continue():
+        return
+    params = {"max_attempts": MAX_ATTEMPTS}
+    pending = ctx.conn.execute(f"select count(*) from ({_TRACKS_BY_ID}) x", params).fetchone()[0]
+    if not pending:
+        return
+    label = "Spotify · pistas con ID (GET /tracks)"
+    log.info("%s: %s en cola", label, _fmt_int(pending))
+    progress = Progress(label, pending, ctx.client,
+                        (lambda: max(cap - (ctx.client.requests_made - start), 0)) if cap is not None else None)
+    try:
+        while can_continue():
+            batch = ctx.conn.execute(_TRACKS_BY_ID + " limit %(limit)s", {**params, "limit": BATCH}).fetchall()
+            if not batch:
+                return
+            for track_key, spotify_id, id_source, artist_key, artist_match in batch:
+                if not can_continue():
+                    return
+                try:
+                    sp = ctx.client.track(spotify_id)
+                except SpotifyError as exc:
+                    if exc.status == 404:   # retirada del catálogo: se conserva el ID
+                        _not_found(ctx.conn, "track", track_key, "GET /tracks: 404")
+                        ctx.counters["not_found"] += 1
+                        progress.record("not_found")
+                    else:
+                        mark_task(ctx.conn, "track", track_key, "spotify", "error", str(exc))
+                        ctx.counters["error"] += 1
+                        progress.record("error")
+                    continue
+                _apply_track(ctx.conn, track_key, artist_key, artist_match, replace(sp, id=spotify_id),
+                             id_source or "history")
+                ctx.counters["done"] += 1
+                ctx.counters["track_gets"] += 1
+                progress.record("done")
+    finally:
+        progress.finish()
+
+
+# ---------------------------------------------------------------------
 # Spotify · artistas
 # ---------------------------------------------------------------------
 
@@ -847,7 +919,8 @@ def _handle_blocked(ctx: RunContext, exc: SpotifyBlocked) -> bool:
 
 def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dict[str, int]:
     """Una ejecución de enriquecimiento con Spotify, dentro de los límites."""
-    counters = {"done": 0, "not_found": 0, "error": 0, "requests": 0, "searches": 0, "duo_searches": 0}
+    counters = {"done": 0, "not_found": 0, "error": 0, "requests": 0, "searches": 0, "duo_searches": 0,
+                "track_gets": 0}
 
     pause = get_state(conn, SPOTIFY_PAUSE_KEY)
     if pause:
@@ -878,6 +951,12 @@ def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dic
     client: SpotifyClient = client_factory()
     ctx = RunContext(conn, client, budget, limits, counters)
     try:
+        # 0. Pistas con ID (historial): GET /tracks, sin búsqueda.
+        try:
+            _run_tracks_by_id(ctx)
+        except SpotifyBlocked as exc:
+            _handle_blocked(ctx, exc)
+            return counters
         searching = True
         for step in ("recent", "multi", "tail_first", "artists_search", "tail"):
             if not searching:
@@ -927,6 +1006,7 @@ def _record_quota(conn: psycopg.Connection, client: SpotifyClient, exc: SpotifyB
         "retry_after_s": exc.retry_after_s,
         "busquedas_hasta_429": getattr(client, "search_requests", None),
         "peticiones_hasta_429": client.requests_made,
+        "peticiones_por_endpoint": dict(getattr(client, "requests_by_path", {}) or {}),
         "primera_busqueda_at": client.first_search_at.isoformat() if getattr(client, "first_search_at", None) else None,
     }
     state["observaciones"] = (state["observaciones"] + [obs])[-20:]
