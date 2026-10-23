@@ -1,0 +1,104 @@
+// Capa de datos: TODAS las lecturas de la web pasan por aquí.
+//
+// * Solo en el servidor ("server-only"): el navegador nunca ve consultas ni claves.
+// * Cada función llama a una función public.api_* de Supabase con la sesión del
+//   usuario; la base de datos comprueba en cada llamada que es la propietaria.
+// * Caché "use cache: private": el resultado se reutiliza dentro de la misma
+//   petición y el navegador lo guarda 5 minutos para que navegar sea inmediato.
+//   No se guarda en el servidor (en Vercel la memoria no sobrevive entre
+//   peticiones y una caché compartida sería de pago).
+import "server-only";
+
+import { cacheLife } from "next/cache";
+
+import { createClient } from "@/lib/supabase/server";
+import type {
+  CalendarDay,
+  Franja,
+  KpiRow,
+  Obsession,
+  PeriodKey,
+  SeriesBucket,
+  Streaks,
+  TopEntity,
+  TopInsights,
+  TopItem,
+  UpdatedAt,
+  ClockCell,
+} from "@/lib/types";
+
+// 5 minutos en el navegador; nunca más de 1 hora sin volver a pedirlo.
+const LIFE = { stale: 300, revalidate: 300, expire: 3600 };
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) {
+    // El mensaje real queda en los logs del servidor; a la página solo llega uno genérico.
+    console.error(`[sona] ${fn}:`, error.message);
+    throw new Error("No se han podido cargar los datos.");
+  }
+  return data as T;
+}
+
+export async function getKpis(period: PeriodKey, anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<KpiRow[]>("api_kpis", { p_period: period, p_anchor: anchor });
+}
+
+export async function getSeries(period: PeriodKey, anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<SeriesBucket[]>("api_series", { p_period: period, p_anchor: anchor });
+}
+
+export async function getTop(entity: TopEntity, period: PeriodKey, anchor: string, limit = 10, offset = 0) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<TopItem[]>("api_top", {
+    p_entity: entity, p_period: period, p_anchor: anchor, p_limit: limit, p_offset: offset,
+  });
+}
+
+export async function getTopInsights(entity: TopEntity, period: PeriodKey, anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<TopInsights>("api_top_insights", { p_entity: entity, p_period: period, p_anchor: anchor });
+}
+
+export async function getObsession(anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<Obsession | null>("api_obsession", { p_anchor: anchor });
+}
+
+export async function getStreaks() {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<Streaks>("api_streaks");
+}
+
+export async function getCalendar(from: string, to: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<CalendarDay[]>("api_calendar", { p_from: from, p_to: to });
+}
+
+export async function getClock(from: string, to: string, filter: "todos" | "laborables" | "finde") {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<ClockCell[]>("api_clock", { p_from: from, p_to: to, p_filter: filter });
+}
+
+export async function getFranjas(from: string, to: string, filter: "todos" | "laborables" | "finde") {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<Franja[]>("api_franjas", { p_from: from, p_to: to, p_filter: filter });
+}
+
+export async function getUpdatedAt() {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<UpdatedAt>("api_updated_at");
+}

@@ -8,6 +8,7 @@ on:
     paths:
       - "ingest/**"
       - "supabase/migrations/**"
+      - "web/**"
       - ".github/workflows/tests.yml"
   workflow_dispatch:
 
@@ -37,3 +38,30 @@ jobs:
       - name: Tests
         working-directory: ingest
         run: pytest -v
+
+  # Web (Next.js): lint, tipos, tests de utilidades y build de producción.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Instalar
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Tipos
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build
+        env:
+          # El build no consulta la base; basta con que existan.
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci

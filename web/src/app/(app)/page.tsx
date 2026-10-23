@@ -1,0 +1,80 @@
+// 01 Resumen. La URL decide el periodo: /?p=semana&d=2026-10-22.
+//
+// Estructura pensada para la velocidad:
+//  * La página en sí no espera a nada: el armazón (cabecera, navegación) sale
+//    al instante.
+//  * Cada sección pide sus datos dentro de su propio <Suspense>, así que las
+//    consultas van EN PARALELO y cada sección aparece en cuanto tiene los suyos,
+//    con un esqueleto de carga mientras tanto.
+import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { PeriodHeader } from "@/components/period-header";
+import { Bone } from "@/components/skeleton";
+import { DailyBars, DailyBarsSkeleton } from "@/components/resumen/daily-bars";
+import { Kpis, KpisSkeleton } from "@/components/resumen/kpis";
+import { ObsessionPanel, ObsessionSkeleton } from "@/components/resumen/obsession";
+import { TopsPreview, TopsPreviewSkeleton } from "@/components/resumen/tops-preview";
+import { YearCalendar, YearCalendarSkeleton } from "@/components/resumen/year-calendar";
+import { madridToday, parsePeriodParams, periodEnd, slugOf } from "@/lib/period";
+
+export const metadata: Metadata = { title: "Resumen" };
+
+type SearchParams = Promise<{ p?: string; d?: string }>;
+
+export default function ResumenPage({ searchParams }: { searchParams: SearchParams }) {
+  return (
+    <Suspense fallback={<ResumenSkeleton />}>
+      <Resumen searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Resumen({ searchParams }: { searchParams: SearchParams }) {
+  const { p, d } = await searchParams;
+  const today = madridToday();
+  const { period, anchor } = parsePeriodParams(p, d, today);
+  // La obsesión mira los 7 días que terminan en el último día del periodo (o hoy).
+  const end = periodEnd(period, anchor);
+  const obsessionAnchor = end < today ? end : today;
+  const topsHref = `/tops?p=${slugOf(period)}${anchor !== today ? `&d=${anchor}` : ""}`;
+
+  return (
+    <>
+      <PeriodHeader period={period} anchor={anchor} today={today} basePath="/" />
+
+      <Suspense fallback={<KpisSkeleton />}>
+        <Kpis period={period} anchor={anchor} today={today} />
+      </Suspense>
+
+      <div className="flex flex-wrap gap-5">
+        <Suspense fallback={<ObsessionSkeleton />}>
+          <ObsessionPanel anchor={obsessionAnchor} />
+        </Suspense>
+        <Suspense fallback={<DailyBarsSkeleton />}>
+          <DailyBars period={period} anchor={anchor} today={today} />
+        </Suspense>
+      </div>
+
+      <Suspense fallback={<TopsPreviewSkeleton />}>
+        <TopsPreview period={period} anchor={anchor} topsHref={topsHref} />
+      </Suspense>
+
+      <Suspense fallback={<YearCalendarSkeleton />}>
+        <YearCalendar today={today} />
+      </Suspense>
+    </>
+  );
+}
+
+function ResumenSkeleton() {
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <Bone className="h-3 w-48" />
+        <Bone className="h-14 w-80 md:h-[68px]" />
+      </div>
+      <KpisSkeleton />
+    </>
+  );
+}

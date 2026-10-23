@@ -1,0 +1,105 @@
+// Tipos de lo que devuelven las funciones public.api_* (JSON).
+// Los nombres de campo son los de las columnas de analytics.* en la base.
+
+export type PeriodKey = "day" | "week" | "month" | "year";
+export type TopEntity = "artist" | "album" | "track";
+
+export type KpiRow = {
+  periodo: "actual" | "anterior";
+  desde: string;
+  hasta: string;
+  plays: number;
+  minutes: number;
+  minutes_est_pct: number;
+  artists: number;
+  albums: number;
+  tracks: number;
+  discoveries: number;
+};
+
+export type SeriesBucket = {
+  bucket: number;
+  cur_start: string;
+  cur_plays: number | null; // null = casilla futura del periodo en curso
+  prev_start: string;
+  prev_plays: number;
+};
+
+export type Movement = "up" | "down" | "same" | "new";
+
+export type TopItem = {
+  rank: number;
+  key: string;
+  name: string;
+  subtitle: string | null; // artista (álbumes y canciones)
+  image_url: string | null; // grande (≈ 640 px)
+  image_md: string | null; // ≈ 300 px
+  image_sm: string | null; // ≈ 64–160 px
+  macro: string | null;
+  plays: number;
+  minutes: number;
+  last_played: string;
+  first_played: string | null;
+  prev_rank: number | null;
+  movement: Movement;
+  movement_n: number | null;
+  daily: { fecha?: string; hora?: string; escuchas: number }[];
+};
+
+export type TopInsights = {
+  leader_key: string | null;
+  leader_name: string | null;
+  leader_streak: number;
+  new_in_top10: number;
+  top10_share: number;
+};
+
+export type Obsession = {
+  rank: number;
+  track_key: number;
+  name: string;
+  artist_name: string;
+  cover_url: string | null;
+  cover_md: string | null;
+  plays_7d: number;
+  weekly_avg: number;
+  excess: number;
+  ratio: number;
+  daily: { fecha: string; escuchas: number }[];
+  max_streak: number;
+  max_streak_date: string;
+};
+
+export type Streaks = {
+  current_len: number;
+  current_from: string | null;
+  current_to: string | null;
+  played_today: boolean;
+  best_len: number;
+  best_from: string | null;
+  best_to: string | null;
+};
+
+export type CalendarDay = { date: string; dow: number; plays: number; minutes: number };
+
+export type ClockCell = { dow: number; hour: number; plays: number; days: number; avg_plays: number };
+
+export type Franja = {
+  orden: number;
+  franja: string;
+  desde: number;
+  hasta: number;
+  plays: number;
+  pct: number;
+  artist_key: number | null;
+  artist_name: string | null;
+  artist_image: string | null;
+  artist_image_sm: string | null;
+  macro: string | null;
+};
+
+export type UpdatedAt = {
+  analytics_refreshed_at: string | null;
+  last_scrobble_at: string | null;
+  today: string;
+};

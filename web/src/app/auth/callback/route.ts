@@ -1,0 +1,20 @@
+// Vuelta del enlace del correo. Supabase redirige aquí con un código de un
+// solo uso (?code=…); lo cambiamos por la sesión (que se guarda en cookies)
+// y entramos en la web. Flujo PKCE: el código solo vale en el navegador que
+// pidió el enlace.
+import { NextResponse, type NextRequest } from "next/server";
+
+import { createClient } from "@/lib/supabase/server";
+
+export async function GET(request: NextRequest) {
+  const code = request.nextUrl.searchParams.get("code");
+  if (code) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+    console.error("[sona] exchangeCodeForSession:", error.message);
+  }
+  return NextResponse.redirect(new URL("/login?error=1", request.url));
+}
