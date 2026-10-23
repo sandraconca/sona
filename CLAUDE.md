@@ -98,7 +98,7 @@ sona/
 - [x] **Fase 0 — Preparativos** (manual, yo): cuentas y claves.
 - [x] **Fase 1 — Datos**: esquema en Supabase, backfill completo de Last.fm, carga incremental programada.
 - [x] **Fase 2 — Enriquecimiento**: Spotify + tags de Last.fm, con caché y cola progresiva.
-- [ ] **Fase 3 — Capa analítica**: vistas SQL de KPIs, tops con movimiento, reloj, comparativas.
+- [x] **Fase 3 — Capa analítica**: vistas SQL de KPIs, tops con movimiento, reloj, comparativas.
 - [ ] **Fase 4 — MVP web**: login, Resumen, Tops, Reloj, Ahora suena.
 - [ ] **Fase 5 — Analítica avanzada**: obsesión, descubrimientos, rachas, géneros en el tiempo, viaje en el tiempo.
 - [ ] **Fase 6 — Extras**: historial ampliado, informes tipo Wrapped, PWA.
