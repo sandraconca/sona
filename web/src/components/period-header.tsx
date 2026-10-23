@@ -9,9 +9,12 @@ import {
 } from "@/lib/period";
 import type { PeriodKey } from "@/lib/types";
 
-function href(basePath: string, period: PeriodKey, anchor: string, today: string) {
+// extra: otros parámetros de la página que se conservan al cambiar de periodo
+// (en Tops, el tipo de ranking y la vista)
+function href(basePath: string, period: PeriodKey, anchor: string, today: string, extra: Record<string, string> = {}) {
   const qs = new URLSearchParams({ p: slugOf(period) });
   if (anchor !== today) qs.set("d", anchor);
+  for (const [k, v] of Object.entries(extra)) qs.set(k, v);
   return `${basePath}?${qs}`;
 }
 
@@ -46,13 +49,13 @@ function Arrows({ prev, next }: { prev: string | null; next: string | null }) {
   );
 }
 
-export function PeriodHeader({ period, anchor, today, basePath, eyebrow }: {
-  period: PeriodKey; anchor: string; today: string; basePath: string; eyebrow?: string;
+export function PeriodHeader({ period, anchor, today, basePath, eyebrow, extra }: {
+  period: PeriodKey; anchor: string; today: string; basePath: string; eyebrow?: string; extra?: Record<string, string>;
 }) {
   const prev = shiftPeriod(period, anchor, -1, today);
   const next = shiftPeriod(period, anchor, 1, today);
-  const prevHref = prev ? href(basePath, period, prev, today) : null;
-  const nextHref = next ? href(basePath, period, next, today) : null;
+  const prevHref = prev ? href(basePath, period, prev, today, extra) : null;
+  const nextHref = next ? href(basePath, period, next, today, extra) : null;
   const title = periodTitle(period, anchor, today);
 
   return (
@@ -82,7 +85,7 @@ export function PeriodHeader({ period, anchor, today, basePath, eyebrow }: {
             return (
               <Link
                 key={p.key}
-                href={href(basePath, p.key, today, today)}
+                href={href(basePath, p.key, today, today, extra)}
                 aria-current={active ? "true" : undefined}
                 className={`flex min-h-[38px] flex-1 items-center justify-center rounded-full px-[18px] text-[13px] no-underline md:text-sm ${
                   active

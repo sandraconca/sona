@@ -32,6 +32,7 @@ export type TopItem = {
   key: string;
   name: string;
   subtitle: string | null; // artista (álbumes y canciones)
+  album_name: string | null; // álbum en el que más ha sonado (solo canciones)
   image_url: string | null; // grande (≈ 640 px)
   image_md: string | null; // ≈ 300 px
   image_sm: string | null; // ≈ 64–160 px

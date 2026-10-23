@@ -4,10 +4,11 @@
 import Link from "next/link";
 
 import { Artwork } from "@/components/artwork";
+import { Movement } from "@/components/movement";
 import { Bone, Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
 import { getTop } from "@/lib/data";
-import { fmtInt, movementLabel } from "@/lib/format";
+import { fmtInt } from "@/lib/format";
 import { largeImage, smallImage } from "@/lib/images";
 import type { PeriodKey, TopEntity, TopItem } from "@/lib/types";
 
@@ -18,17 +19,6 @@ const COLUMNS: { entity: TopEntity; title: string }[] = [
 ];
 
 const PANEL = "flex min-w-0 flex-col gap-3 rounded-[18px] bg-superficie px-4 pb-1.5 pt-4 md:rounded-panel";
-
-function Movement({ item }: { item: TopItem }) {
-  const m = movementLabel(item.movement, item.movement_n);
-  const isNew = item.movement === "new";
-  return (
-    <span title={m.title} className={`flex-none text-xs font-semibold ${isNew ? "text-acento-texto" : "text-texto-2"}`}>
-      <span aria-hidden="true">{isNew ? "NUEVO" : m.text}</span>
-      <span className="sr-only">{m.title}</span>
-    </span>
-  );
-}
 
 function alt(entity: TopEntity, item: TopItem) {
   return entity === "artist" ? `Foto de ${item.name}` : `Portada de ${item.name}`;

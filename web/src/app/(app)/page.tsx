@@ -11,7 +11,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { PeriodHeader } from "@/components/period-header";
-import { Ambient } from "@/components/resumen/ambient";
+import { ResumenAmbient } from "@/components/resumen/ambient";
 import { Bone } from "@/components/skeleton";
 import { DailyBars, DailyBarsSkeleton } from "@/components/resumen/daily-bars";
 import { Kpis, KpisSkeleton } from "@/components/resumen/kpis";
@@ -48,7 +48,7 @@ async function Resumen({ searchParams }: { searchParams: SearchParams }) {
     <>
       {/* Degradado tenue con los tonos de la portada de la obsesión (detrás de todo) */}
       <Suspense fallback={null}>
-        <Ambient anchor={obsessionAnchor} />
+        <ResumenAmbient anchor={obsessionAnchor} />
       </Suspense>
 
       <PeriodHeader period={period} anchor={anchor} today={today} basePath="/" />

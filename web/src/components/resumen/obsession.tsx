@@ -2,8 +2,8 @@
 // que terminan en el periodo elegido, frente a su media semanal de los 90
 // días anteriores.
 //
-// Fondo "ambiental": la propia portada, muy desenfocada (blur 60 px), con una
-// capa encima (--heroe-capa) que garantiza el contraste del texto.
+// Fondo "ambiental": la propia portada desenfocada (ver hero-backdrop.tsx).
+import { HeroBackdrop } from "@/components/hero-backdrop";
 import { Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
 import { getObsession } from "@/lib/data";
@@ -54,15 +54,7 @@ export async function ObsessionPanel({ anchor }: { anchor: string }) {
 
   return (
     <article aria-labelledby="obs-h" className={PANEL}>
-      {blurSrc && (
-        <img
-          src={blurSrc}
-          alt=""
-          aria-hidden="true"
-          className="absolute -left-[20%] -top-[40%] h-[180%] w-[140%] max-w-none object-cover opacity-85 blur-[40px] saturate-[1.2] md:-left-[10%] md:-top-[30%] md:h-[160%] md:w-[120%] md:blur-[60px]"
-        />
-      )}
-      <div aria-hidden="true" className="absolute inset-0 bg-heroe-capa" />
+      <HeroBackdrop src={blurSrc} />
 
       <div className="relative flex flex-wrap items-center gap-3.5 p-3.5 text-heroe-texto md:gap-8 md:p-8">
         {cover && (
