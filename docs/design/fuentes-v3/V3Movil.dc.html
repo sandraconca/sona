@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sona v3 · Resumen en móvil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background-color: {{t.bg}}; background-image: {{t.ambient}}; background-repeat: no-repeat; color: {{t.text}}; font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased">
+
+<header style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: {{t.glass}}; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border-bottom: 1px solid {{t.divider}}">
+<button aria-label="Abrir menú" aria-expanded="{{menuOpen}}" onClick="{{openMenu}}" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: transparent; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7 H20"></path><path d="M4 12 H20"></path><path d="M4 17 H20"></path></svg>
+</button>
+<a href="#" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: {{t.text}}; min-height: 44px">
+<svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="{{t.text}}"></circle><circle cx="14" cy="14" r="9" fill="none" stroke="{{t.logoRing}}" stroke-width="0.8"></circle><circle cx="14" cy="14" r="3.5" fill="{{t.accent}}"></circle></svg>
+<span style="font-size: 18px; font-weight: 700; letter-spacing: -0.03em">Sona</span>
+</a>
+<button aria-label="Cuenta y ajustes" style="width: 40px; height: 40px; border-radius: 999px; border: 0; background: {{t.raised}}; color: {{t.text}}; font-family: inherit; font-size: 15px; font-weight: 700">S</button>
+</header>
+
+<div style="padding: 18px 16px 0; display: flex; flex-direction: column; gap: 16px">
+<div>
+<p style="margin: 0 0 4px; font-size: 13px; font-weight: 500; color: {{t.text2}}">13 – 19 de octubre de 2026</p>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1">Esta semana</h1>
+</div>
+
+<div role="group" aria-label="Escala de tiempo" style="display: flex; padding: 3px; background: {{t.raised}}; border-radius: 999px">
+<button aria-pressed="false" style="flex: 1 1 0; min-height: 34px; border: 0; border-radius: 999px; background: transparent; font-family: inherit; font-size: 13px; font-weight: 500; color: {{t.text2}}">Día</button>
+<button aria-pressed="true" style="flex: 1 1 0; min-height: 34px; border: 0; border-radius: 999px; background: {{t.segActive}}; font-family: inherit; font-size: 13px; font-weight: 600; color: {{t.text}}">Semana</button>
+<button aria-pressed="false" style="flex: 1 1 0; min-height: 34px; border: 0; border-radius: 999px; background: transparent; font-family: inherit; font-size: 13px; font-weight: 500; color: {{t.text2}}">Mes</button>
+<button aria-pressed="false" style="flex: 1 1 0; min-height: 34px; border: 0; border-radius: 999px; background: transparent; font-family: inherit; font-size: 13px; font-weight: 500; color: {{t.text2}}">Año</button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="background: {{t.surface}}; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; font-weight: 500; color: {{t.text2}}">{{k.label}}</span>
+<span style="font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1">{{k.value}}</span>
+<span style="font-size: 12px; color: {{t.text2}}"><span style="font-weight: 600; color: {{t.text}}">{{k.delta}}</span> vs. {{k.prev}}</span>
+</div>
+</sc-for>
+</div>
+
+<article aria-label="Obsesión de la semana: Septiembre otra vez, de Nora Kai" style="position: relative; overflow: hidden; border-radius: 18px; background: {{t.surface}}">
+<img src="/_blob/5499d8a55d801631df177d517636ddda" alt="" aria-hidden="true" style="position: absolute; left: -20%; top: -40%; width: 140%; height: 180%; object-fit: cover; filter: blur(40px) saturate(1.2); opacity: 0.85">
+<div style="position: absolute; inset: 0; background: {{t.heroOverlay}}"></div>
+<div style="position: relative; padding: 14px; display: flex; gap: 14px; align-items: center; color: {{t.heroText}}">
+<img src="/_blob/5499d8a55d801631df177d517636ddda" alt="Portada de Horas azules" style="width: 92px; height: 92px; flex: none; border-radius: 10px; object-fit: cover; display: block; box-shadow: 0 10px 24px rgba(0,0,0,0.35)">
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: {{t.heroText2}}">Obsesión de la semana</span>
+<span style="font-size: 20px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1">Septiembre otra vez</span>
+<span style="font-size: 13px; color: {{t.heroText2}}">Nora Kai</span>
+<span style="font-size: 13px"><span style="font-weight: 700">38</span> escuchas · <span style="font-weight: 700">6,4×</span> tu media</span>
+</div>
+</div>
+</article>
+
+<section aria-label="Escuchas por día" style="background: {{t.surface}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="font-size: 17px; font-weight: 700; letter-spacing: -0.02em">Escuchas por día</span>
+<span style="display: flex; gap: 10px; font-size: 11px; color: {{t.text2}}"><span style="display: flex; align-items: center; gap: 4px"><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 2px; background: {{t.accent}}"></span>Esta</span><span style="display: flex; align-items: center; gap: 4px"><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 2px; background: {{t.prevBar}}"></span>Anterior</span></span>
+</div>
+<div role="img" aria-label="Escuchas por día de esta semana: 78, 96, 85, 102, 120, 88 y 73; la semana anterior: 70, 82, 90, 88, 95, 80 y 68" style="display: flex; align-items: flex-end; gap: 10px; height: 100px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 5px">
+<div style="display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 100%; height: 80px">
+<div style="width: 44%; height: {{d.curH}}px; background: {{t.accent}}; border-radius: 4px 4px 2px 2px"></div>
+<div style="width: 44%; height: {{d.prevH}}px; background: {{t.prevBar}}; border-radius: 4px 4px 2px 2px"></div>
+</div>
+<span style="font-size: 11px; font-weight: 600; color: {{t.text2}}">{{d.label}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section aria-labelledby="tops-m" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 id="tops-m" style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em">Lo más escuchado</h2>
+<a href="#" style="font-size: 14px; font-weight: 600; color: {{t.accentText}}; text-decoration: none; min-height: 40px; display: flex; align-items: center">Ver tops</a>
+</div>
+<div style="display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 0 16px">
+<sc-for list="{{tops}}" as="c" hint-placeholder-count="3">
+<a href="#" style="flex: 0 0 150px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: {{t.text}}">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: {{t.text2}}">{{c.title}}</span>
+<img src="{{c.img}}" alt="" style="width: 150px; height: 150px; border-radius: {{c.radius}}; object-fit: cover; display: block">
+<span style="font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</span>
+<span style="font-size: 12px; color: {{t.text2}}">{{c.plays}} escuchas</span>
+</a>
+</sc-for>
+</div>
+</section>
+</div>
+
+<a href="#" style="position: absolute; left: 10px; right: 10px; bottom: 16px; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 16px; background: {{t.glass}}; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid {{t.divider}}; text-decoration: none; color: {{t.text}}; box-shadow: 0 8px 24px rgba(0,0,0,0.3)">
+<img src="/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f" alt="" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover; display: block; flex: none">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.3">
+<span style="font-size: 14px; font-weight: 600">Sal</span>
+<span style="font-size: 12px; color: {{t.text2}}">Marea Baja · ahora suena</span>
+</span>
+<span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 2px; height: 16px">
+<span style="width: 3px; height: 7px; background: {{t.accent}}; border-radius: 2px"></span>
+<span style="width: 3px; height: 16px; background: {{t.accent}}; border-radius: 2px"></span>
+<span style="width: 3px; height: 10px; background: {{t.accent}}; border-radius: 2px"></span>
+</span>
+</a>
+
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; inset: 0">
+<button aria-label="Cerrar menú" onClick="{{closeMenu}}" style="position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: rgba(0,0,0,0.55); cursor: pointer"></button>
+<nav aria-label="Secciones" style="position: absolute; left: 0; top: 0; bottom: 0; width: 300px; box-sizing: border-box; padding: 14px 12px 18px; background: {{t.drawer}}; border-right: 1px solid {{t.divider}}; display: flex; flex-direction: column; gap: 18px; box-shadow: 12px 0 40px rgba(0,0,0,0.35)">
+<div style="display: flex; align-items: center; justify-content: space-between; padding-left: 8px">
+<span style="display: flex; align-items: center; gap: 8px">
+<svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="{{t.text}}"></circle><circle cx="14" cy="14" r="9" fill="none" stroke="{{t.logoRing}}" stroke-width="0.8"></circle><circle cx="14" cy="14" r="3.5" fill="{{t.accent}}"></circle></svg>
+<span style="font-size: 18px; font-weight: 700; letter-spacing: -0.03em">Sona</span>
+</span>
+<button aria-label="Cerrar menú" onClick="{{closeMenu}}" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: {{t.raised}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4 L12 12 M12 4 L4 12"></path></svg>
+</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="#" aria-current="page" style="display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 12px; background: {{t.raised}}; text-decoration: none; color: {{t.text}}; font-size: 16px; font-weight: 600">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="{{t.accentText}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 L12 3.5 L20.5 10.5 V19.5 a1 1 0 0 1 -1 1 H14.5 V14.5 H9.5 V20.5 H4.5 a1 1 0 0 1 -1 -1 Z"></path></svg>Resumen</a>
+<a href="#" style="display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 12px; text-decoration: none; color: {{t.text}}; font-size: 16px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="{{t.text2}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6 H20"></path><path d="M4 12 H15"></path><path d="M4 18 H10"></path></svg>Tops</a>
+<a href="#" style="display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 12px; text-decoration: none; color: {{t.text}}; font-size: 16px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="{{t.text2}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5 V12 L15 14"></path></svg>Reloj</a>
+<a href="#" style="display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 12px; text-decoration: none; color: {{t.text}}; font-size: 16px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="{{t.text2}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><rect x="13" y="13" width="7" height="7" rx="1.5"></rect></svg>Géneros</a>
+<a href="#" style="display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 12px; text-decoration: none; color: {{t.text}}; font-size: 16px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="{{t.text2}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3 L20 6 L17 9"></path><path d="M4 11 V10 a4 4 0 0 1 4 -4 H20"></path><path d="M7 21 L4 18 L7 15"></path><path d="M20 13 V14 a4 4 0 0 1 -4 4 H4"></path></svg>Obsesión</a>
+<a href="#" style="display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 12px; text-decoration: none; color: {{t.text}}; font-size: 16px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="{{t.text2}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M15.5 8.5 L13.5 13.5 L8.5 15.5 L10.5 10.5 Z"></path></svg>Descubrir</a>
+<a href="#" style="display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 12px; text-decoration: none; color: {{t.text}}; font-size: 16px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="{{t.text2}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 a8 8 0 1 0 2.4 -5.7"></path><path d="M4 4 V8 H8"></path><path d="M12 8 V12 L14.5 13.5"></path></svg>Viaje en el tiempo</a>
+</div>
+<a href="#" style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px; background: {{t.raised}}; text-decoration: none; color: {{t.text}}">
+<img src="/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f" alt="" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; display: block; flex: none">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.3">
+<span style="font-size: 11px; color: {{t.text2}}">Ahora suena</span>
+<span style="font-size: 14px; font-weight: 600">Sal</span>
+<span style="font-size: 12px; color: {{t.text2}}">Marea Baja</span>
+</span>
+</a>
+</nav>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"modo":{"editor":"enum","options":["Oscuro","Claro"],"default":"Oscuro","section":"Estilo"},"menuAbierto":{"editor":"boolean","default":false,"section":"Estado"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { menu: null };
+
+  renderVals() {
+    const claro = (this.props.modo ?? 'Oscuro') === 'Claro';
+    const t = claro ? {
+      bg: '#F7F7F9', surface: '#FFFFFF', raised: '#EEEEF1', drawer: '#FFFFFF', text: '#151518', text2: '#66666D', divider: '#E3E3E7',
+      accent: '#D81F41', accentText: '#C41A3A', logoRing: '#5A5A60', segActive: '#FFFFFF', glass: 'rgba(247,247,249,0.82)',
+      heroOverlay: 'rgba(247,247,249,0.66)', heroText: '#151518', heroText2: '#45454B', prevBar: '#8E8E93',
+      ambient: 'radial-gradient(420px 260px at 20% -5%, rgba(106,94,158,0.16), transparent 70%), radial-gradient(360px 240px at 85% -5%, rgba(242,179,160,0.22), transparent 70%)'
+    } : {
+      bg: '#0B0B0D', surface: '#1C1C1E', raised: '#2C2C2E', drawer: '#1C1C1E', text: '#FFFFFF', text2: '#A1A1A6', divider: '#38383B',
+      accent: '#FA2D48', accentText: '#FF6482', logoRing: '#5A5A60', segActive: '#636366', glass: 'rgba(22,22,24,0.80)',
+      heroOverlay: 'rgba(11,11,13,0.48)', heroText: '#FFFFFF', heroText2: '#D1D1D6', prevBar: '#757579',
+      ambient: 'radial-gradient(420px 260px at 20% -5%, rgba(106,94,158,0.34), transparent 70%), radial-gradient(360px 240px at 85% -5%, rgba(242,179,160,0.16), transparent 70%)'
+    };
+    const menuOpen = this.state.menu ?? !!this.props.menuAbierto;
+
+    const kpis = [
+      { label: 'Escuchas', value: '642', delta: '▲ 12 %', prev: '573' },
+      { label: 'Minutos', value: '2.180', delta: '▲ 9 %', prev: '2.000' },
+      { label: 'Artistas', value: '87', delta: '▼ 4 %', prev: '91' },
+      { label: 'Descubrimientos', value: '9', delta: '▲ 3', prev: '6' }
+    ];
+    const curV = [78, 96, 85, 102, 120, 88, 73];
+    const prevV = [70, 82, 90, 88, 95, 80, 68];
+    const days = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((label, i) => ({
+      label, curH: Math.round((curV[i] / 120) * 78), prevH: Math.round((prevV[i] / 120) * 78)
+    }));
+    const tops = [
+      { title: 'Artista', name: 'Nora Kai', plays: 64, img: '/_blob/128b903c62d901e5dea30f50e58b90f7', radius: '999px' },
+      { title: 'Álbum', name: 'Horas azules', plays: 41, img: '/_blob/5499d8a55d801631df177d517636ddda', radius: '12px' },
+      { title: 'Canción', name: 'Septiembre otra vez', plays: 38, img: '/_blob/5499d8a55d801631df177d517636ddda', radius: '12px' }
+    ];
+    return {
+      t, kpis, days, tops, menuOpen,
+      openMenu: () => this.setState({ menu: true }),
+      closeMenu: () => this.setState({ menu: false })
+    };
+  }
+}
+</script>
+</body>
+</html>
