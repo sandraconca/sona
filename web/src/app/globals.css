@@ -245,3 +245,11 @@
     text-overflow: ellipsis;
   }
 }
+
+/* Filas que se deslizan en horizontal sin barra de desplazamiento visible */
+.sin-scrollbar {
+  scrollbar-width: none;
+}
+.sin-scrollbar::-webkit-scrollbar {
+  display: none;
+}

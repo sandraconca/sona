@@ -81,6 +81,7 @@ sona/
 
 ## Diseño de la web (sistema v3 · referencia: `docs/design/fuentes-v3/`, que manda sobre las fuentes antiguas)
 
+- **Logo oficial: "Onda"** (una S de trazo redondeado con un punto). Kit completo en `docs/brand/sona-logo/`. En la web, componente inline `SonaMark` (`web/src/components/logo.tsx`): la S en `currentColor` y el punto en el acento del tema. Favicon e iconos con la convención del App Router (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`); los PNG 192/512 y el maskable están en `web/public/` para la PWA de la Fase 6.
 - **Oscuro primero, con modo claro completo.** Sigue la preferencia del sistema; el menú de cuenta tiene un interruptor Sistema · Oscuro · Claro (se guarda en el navegador).
 - **Navegación**: barra superior a todo el ancho (logo, secciones en cápsula, "Ahora suena", cuenta), con efecto cristal. En móvil: botón de menú que abre un panel lateral (foco atrapado, Escape cierra, `aria-expanded`) y reproductor flotante abajo.
 - **Periodo**: rango de fechas encima del título ("Esta semana"), flechas anterior/siguiente y control segmentado Día · Semana · Mes · Año, todo en cápsula.

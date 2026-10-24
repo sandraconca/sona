@@ -17,9 +17,15 @@ export async function TopsInsights({ entity, period, anchor }: { entity: TopEnti
   ];
 
   return (
-    <ul aria-label="Datos destacados" className="flex flex-wrap gap-2">
+    // En móvil se deslizan en horizontal (una sola fila) para que el nº 1
+    // aparezca antes; tabIndex permite desplazarlos también con el teclado.
+    <ul
+      aria-label="Datos destacados"
+      tabIndex={0}
+      className="sin-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+    >
       {items.map((i) => (
-        <li key={i.rest} className="flex min-h-10 items-center gap-2.5 rounded-full bg-superficie px-4 py-2 text-[13px] text-texto-2 md:text-sm">
+        <li key={i.rest} className="flex min-h-10 flex-none items-center gap-2.5 whitespace-nowrap rounded-full bg-superficie px-4 py-2 text-[13px] text-texto-2 md:text-sm">
           <span aria-hidden="true" className={`size-2 flex-none rounded-full ${i.dot}`} />
           <span>
             <span className="font-semibold text-texto">{i.strong}</span> {i.rest}
