@@ -8,7 +8,8 @@ Ideas clave:
   por ventana de 24 h contada desde la primera petición, como en Spotify:
     - búsquedas (/search): ~700 → usamos 690, con el 10 % reservado a pistas
       escuchadas en los últimos 14 días;
-    - GET (/tracks/{id} y /artists/{id}, cuota común): ~600 → usamos 590.
+    - GET (/tracks/{id}, /artists/{id} y recently-played, cuota común): ~600 → usamos 590,
+      con 10 reservados a recently-played.
   Un 429 de un tipo agota solo su presupuesto; el otro sigue.
 * **Orden** de gasto en cada ejecución:
     1-4. Pistas SIN ID (las nuevas del incremental): búsqueda por nombre.
@@ -42,6 +43,7 @@ from .config import REPO_ROOT
 from .db import get_state, set_state
 from .lastfm import LastfmClient, LastfmError
 from .macro import rebuild_macros
+from . import recent
 from .normalize import norm_match, norm_query, norm_safe, split_collab
 from .spotify import (
     SpAlbum,
@@ -69,11 +71,12 @@ SPOTIFY_QUOTA_KEY = "spotify_cuota_observada"
 SEARCH_BUDGET_KEY = "spotify_busquedas"
 SEARCH_DAILY_LIMIT = 690              # Spotify corta a las ~700 por ventana de 24 h
 SEARCH_RESERVE = 69                   # 10 % reservado a pistas recientes
+GET_RESERVE = 10                      # GET reservados a recently-played (1 por ejecución del cron)
 SEARCH_WINDOW = timedelta(hours=24)
 # Presupuesto de GET (/tracks/{id} + /artists/{id}): {"window_start": ..., "used": n}
 GET_BUDGET_KEY = "spotify_gets"
 GET_DAILY_LIMIT = 590                 # Spotify corta a los ~600 por ventana de 24 h
-GET_PATHS = ("/tracks", "/artists")
+GET_PATHS = ("/tracks", "/artists", "/me/player/recently-played")   # comparten el presupuesto de GET
 RECENT_DAYS = 14
 
 # Tras un 401/403 (error de configuración) se bloquea Spotify este tiempo,
@@ -294,7 +297,7 @@ def SearchBudget(conn: psycopg.Connection, per_run: int | None = None) -> QuotaB
 
 
 def GetBudget(conn: psycopg.Connection, per_run: int | None = None) -> QuotaBudget:  # noqa: N802
-    return QuotaBudget(conn, GET_BUDGET_KEY, GET_DAILY_LIMIT, 0, per_run, GetBudgetExhausted, "GET")
+    return QuotaBudget(conn, GET_BUDGET_KEY, GET_DAILY_LIMIT, GET_RESERVE, per_run, GetBudgetExhausted, "GET")
 
 
 def budget_status(conn: psycopg.Connection, key: str) -> tuple[int, datetime | None]:
@@ -1037,7 +1040,7 @@ def _handle_blocked(ctx: RunContext, exc: SpotifyBlocked) -> bool:
 
 def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dict[str, int]:
     """Una ejecución de enriquecimiento con Spotify, dentro de los límites."""
-    counters = {"done": 0, "not_found": 0, "error": 0, "skipped": 0, "requests": 0, "searches": 0,
+    counters = {"done": 0, "not_found": 0, "error": 0, "skipped": 0, "requests": 0, "searches": 0, "recent_new": 0,
                 "duo_searches": 0, "search_hits": 0, "track_gets": 0, "artist_gets": 0, "gets": 0}
 
     pause = get_state(conn, SPOTIFY_PAUSE_KEY)
@@ -1071,6 +1074,8 @@ def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dic
     client: SpotifyClient = client_factory()
     ctx = RunContext(conn, client, budget, limits, counters, gets)
     try:
+        # 0. Captura de recently-played (1 GET): da ID a las pistas nuevas sin búsqueda.
+        _run_recent(ctx)
         # 1-4. Pistas SIN ID: búsqueda por nombre.
         searching = True
         for step in ("recent", "multi", "tail_first", "tail"):
@@ -1104,6 +1109,45 @@ def run_spotify(conn: psycopg.Connection, client_factory, limits: Limits) -> dic
         counters["searches"] = budget.used_this_run
         counters["gets"] = gets.used_this_run
     return counters
+
+
+def _run_recent(ctx: RunContext) -> None:
+    """Captura de recently-played (ver recent.py). Un fallo aquí NO para el
+    resto del enriquecimiento: se registra y se sigue."""
+    # Usa la reserva de GET: completar pistas no puede dejarla sin presupuesto
+    if ctx.gets is None or ctx.gets.left(reserved=True) <= 0:
+        log.info("Spotify · recently-played: sin GET disponibles; se captura en la próxima ejecución.")
+        return
+    try:
+        new, fresh = recent.capture(ctx.conn, ctx.client, lambda: ctx.gets.consume(reserved=True))
+        cal = recent.calibrate(ctx.conn)
+        matched = recent.match(ctx.conn, cal["mode"])
+        assigned = recent.assign(
+            ctx.conn, fresh,
+            lambda tk, ak, am, sp: _apply_track(ctx.conn, tk, ak, am, sp, "recently_played"),
+        )
+    except BudgetExhausted:
+        return
+    except SpotifyBlocked as exc:
+        _handle_blocked(ctx, exc)   # agota los GET (o bloquea si fuera otra cosa)
+        return
+    except (SpotifyError, SpotifyFatalError) as exc:
+        log.error("Spotify · recently-played falló (%s). Sigo con el resto del enriquecimiento.", exc)
+        return
+    ctx.counters["recent_new"] = new
+    log.info("Spotify · recently-played: played_at = %s de la escucha (%s, %d muestras) · emparejadas %s · %s",
+             "final" if cal["mode"] == "end" else "inicio", "calibrado" if cal["fiable"] else "provisional",
+             cal["n"], dict(matched) or "ninguna nueva", dict(assigned) or "ninguna pista nueva con ID")
+
+
+def run_recent_only(conn: psycopg.Connection, client_factory) -> None:
+    """Solo la captura de recently-played (comando recent-played, a mano)."""
+    if get_state(conn, SPOTIFY_PAUSE_KEY) or spotify_blocked_until(conn):
+        log.warning("Spotify está en pausa o bloqueado: no se le llama.")
+        return
+    counters: dict[str, int] = {}
+    ctx = RunContext(conn, client_factory(), SearchBudget(conn), Limits(), counters, GetBudget(conn))
+    _run_recent(ctx)
 
 
 def _record_quota(conn: psycopg.Connection, client: SpotifyClient, exc: SpotifyBlocked) -> None:

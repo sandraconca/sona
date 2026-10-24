@@ -26,6 +26,9 @@ Comandos:
   bench-analytics    mide las funciones de analytics y valida contra Last.fm (docs/informes/fase3.md)
   maintenance     VACUUM de analytics y registro del tamaño de la base; error si supera 400 MB
   derive-image-sizes  verifica el patrón de URLs de imagen y deriva los tamaños que falten
+  recent-played   captura recently-played de Spotify, calibra, empareja y asigna IDs (1 GET;
+                  el cron lo hace dentro de enrich)
+  report-recent   % de scrobbles emparejados con recently-played desde --since (AAAA-MM-DD)
   status          estado de la cola de enriquecimiento
   spotify-pause   pausa Spotify para todas las ejecuciones (--reason "…")
   spotify-resume  quita la pausa y el bloqueo de Spotify
@@ -48,7 +51,7 @@ COMMANDS = ["migrate", "backfill", "incremental", "check", "spotify-auth",
             "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
             "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history", "apply-history",
             "refresh-analytics", "bench-analytics", "maintenance",
-            "derive-image-sizes"]
+            "derive-image-sizes", "recent-played", "report-recent"]
 
 
 def _fmt(n: int) -> str:
@@ -167,6 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-minutes", type=float, default=None,
                         help="enrich: minutos máximos por fuente (por defecto, sin límite)")
     parser.add_argument("--reason", default="pausa manual", help="spotify-pause: motivo")
+    parser.add_argument("--since", default="2026-10-24", help="report-recent: desde qué día (hora de Madrid)")
     args = parser.parse_args(argv)
 
     logging.basicConfig(
@@ -232,6 +236,31 @@ def main(argv: list[str] | None = None) -> int:
             for k, v in derive_image_sizes(conn).items():
                 log.info("  %-40s %s", k, _fmt(v))
             refresh(conn)
+            return 0
+
+        if args.command == "recent-played":
+            from .enrich import make_spotify_client, run_recent_only
+            env = require("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN")
+            with ingest_lock(conn, ENRICH_SPOTIFY_LOCK_ID) as got:
+                if not got:
+                    log.warning("Ya hay un enriquecimiento de Spotify en marcha. Me lo salto.")
+                    return 0
+                run_recent_only(conn, lambda: make_spotify_client(
+                    conn, env["SPOTIFY_CLIENT_ID"], env["SPOTIFY_CLIENT_SECRET"], env["SPOTIFY_REFRESH_TOKEN"]))
+            return 0
+
+        if args.command == "report-recent":
+            from datetime import datetime
+            from zoneinfo import ZoneInfo
+
+            from .recent import coverage
+            since = datetime.fromisoformat(args.since).replace(tzinfo=ZoneInfo("Europe/Madrid"))
+            c = coverage(conn, since)
+            log.info("Desde %s: %s scrobbles · %s emparejados con recently-played (%s %%) · "
+                     "%s llamadas, %s con las 50 completas (posible hueco)",
+                     args.since, _fmt(c["scrobbles"]), _fmt(c["emparejados"]), c["pct"],
+                     c["llamadas"], c["llamadas_con_50"])
+            log.info("Calibración: %s", c["calibracion"])
             return 0
 
         if args.command == "maintenance":

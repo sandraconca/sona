@@ -76,6 +76,12 @@ class FakeSpotify:
         if self.block_after is not None and self.requests_made > self.block_after:
             raise SpotifyBlocked(datetime.now(UTC) + timedelta(hours=3), 10800)
 
+    def get(self, path, **params):
+        # recently-played (paso 0 de run_spotify): sin escuchas en estos tests,
+        # y sin contar como petición para no alterar lo que miden
+        assert path == "/me/player/recently-played"
+        return {"items": []}
+
     def search_tracks(self, track_match, artist_match):
         self._count()
         self.searched.append(track_match)
