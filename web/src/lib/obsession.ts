@@ -67,10 +67,11 @@ export function obsessionLine(o: ObsessionDetail): string {
     parts.push(`Llevas ${o.extra.days_in_a_row} días seguidos escuchando a ${o.name}.`);
   }
   if (o.entity === "album" && o.extra.tracks_heard) {
+    const { tracks_heard: heard, total_tracks: total } = o.extra;
     parts.push(
-      o.extra.total_tracks
-        ? `Has escuchado ${o.extra.tracks_heard} de sus ${o.extra.total_tracks} canciones.`
-        : `Has escuchado ${o.extra.tracks_heard} de sus canciones.`,
+      total && heard >= total ? "Has escuchado el álbum entero."
+        : total ? `Has escuchado ${heard} de sus ${total} canciones.`
+        : `Has escuchado ${heard} de sus canciones.`,
     );
   }
   if (o.franja && o.franja_pct) {

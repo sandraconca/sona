@@ -39,6 +39,7 @@ describe("textos", () => {
     expect(obsessionLine(a)).toBe("Llevas 9 días seguidos escuchando a Nora Kai.");
     const al = { ...base, entity: "album" as const, franja: null, extra: { tracks_heard: 10, total_tracks: 11 } };
     expect(obsessionLine(al)).toBe("Has escuchado 10 de sus 11 canciones.");
+    expect(obsessionLine({ ...al, extra: { tracks_heard: 12, total_tracks: 12 } })).toBe("Has escuchado el álbum entero.");
   });
 });
 

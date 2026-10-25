@@ -39,7 +39,9 @@ function stats(o: ObsessionDetail): { v: string; l: string }[] {
   if (o.entity === "track" && o.extra.max_streak && o.extra.max_streak >= 2) {
     s.push({ v: fmtInt(o.extra.max_streak), l: "veces seguidas, su récord" });
   }
-  if (o.entity === "artist" && o.extra.days_in_a_row) s.push({ v: fmtInt(o.extra.days_in_a_row), l: "días seguidos" });
+  if (o.entity === "artist" && o.extra.days_in_a_row && o.extra.days_in_a_row >= 2) {
+    s.push({ v: fmtInt(o.extra.days_in_a_row), l: "días seguidos" });
+  }
   if (o.entity === "album" && o.extra.tracks_heard) {
     s.push({
       v: o.extra.total_tracks ? `${o.extra.tracks_heard} de ${o.extra.total_tracks}` : fmtInt(o.extra.tracks_heard),
