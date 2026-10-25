@@ -36,7 +36,9 @@ function stats(o: ObsessionDetail): { v: string; l: string }[] {
     o.weekly_avg > 0 ? { v: `${fmtDec1(o.ratio)}×`, l: "tu media semanal" } : { v: "Nueva", l: "sin escuchas en 90 días" },
     { v: `${fmtInt(o.share_pct)} %`, l: "de todo lo que escuchaste" },
   ];
-  if (o.entity === "track" && o.extra.max_streak) s.push({ v: fmtInt(o.extra.max_streak), l: "veces seguidas, su récord" });
+  if (o.entity === "track" && o.extra.max_streak && o.extra.max_streak >= 2) {
+    s.push({ v: fmtInt(o.extra.max_streak), l: "veces seguidas, su récord" });
+  }
   if (o.entity === "artist" && o.extra.days_in_a_row) s.push({ v: fmtInt(o.extra.days_in_a_row), l: "días seguidos" });
   if (o.entity === "album" && o.extra.tracks_heard) {
     s.push({
@@ -45,6 +47,19 @@ function stats(o: ObsessionDetail): { v: string; l: string }[] {
     });
   }
   return s;
+}
+
+function Stats({ o }: { o: ObsessionDetail }) {
+  return (
+    <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:mt-1 md:flex md:flex-wrap md:gap-9">
+      {stats(o).map((s) => (
+        <div key={s.l}>
+          <div className="text-[28px] font-extrabold leading-none tracking-[-0.035em] md:text-[40px]">{s.v}</div>
+          <div className="mt-1 text-xs text-heroe-texto-2 md:mt-1.5 md:text-[13px]">{s.l}</div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export async function ObsessionHero({ kind, today }: { kind: ObsessionEntity; today: string }) {
@@ -95,15 +110,10 @@ export async function ObsessionHero({ kind, today }: { kind: ObsessionEntity; to
             )}
           </div>
           {line && <p className="max-w-[520px] text-[13px] leading-normal text-heroe-texto-2 md:text-[15px]">{line}</p>}
+          {/* Cifras: en escritorio, dentro de esta columna (en móvil, debajo, en 2 columnas) */}
+          <div className="max-md:hidden"><Stats o={o} /></div>
         </div>
-        <div className="grid w-full grid-cols-2 gap-x-6 gap-y-4 md:flex md:w-auto md:flex-wrap md:gap-9">
-          {stats(o).map((s) => (
-            <div key={s.l}>
-              <div className="text-[28px] font-extrabold leading-none tracking-[-0.035em] md:text-[40px]">{s.v}</div>
-              <div className="mt-1 text-xs text-heroe-texto-2 md:mt-1.5 md:text-[13px]">{s.l}</div>
-            </div>
-          ))}
-        </div>
+        <div className="w-full md:hidden"><Stats o={o} /></div>
       </div>
     </article>
   );

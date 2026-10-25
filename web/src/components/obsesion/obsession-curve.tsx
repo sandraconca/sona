@@ -24,13 +24,18 @@ export async function ObsessionCurve({ kind, today }: { kind: ObsessionEntity; t
   const o = await getObsessionDetail(kind, today);
   if (!o) return null;
 
-  const vals = o.daily.map((d) => d.escuchas);
+  // Ventana: 30 días, salvo que el flechazo sea reciente; entonces empieza
+  // una semana antes de la primera escucha (mínimo 14 días a la vista).
+  const fi = o.daily.findIndex((d) => d.fecha === o.first_day);
+  const start = fi > 7 ? Math.min(fi - 7, o.daily.length - 14) : 0;
+  const daily = o.daily.slice(start);
+  const vals = daily.map((d) => d.escuchas);
   const n = vals.length;
   const slot = W / n;
   const bw = slot * 0.62;
   const max = Math.max(4, ...vals);
   const top = Math.ceil(max / 4) * 4;                       // escala redonda
-  const firstIndex = o.daily.findIndex((d) => d.fecha === o.first_day);
+  const firstIndex = daily.findIndex((d) => d.fecha === o.first_day);
   const peakIndex = vals.indexOf(Math.max(...vals));
   const xMid = (i: number) => i * slot + slot / 2;
   const yOf = (v: number) => H - (v / top) * (H - 6);
@@ -41,7 +46,11 @@ export async function ObsessionCurve({ kind, today }: { kind: ObsessionEntity; t
   let typicalPath: string | null = null;
   if (t && firstIndex >= 0) {
     const pts = [];
-    for (let i = firstIndex; i < n; i++) pts.push(`${xMid(i).toFixed(1)} ${yOf(t.curve[i - firstIndex] * t.scale).toFixed(1)}`);
+    // Se compara la FORMA: la típica se escala al máximo diario de esta obsesión
+    const scale = Math.max(...vals.slice(firstIndex));
+    for (let i = firstIndex; i < n && i - firstIndex < t.curve.length; i++) {
+      pts.push(`${xMid(i).toFixed(1)} ${yOf(t.curve[i - firstIndex] * scale).toFixed(1)}`);
+    }
     typicalPath = `M${pts.join(" L")}`;
   }
   const versus = t ? versusTypical(vals, firstIndex, t.curve) : null;
@@ -64,14 +73,15 @@ export async function ObsessionCurve({ kind, today }: { kind: ObsessionEntity; t
   const marks: { i: number; title: string; sub: string; pos: "start" | "mid" | "end" }[] = [];
   if (firstIndex >= 0) marks.push({ i: firstIndex, title: "Flechazo", sub: `${shortDay(o.first_day)} · primera escucha`, pos: "start" });
   if (vals[peakIndex] > 0 && peakIndex !== n - 1 && Math.abs(peakIndex - firstIndex) > 4) {
-    marks.push({ i: peakIndex, title: "Pico", sub: `${shortDay(o.daily[peakIndex].fecha)} · ${vals[peakIndex]} escuchas`, pos: "mid" });
+    marks.push({ i: peakIndex, title: "Pico", sub: `${shortDay(daily[peakIndex].fecha)} · ${vals[peakIndex]} escuchas`, pos: "mid" });
   }
-  marks.push({ i: n - 1, title: "Hoy", sub: `día ${o.day_n}`, pos: "end" });
+  // "Hoy" solo si no queda encima de otra marca
+  if (marks.every((m) => n - 1 - m.i > 5)) marks.push({ i: n - 1, title: "Hoy", sub: `día ${o.day_n}`, pos: "end" });
   const pct = (i: number) => (xMid(i) / W) * 100;
 
   const aria =
-    `${LEGEND[kind]} del ${shortDay(o.daily[0].fecha)} al ${shortDay(o.daily[n - 1].fecha)}. ` +
-    `Máximo: ${vals[peakIndex]} escuchas el ${shortDay(o.daily[peakIndex].fecha)}.` +
+    `${LEGEND[kind]} del ${shortDay(daily[0].fecha)} al ${shortDay(daily[n - 1].fecha)}. ` +
+    `Máximo: ${vals[peakIndex]} escuchas el ${shortDay(daily[peakIndex].fecha)}.` +
     (typicalPath ? " La línea discontinua es tu obsesión típica, alineada con su primera escucha." : "");
 
   return (
@@ -129,7 +139,7 @@ export async function ObsessionCurve({ kind, today }: { kind: ObsessionEntity; t
                 // Antes del flechazo, más apagado
                 opacity={firstIndex >= 0 && i < firstIndex ? 0.3 : 1}
               >
-                <title>{`${shortDay(o.daily[i].fecha)}: ${fmtInt(v)} escuchas`}</title>
+                <title>{`${shortDay(daily[i].fecha)}: ${fmtInt(v)} escuchas`}</title>
               </rect>
             );
           })}
@@ -145,19 +155,23 @@ export async function ObsessionCurve({ kind, today }: { kind: ObsessionEntity; t
           ))}
         </svg>
         <div aria-hidden="true" className="relative mt-1.5 h-[22px] border-t border-eje">
-          {[0, 7, 14, 21, n - 1].map((i) => (
-            <span key={i} className="absolute top-1.5 -translate-x-1/2 text-xs text-texto-2" style={{ left: `${pct(i)}%` }}>
-              {shortDay(o.daily[i].fecha)}
+          {[0, Math.round(n / 4), Math.round(n / 2), Math.round((3 * n) / 4), n - 1].map((i, j, all) => (
+            <span
+              key={i}
+              className={`absolute top-1.5 whitespace-nowrap text-xs text-texto-2 ${j === 0 ? "" : j === all.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
+              style={{ left: j === 0 ? 0 : j === all.length - 1 ? "100%" : `${pct(i)}%` }}
+            >
+              {shortDay(daily[i].fecha)}
             </span>
           ))}
         </div>
       </div>
 
       <table className="sr-only">
-        <caption>{LEGEND[kind]} de los últimos 30 días</caption>
+        <caption>{LEGEND[kind]} día a día</caption>
         <thead><tr><th scope="col">Día</th><th scope="col">Escuchas</th></tr></thead>
         <tbody>
-          {o.daily.map((d) => (
+          {daily.map((d) => (
             <tr key={d.fecha}><th scope="row">{shortDay(d.fecha)}</th><td>{d.escuchas}</td></tr>
           ))}
         </tbody>
