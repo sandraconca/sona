@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sona v3 · Géneros</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="background-color: {{t.bg}}; background-image: {{t.ambient}}; background-repeat: no-repeat; color: {{t.text}}; font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased">
+
+<header style="background: {{t.glass}}; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border-bottom: 1px solid {{t.divider}}">
+<div style="max-width: 1220px; margin: 0 auto; padding: 10px 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px">
+<a href="#" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: {{t.text}}; min-height: 44px">
+<svg width="21" height="26" viewBox="20 15 60 74" aria-hidden="true"><path d="M71 30 C64 20 39 21 39 36 C39 50 71 47 71 62 C71 76 49 79 41 70" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="30" cy="78" r="7" fill="{{t.accent}}"></circle></svg>
+<span style="font-size: 20px; font-weight: 700; letter-spacing: -0.03em">Sona</span>
+</a>
+<nav aria-label="Secciones" style="display: flex; flex-wrap: wrap; gap: 2px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<sc-if value="{{n.active}}" hint-placeholder-val="{{false}}">
+<a href="#" aria-current="page" style="display: flex; align-items: center; min-height: 40px; padding: 0 15px; border-radius: 999px; background: {{t.raised}}; text-decoration: none; color: {{t.text}}; font-size: 14px; font-weight: 600">{{n.label}}</a>
+</sc-if>
+<sc-if value="{{n.inactive}}" hint-placeholder-val="{{true}}">
+<a href="#" style="display: flex; align-items: center; min-height: 40px; padding: 0 15px; border-radius: 999px; text-decoration: none; color: {{t.text2}}; font-size: 14px; font-weight: 500">{{n.label}}</a>
+</sc-if>
+</sc-for>
+</nav>
+<div style="display: flex; align-items: center; gap: 10px">
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 4px 14px 4px 4px; border-radius: 999px; background: {{t.raised}}; text-decoration: none; color: {{t.text}}; min-height: 44px; box-sizing: border-box">
+<img src="/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f" alt="" style="width: 36px; height: 36px; border-radius: 8px; object-fit: cover; display: block">
+<span style="display: flex; flex-direction: column; line-height: 1.25">
+<span style="font-size: 11px; color: {{t.text2}}">Ahora suena</span>
+<span style="font-size: 13px; font-weight: 600">Sal <span style="font-weight: 400; color: {{t.text2}}">· Marea Baja</span></span>
+</span>
+</a>
+<button aria-label="Cuenta y ajustes" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: {{t.raised}}; color: {{t.text}}; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">S</button>
+</div>
+</div>
+</header>
+
+<div style="max-width: 1220px; margin: 0 auto; padding: 40px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 32px">
+
+<section aria-label="Periodo" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+<div>
+<p style="margin: 0 0 6px; font-size: 14px; font-weight: 500; color: {{t.text2}}">1 – 24 de octubre de 2026</p>
+<h1 style="margin: 0; font-size: 36px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1">Géneros de octubre</h1>
+<p style="margin: 10px 0 0; font-size: 16px; color: {{t.text2}}">El indie le quita al pop el primer puesto que perdió en septiembre.</p>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<button aria-label="Periodo anterior" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: {{t.raised}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+<button aria-label="Periodo siguiente" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: {{t.raised}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+<div role="group" aria-label="Escala de tiempo" style="display: flex; padding: 3px; background: {{t.raised}}; border-radius: 999px">
+<button aria-pressed="false" style="min-height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; font-family: inherit; font-size: 14px; font-weight: 500; color: {{t.text2}}; cursor: pointer">Semana</button>
+<button aria-pressed="true" style="min-height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: {{t.segActive}}; box-shadow: {{t.segShadow}}; font-family: inherit; font-size: 14px; font-weight: 600; color: {{t.text}}; cursor: pointer">Mes</button>
+<button aria-pressed="false" style="min-height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; font-family: inherit; font-size: 14px; font-weight: 500; color: {{t.text2}}; cursor: pointer">Año</button>
+<button aria-pressed="false" style="min-height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; font-family: inherit; font-size: 14px; font-weight: 500; color: {{t.text2}}; cursor: pointer">Siempre</button>
+</div>
+</div>
+</section>
+
+<section aria-label="Indicadores de género" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px">
+<div style="background: {{t.surface}}; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 500; color: {{t.text2}}">Variedad</span>
+<span style="font-size: 38px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05">68<span style="font-size: 20px; font-weight: 600; color: {{t.text2}}"> / 100</span></span>
+<span style="font-size: 13px; color: {{t.text2}}"><span style="font-weight: 600; color: {{t.text}}">▲ 6</span> · más variado que el 72 % de tus meses</span>
+</div>
+<div style="background: {{t.surface}}; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 500; color: {{t.text2}}">Macrogéneros que sonaron</span>
+<span style="font-size: 38px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05">9<span style="font-size: 20px; font-weight: 600; color: {{t.text2}}"> de 11</span></span>
+<span style="font-size: 13px; color: {{t.text2}}">Sin reggae ni bandas sonoras</span>
+</div>
+<div style="background: {{t.surface}}; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 500; color: {{t.text2}}">Microgéneros distintos</span>
+<span style="font-size: 38px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05">84</span>
+<span style="font-size: 13px; color: {{t.text2}}"><span style="font-weight: 600; color: {{t.text}}">▲ 11</span> · 73 en septiembre</span>
+</div>
+<div style="background: {{t.surface}}; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 500; color: {{t.text2}}">Género en auge</span>
+<span style="font-size: 30px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2">Indie</span>
+<span style="font-size: 13px; color: {{t.text2}}"><span style="font-weight: 600; color: {{t.text}}">▲ 6 puntos</span> · tirado por Nora Kai</span>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+
+<section aria-labelledby="mix-h" style="flex: 1.25 1 520px; min-width: 0; background: {{t.surface}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box">
+<div>
+<h2 id="mix-h" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Tu mezcla</h2>
+<p style="margin: 4px 0 0; font-size: 14px; color: {{t.text2}}">Reparto de escuchas por macrogénero. Elige uno para ver su detalle.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="width: 84px; flex: none; font-size: 13px; font-weight: 600">Octubre</span>
+<div role="img" aria-label="{{mixAriaCur}}" style="flex: 1 1 auto; display: flex; height: 34px; border-radius: 8px; overflow: hidden; gap: 2px">
+<sc-for list="{{mixCur}}" as="s" hint-placeholder-count="7">
+<div title="{{s.title}}" style="width: {{s.w}}%; background: {{s.color}}; opacity: {{s.op}}; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: {{t.segText}}">{{s.label}}</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="width: 84px; flex: none; font-size: 13px; color: {{t.text2}}">Septiembre</span>
+<div role="img" aria-label="{{mixAriaPrev}}" style="flex: 1 1 auto; display: flex; height: 20px; border-radius: 6px; overflow: hidden; gap: 2px">
+<sc-for list="{{mixPrev}}" as="s" hint-placeholder-count="7">
+<div title="{{s.title}}" style="width: {{s.w}}%; background: {{s.color}}; opacity: {{s.opPrev}}"></div>
+</sc-for>
+</div>
+</div>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+<sc-for list="{{macros}}" as="m" hint-placeholder-count="7">
+<li style="border-top: 1px solid {{t.divider}}">
+<button aria-pressed="{{m.pressed}}" onClick="{{m.pick}}" style="width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 6px 10px; margin: 2px 0; border: 0; border-radius: 10px; background: {{m.rowBg}}; color: {{t.text}}; font-family: inherit; text-align: left; cursor: pointer">
+<span aria-hidden="true" style="width: 12px; height: 12px; flex: none; border-radius: 4px; background: {{m.color}}"></span>
+<span style="flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: {{m.weight}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.name}}</span>
+<span style="width: 52px; flex: none; text-align: right; font-size: 15px; font-weight: 700">{{m.cur}} %</span>
+<span style="width: 92px; flex: none; text-align: right; font-size: 13px; color: {{t.text2}}">{{m.delta}}</span>
+</button>
+</li>
+</sc-for>
+</ul>
+</section>
+
+<section aria-labelledby="det-h" style="flex: 1 1 400px; min-width: 0; position: relative; overflow: hidden; border-radius: 20px; background: {{t.surface}}; box-sizing: border-box">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: {{det.glow}}"></div>
+<div style="position: relative; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div>
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: {{t.text2}}">Macrogénero</span>
+<h2 id="det-h" style="margin: 6px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.08">{{det.name}}</h2>
+<p style="margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: {{t.text2}}">{{det.insight}}</p>
+</div>
+<div style="display: flex; gap: 28px; flex-wrap: wrap">
+<div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">{{det.cur}} %</div><div style="margin-top: 4px; font-size: 13px; color: {{t.text2}}">de octubre</div></div>
+<div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">{{det.ever}} %</div><div style="margin-top: 4px; font-size: 13px; color: {{t.text2}}">desde 2017</div></div>
+<div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">{{det.peak}}</div><div style="margin-top: 4px; font-size: 13px; color: {{t.text2}}">su mejor momento</div></div>
+</div>
+<sc-if value="{{det.hasArtists}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: {{t.text2}}">Quién lo pone este mes</h3>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{det.artists}}" as="a" hint-placeholder-count="3">
+<li style="display: flex; align-items: center; gap: 12px">
+<img src="{{a.img}}" alt="{{a.alt}}" style="width: 44px; height: 44px; flex: none; border-radius: 999px; object-fit: cover; display: block">
+<span style="flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{a.name}}</span>
+<span style="flex: none; font-size: 13px; color: {{t.text2}}"><span style="font-weight: 700; color: {{t.text}}">{{a.plays}}</span> escuchas</span>
+</li>
+</sc-for>
+</ol>
+</div>
+</sc-if>
+<sc-if value="{{det.hasBreakdown}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: {{t.text2}}">Qué hay dentro</h3>
+<sc-for list="{{det.breakdown}}" as="b" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; font-size: 14px">
+<span style="width: 190px; flex: none">{{b.name}}</span>
+<span aria-hidden="true" style="flex: 1 1 auto; height: 8px; border-radius: 4px; background: {{t.raised}}; overflow: hidden"><span style="display: block; width: {{b.w}}%; height: 100%; background: {{det.color}}"></span></span>
+<span style="width: 40px; flex: none; text-align: right; font-weight: 600">{{b.pct}} %</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: {{t.text2}}">Sus microgéneros</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{det.tags}}" as="g" hint-placeholder-count="4">
+<span style="padding: 7px 12px; border-radius: 999px; background: {{t.raised}}; font-size: 13px; font-weight: 500">{{g}}</span>
+</sc-for>
+</div>
+</div>
+</div>
+</section>
+
+</div>
+
+<section aria-labelledby="rio-h" style="background: {{t.surface}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div>
+<h2 id="rio-h" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Tus géneros a lo largo de los años</h2>
+<p style="margin: 4px 0 0; font-size: 14px; color: {{t.text2}}">Escuchas por trimestre desde julio de 2017. El grosor de cada banda es lo que escuchaste de ese género.</p>
+</div>
+<div role="group" aria-label="Escala del gráfico" style="display: flex; padding: 3px; background: {{t.raised}}; border-radius: 999px">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="2">
+<button aria-pressed="{{v.pressed}}" onClick="{{v.pick}}" style="min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: {{v.bg}}; box-shadow: {{v.shadow}}; font-family: inherit; font-size: 13px; font-weight: {{v.weight}}; color: {{v.color}}; cursor: pointer">{{v.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="position: relative; padding-top: 44px">
+<sc-for list="{{eras}}" as="e" hint-placeholder-count="4">
+<div style="position: absolute; top: 0; left: {{e.x}}%; transform: {{e.shift}}; display: flex; flex-direction: column; align-items: {{e.align}}; gap: 2px; white-space: nowrap">
+<span style="font-size: 12px; font-weight: 700">{{e.title}}</span>
+<span style="font-size: 12px; color: {{t.text2}}">{{e.sub}}</span>
+</div>
+</sc-for>
+<svg role="img" aria-label="{{streamAria}}" viewBox="0 0 1000 300" preserveAspectRatio="none" style="display: block; width: 100%; height: 300px">
+<sc-for list="{{bands}}" as="b" hint-placeholder-count="7">
+<path d="{{b.d}}" fill="{{b.color}}" fill-opacity="{{b.op}}" stroke="{{t.surface}}" stroke-width="1" vector-effect="non-scaling-stroke"><title>{{b.name}}</title></path>
+</sc-for>
+<sc-for list="{{eras}}" as="e" hint-placeholder-count="4">
+<line x1="{{e.vx}}" x2="{{e.vx}}" y1="0" y2="300" stroke="{{t.text}}" stroke-opacity="0.5" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"></line>
+</sc-for>
+</svg>
+<div aria-hidden="true" style="position: relative; height: 22px; margin-top: 8px; border-top: 1px solid {{t.axis}}">
+<sc-for list="{{years}}" as="y" hint-placeholder-count="9">
+<span style="position: absolute; top: 6px; left: {{y.x}}%; transform: translateX(-50%); font-size: 12px; color: {{t.text2}}">{{y.label}}</span>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 18px">
+<sc-for list="{{macros}}" as="m" hint-placeholder-count="7">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: {{t.text2}}"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: {{m.color}}"></span>{{m.name}}</span>
+</sc-for>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+
+<section aria-labelledby="dia-h" style="flex: 1.3 1 520px; min-width: 0; background: {{t.surface}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+<div>
+<h2 id="dia-h" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Tu día en géneros</h2>
+<p style="margin: 4px 0 0; font-size: 14px; color: {{t.text2}}">Por la mañana manda el indie; por la noche la electrónica se triplica.</p>
+</div>
+<sc-for list="{{franjas}}" as="f" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="width: 108px; flex: none; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600">{{f.name}}</span>
+<span style="font-size: 12px; color: {{t.text2}}">{{f.hours}}</span>
+</span>
+<sc-if value="{{f.has}}" hint-placeholder-val="{{true}}">
+<div role="img" aria-label="{{f.aria}}" style="flex: 1 1 auto; display: flex; height: 26px; border-radius: 7px; overflow: hidden; gap: 2px">
+<sc-for list="{{f.segs}}" as="s" hint-placeholder-count="7">
+<div title="{{s.title}}" style="width: {{s.w}}%; background: {{s.color}}; opacity: {{s.op}}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: {{t.segText}}">{{s.label}}</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{f.empty}}" hint-placeholder-val="{{false}}">
+<span style="flex: 1 1 auto; height: 26px; display: flex; align-items: center; padding: 0 12px; border-radius: 7px; border: 1px dashed {{t.axis}}; font-size: 13px; color: {{t.text2}}">Sin escuchas este mes</span>
+</sc-if>
+</div>
+</sc-for>
+</section>
+
+<section aria-labelledby="tags-h" style="flex: 1 1 400px; min-width: 0; background: {{t.surface}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+<div>
+<h2 id="tags-h" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Microgéneros del mes</h2>
+<p style="margin: 4px 0 0; font-size: 14px; color: {{t.text2}}">Etiquetas de Last.fm de lo que escuchaste, con su movimiento frente a septiembre.</p>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{tags}}" as="g" hint-placeholder-count="12">
+<li title="{{g.title}}" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: {{t.raised}}">
+<span style="font-size: {{g.size}}px; font-weight: 600">{{g.name}}</span>
+<span style="font-size: 12px; color: {{t.text2}}">{{g.plays}}</span>
+<span style="font-size: 11px; font-weight: 700; color: {{g.moveColor}}">{{g.move}}</span>
+</li>
+</sc-for>
+</ol>
+</section>
+
+</div>
+
+<footer style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.5; color: {{t.text2}}; border-top: 1px solid {{t.divider}}; padding-top: 16px">
+<span>Cada artista cuenta en un solo macrogénero (el principal). Variedad = índice de Shannon sobre macrogéneros, de 0 a 100.</span>
+<span>Datos e imágenes de ejemplo · tags de Last.fm</span>
+</footer>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"modo":{"editor":"enum","options":["Oscuro","Claro"],"default":"Oscuro","section":"Estilo"},"$preview":{"width":1440,"height":2180}}'>
+class Component extends DCLogic {
+  state = { sel: 'indie', view: 'abs' };
+
+  renderVals() {
+    const claro = (this.props.modo ?? 'Oscuro') === 'Claro';
+    const t = claro ? {
+      bg: '#F7F7F9', surface: '#FFFFFF', raised: '#EEEEF1',
+      text: '#151518', text2: '#66666D', divider: '#E3E3E7', axis: '#C7C7CC',
+      accent: '#D81F41', accentText: '#C41A3A', segText: '#FFFFFF',
+      segActive: '#FFFFFF', segShadow: '0 1px 3px rgba(0,0,0,0.14)', glass: 'rgba(247,247,249,0.80)',
+      ambient: 'radial-gradient(900px 380px at 12% -5%, rgba(79,91,213,0.14), transparent 70%), radial-gradient(700px 340px at 75% -5%, rgba(242,179,160,0.22), transparent 70%)'
+    } : {
+      bg: '#0B0B0D', surface: '#1C1C1E', raised: '#2C2C2E',
+      text: '#FFFFFF', text2: '#A1A1A6', divider: '#38383B', axis: '#48484A',
+      accent: '#FA2D48', accentText: '#FF6482', segText: '#0B0B0D',
+      segActive: '#636366', segShadow: 'none', glass: 'rgba(22,22,24,0.78)',
+      ambient: 'radial-gradient(900px 380px at 12% -5%, rgba(142,155,255,0.26), transparent 70%), radial-gradient(700px 340px at 75% -5%, rgba(242,179,160,0.14), transparent 70%)'
+    };
+
+    // Paleta categórica de macrogéneros (fija en toda la app). Distinta en
+    // claridad además de en tono; en oscuro el texto encima va en negro y en
+    // claro en blanco, ambos ≥ 4,5:1.
+    const C = claro
+      ? { pop: '#D81F41', indie: '#4F5BD5', elec: '#0F7A8A', folk: '#4C7A22', rock: '#A9532C', lat: '#8344C8', resto: '#6E6E73' }
+      : { pop: '#FF6482', indie: '#8E9BFF', elec: '#3FB8C9', folk: '#9CCB6B', rock: '#F2B497', lat: '#B07CE8', resto: '#8E8E93' };
+
+    const nav = ['Resumen', 'Tops', 'Reloj', 'Géneros', 'Obsesión', 'Descubrir', 'Viaje en el tiempo']
+      .map((label, i) => ({ label, active: i === 3, inactive: i !== 3 }));
+
+    const IMG = {
+      nora: '/_blob/128b903c62d901e5dea30f50e58b90f7', marea: '/_blob/6522bafd89cf5bc03d452c622ae36282',
+      lumen: '/_blob/21c8f0c322b5b9267aec933ff8e76bb9', faros: '/_blob/83714b2495ca688653825cc71e12cc91',
+      quiet: '/_blob/0f5d6f2731ac14fd35c6279d83aa3917', bruma: '/_blob/0c3edea8773b85c23d54a824a262479d',
+      cardo: '/_blob/fab661034a93ca1512a538fb970f0029', ilse: '/_blob/93714763929e5d777109f0d2c32869b8',
+      otto: '/_blob/824c0dd821b26a1f0d837ffde95a773a', polar: '/_blob/4653397c92a348a1826621f92c1f146e',
+      cVerano: '/_blob/252044ed86a434a17eeea8380d45312c', cSal: '/_blob/a0dbcaf9ec391ee7c7ff6f638ee83fbd',
+      cLate: '/_blob/4fa29a3ff6dc1fac5b6b49f71c9c7f35'
+    };
+
+    // id, nombre, % octubre, % septiembre, % desde 2017, mejor momento, frase, artistas, tags
+    const M = [
+      { id: 'indie', name: 'Indie y alternativa', cur: 33, prev: 27, ever: 29, peak: '3T 2026',
+        insight: 'Sube 6 puntos y vuelve a ser tu género nº 1. Nora Kai pone ella sola el 40 % del indie de octubre.',
+        artists: [['Nora Kai', IMG.nora, 64], ['The Quiet Hours', IMG.quiet, 33], ['Bruma Norte', IMG.bruma, 21]],
+        tags: ['dream pop', 'indie pop', 'bedroom pop', 'shoegaze'] },
+      { id: 'pop', name: 'Pop', cur: 28, prev: 32, ever: 31, peak: '1T 2024',
+        insight: 'Baja 4 puntos, pero sigue siendo tu género más escuchado si miras todos estos años.',
+        artists: [['Marea Baja', IMG.marea, 51], ['Otto & Lía', IMG.otto, 26], ['Ilse Montero', IMG.ilse, 19]],
+        tags: ['electropop', 'synthpop', 'art pop', 'pop español'] },
+      { id: 'elec', name: 'Electrónica y baile', cur: 12, prev: 9, ever: 9, peak: '3T 2019',
+        insight: 'Casi todo de noche: el 61 % de su escucha cae entre las 20 y las 24 h.',
+        artists: [['Lumen Vale', IMG.lumen, 47], ['Polar Disco', IMG.polar, 30]],
+        tags: ['nu disco', 'synthwave', 'house', 'french touch'] },
+      { id: 'folk', name: 'Folk, country y cantautor', cur: 7, prev: 8, ever: 5, peak: '1T 2023',
+        insight: 'Tu género de mañanas: el 70 % de sus escuchas son antes de las 14 h.',
+        artists: [['Cardo', IMG.cardo, 17]],
+        tags: ['folk pop', 'cantautor', 'indie folk'] },
+      { id: 'rock', name: 'Rock y punk', cur: 6, prev: 7, ever: 5, peak: '3T 2017',
+        insight: 'Era tu género principal en 2017; hoy suena sobre todo con Los Faros.',
+        artists: [['Los Faros', IMG.faros, 39]],
+        tags: ['indie rock', 'post-punk', 'garage rock'] },
+      { id: 'lat', name: 'Latina, urbana y flamenco', cur: 5, prev: 6, ever: 5, peak: '3T 2021',
+        insight: 'Vive de veranos: en julio y agosto se duplica cada año desde 2021.',
+        artists: [['Brisa Roja', '/_blob/df95d121d37bd895e728e753135ca5cf', 14]],
+        tags: ['pop latino', 'nuevo flamenco', 'reggaeton'] },
+      { id: 'resto', name: 'Resto de géneros', cur: 9, prev: 11, ever: 16, peak: '2T 2018',
+        insight: 'Hip hop, R&B, ambient y todo lo que no encaja en los seis grandes.',
+        breakdown: [['Hip hop y rap', 4], ['R&B, soul y jazz', 3], ['Ambient, experimental y clásica', 1], ['Otros y sin género', 1]],
+        tags: ['neo soul', 'lo-fi', 'trip hop', 'ambient'] }
+    ];
+    const sel = this.state.sel;
+    const pickOp = (id) => (id === sel ? 1 : 0.38);
+
+    const macros = M.map((m) => {
+      const d = m.cur - m.prev;
+      return {
+        name: m.name, cur: m.cur, color: C[m.id],
+        delta: d > 0 ? '▲ ' + d + ' pts' : d < 0 ? '▼ ' + Math.abs(d) + ' pts' : '= igual',
+        pressed: m.id === sel ? 'true' : 'false', weight: m.id === sel ? 700 : 500,
+        rowBg: m.id === sel ? t.raised : 'transparent',
+        pick: () => this.setState({ sel: m.id })
+      };
+    });
+    const seg = (key, pctKey) => M.map((m) => ({
+      w: m[key], color: C[m.id], op: pickOp(m.id), opPrev: m.id === sel ? 0.9 : 0.3,
+      label: m[key] >= 7 ? m[key] + ' %' : '', title: m.name + ': ' + m[key] + ' %'
+    }));
+    const mixCur = seg('cur');
+    const mixPrev = seg('prev');
+    const mixAriaCur = 'Octubre: ' + M.map((m) => m.name + ' ' + m.cur + ' %').join(', ');
+    const mixAriaPrev = 'Septiembre: ' + M.map((m) => m.name + ' ' + m.prev + ' %').join(', ');
+
+    const m0 = M.find((m) => m.id === sel) || M[0];
+    const det = {
+      name: m0.name, cur: m0.cur, ever: m0.ever, peak: m0.peak, insight: m0.insight, color: C[m0.id],
+      glow: 'radial-gradient(520px 260px at 100% 0%, ' + C[m0.id] + (claro ? '24' : '33') + ', transparent 70%)',
+      hasArtists: !!m0.artists, hasBreakdown: !!m0.breakdown,
+      artists: (m0.artists || []).map(([name, img, plays]) => ({ name, img, plays, alt: 'Foto de ' + name })),
+      breakdown: (m0.breakdown || []).map(([name, pct]) => ({ name, pct, w: Math.round((pct / 4) * 100) })),
+      tags: m0.tags
+    };
+
+    // ---- Río de géneros: trimestres de 3T 2017 a 4T 2026 (38 puntos) ----
+    const n = 38;
+    const g = (x, mu, s) => Math.exp(-((x - mu) ** 2) / (2 * s * s));
+    const order = ['resto', 'folk', 'rock', 'indie', 'pop', 'elec', 'lat'];
+    const rows = [];
+    for (let i = 0; i < n; i++) {
+      const y = 2017.5 + i * 0.25;
+      const raw = {
+        rock: 0.04 + 0.26 * g(y, 2017.4, 1.6),
+        indie: 0.18 + 0.12 * g(y, 2017.8, 1.3) + 0.10 * g(y, 2021.8, 0.9) + 0.17 * g(y, 2026.6, 1.5),
+        elec: 0.06 + 0.24 * g(y, 2019.6, 0.7),
+        pop: 0.10 + 0.24 * g(y, 2023.8, 1.3),
+        lat: 0.03 + 0.16 * g(y, 2021.6, 0.42),
+        folk: 0.05 + 0.06 * g(y, 2023.1, 0.55),
+        resto: 0.09 + 0.012 * Math.sin(i * 1.3)
+      };
+      const sum = order.reduce((a, k) => a + raw[k], 0);
+      const vol = 2200 + 450 * g(y, 2020.3, 0.8) + 3300 / (1 + Math.exp(-(y - 2024.9) * 3)) + 160 * Math.sin(i * 1.7);
+      const row = { vol };
+      order.forEach((k) => { row[k] = raw[k] / sum; });
+      rows.push(row);
+    }
+    const H = 300;
+    const maxVol = Math.max(...rows.map((r) => r.vol));
+    const abs = this.state.view === 'abs';
+    const X = (i) => (i / (n - 1)) * 1000;
+    const tops = {}; const bots = {};
+    order.forEach((k) => { tops[k] = []; bots[k] = []; });
+    rows.forEach((r, i) => {
+      const total = abs ? (r.vol / maxVol) * H * 0.94 : H;
+      let y0 = abs ? (H + total) / 2 : H;
+      order.forEach((k) => {
+        const h = r[k] * total;
+        bots[k].push([X(i), y0]);
+        tops[k].push([X(i), y0 - h]);
+        y0 -= h;
+      });
+    });
+    const f = (v) => v.toFixed(1);
+    const curve = (pts, start) => {
+      let d = start + f(pts[0][0]) + ' ' + f(pts[0][1]);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+        const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+        const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+        d += ' C' + f(c1[0]) + ' ' + f(c1[1]) + ' ' + f(c2[0]) + ' ' + f(c2[1]) + ' ' + f(p2[0]) + ' ' + f(p2[1]);
+      }
+      return d;
+    };
+    const names = Object.fromEntries(M.map((m) => [m.id, m.name]));
+    const bands = order.map((k) => ({
+      name: names[k], color: C[k], op: k === sel ? 1 : 0.32,
+      d: curve(tops[k], 'M') + ' ' + curve(bots[k].slice().reverse(), 'L') + ' Z'
+    }));
+    const xPct = (year) => ((year - 2017.5) * 4) / (n - 1) * 100;
+    const eras = [
+      [2019.6, 'Tu año electrónico', '2019 · Club Sótano'],
+      [2021.6, 'Verano latino', 'julio–septiembre de 2021'],
+      [2023.8, 'El pop toma el mando', '2023–2024 · Marea Baja'],
+      [2025.9, 'Vuelta al indie', '2025 – hoy · Nora Kai']
+    ].map(([y, title, sub], i, arr) => {
+      const x = xPct(y);
+      const last = i === arr.length - 1;
+      return { x: x.toFixed(2), vx: (x * 10).toFixed(1), title, sub,
+        shift: last ? 'translateX(-100%)' : 'translateX(-50%)', align: last ? 'flex-end' : 'center' };
+    });
+    const years = [];
+    for (let y = 2018; y <= 2026; y++) years.push({ label: String(y), x: xPct(y).toFixed(2) });
+    const views = [['abs', 'Escuchas'], ['pct', 'Porcentaje']].map(([id, label]) => {
+      const on = this.state.view === id;
+      return { label, pressed: on ? 'true' : 'false', bg: on ? t.segActive : 'transparent', shadow: on ? t.segShadow : 'none',
+        weight: on ? 600 : 500, color: on ? t.text : t.text2, pick: () => this.setState({ view: id }) };
+    });
+    const streamAria = 'Gráfico de río con tus escuchas por macrogénero y trimestre desde 2017. ' +
+      'El rock y el indie dominan en 2017, la electrónica tiene su pico en 2019, lo latino en el verano de 2021, ' +
+      'el pop manda en 2023 y 2024 y el indie vuelve a ser el primero desde 2025.';
+
+    // ---- Tu día en géneros (franjas) ----
+    const FR = [
+      ['Mañana', '08 – 14 h', { indie: 41, pop: 26, folk: 12, elec: 4, rock: 7, lat: 3, resto: 7 }],
+      ['Tarde', '14 – 20 h', { indie: 32, pop: 30, folk: 6, elec: 9, rock: 7, lat: 7, resto: 9 }],
+      ['Noche', '20 – 24 h', { indie: 26, pop: 26, folk: 3, elec: 26, rock: 4, lat: 5, resto: 10 }],
+      ['Madrugada', '00 – 08 h', null]
+    ];
+    const franjas = FR.map(([name, hours, mix]) => ({
+      name, hours, has: !!mix, empty: !mix,
+      aria: mix ? name + ': ' + M.map((m) => m.name + ' ' + mix[m.id] + ' %').join(', ') : '',
+      segs: mix ? M.map((m) => ({ w: mix[m.id], color: C[m.id], op: pickOp(m.id),
+        label: mix[m.id] >= 9 ? mix[m.id] + ' %' : '', title: name + ' · ' + m.name + ': ' + mix[m.id] + ' %' })) : []
+    }));
+
+    // ---- Microgéneros (tags) ----
+    const TG = [['dream pop', 214, '▲'], ['indie pop', 198, '='], ['electropop', 151, '▼'], ['bedroom pop', 96, 'NUEVO'],
+      ['shoegaze', 88, '▲'], ['synthpop', 80, '▼'], ['nu disco', 74, '▲'], ['folk pop', 61, '='],
+      ['pop español', 58, '▼'], ['art pop', 52, '▲'], ['post-punk', 41, '▼'], ['cantautor', 39, 'NUEVO']];
+    const tagTitle = (m) => m === 'NUEVO' ? 'Nuevo en tu top de etiquetas' : m === '=' ? 'Igual que en septiembre' : m === '▲' ? 'Sube frente a septiembre' : 'Baja frente a septiembre';
+    const tags = TG.map(([name, plays, move], i) => ({
+      name, plays, move, title: name + ' · ' + plays + ' escuchas · ' + tagTitle(move),
+      size: i < 3 ? 17 : i < 7 ? 15 : 14, moveColor: move === 'NUEVO' ? t.accentText : t.text2
+    }));
+
+    return { t, nav, macros, mixCur, mixPrev, mixAriaCur, mixAriaPrev, det, bands, eras, years, views, streamAria, franjas, tags };
+  }
+}
+</script>
+</body>
+</html>

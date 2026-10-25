@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sona v3 · Obsesión</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="background-color: {{t.bg}}; background-image: {{t.ambient}}; background-repeat: no-repeat; color: {{t.text}}; font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased">
+
+<header style="background: {{t.glass}}; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border-bottom: 1px solid {{t.divider}}">
+<div style="max-width: 1220px; margin: 0 auto; padding: 10px 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px">
+<a href="#" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: {{t.text}}; min-height: 44px">
+<svg width="21" height="26" viewBox="20 15 60 74" aria-hidden="true"><path d="M71 30 C64 20 39 21 39 36 C39 50 71 47 71 62 C71 76 49 79 41 70" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="30" cy="78" r="7" fill="{{t.accent}}"></circle></svg>
+<span style="font-size: 20px; font-weight: 700; letter-spacing: -0.03em">Sona</span>
+</a>
+<nav aria-label="Secciones" style="display: flex; flex-wrap: wrap; gap: 2px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<sc-if value="{{n.active}}" hint-placeholder-val="{{false}}">
+<a href="#" aria-current="page" style="display: flex; align-items: center; min-height: 40px; padding: 0 15px; border-radius: 999px; background: {{t.raised}}; text-decoration: none; color: {{t.text}}; font-size: 14px; font-weight: 600">{{n.label}}</a>
+</sc-if>
+<sc-if value="{{n.inactive}}" hint-placeholder-val="{{true}}">
+<a href="#" style="display: flex; align-items: center; min-height: 40px; padding: 0 15px; border-radius: 999px; text-decoration: none; color: {{t.text2}}; font-size: 14px; font-weight: 500">{{n.label}}</a>
+</sc-if>
+</sc-for>
+</nav>
+<div style="display: flex; align-items: center; gap: 10px">
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 4px 14px 4px 4px; border-radius: 999px; background: {{t.raised}}; text-decoration: none; color: {{t.text}}; min-height: 44px; box-sizing: border-box">
+<img src="/_blob/5499d8a55d801631df177d517636ddda" alt="" style="width: 36px; height: 36px; border-radius: 8px; object-fit: cover; display: block">
+<span style="display: flex; flex-direction: column; line-height: 1.25">
+<span style="font-size: 11px; color: {{t.text2}}">Ahora suena</span>
+<span style="font-size: 13px; font-weight: 600">Septiembre otra vez <span style="font-weight: 400; color: {{t.text2}}">· Nora Kai</span></span>
+</span>
+</a>
+<button aria-label="Cuenta y ajustes" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: {{t.raised}}; color: {{t.text}}; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">S</button>
+</div>
+</div>
+</header>
+
+<div style="max-width: 1220px; margin: 0 auto; padding: 40px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 32px">
+
+<section aria-label="Tipo de obsesión" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+<div>
+<p style="margin: 0 0 6px; font-size: 14px; font-weight: 500; color: {{t.text2}}">Últimos 7 días · 18 – 24 de octubre de 2026</p>
+<h1 style="margin: 0; font-size: 36px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1">Tu obsesión del momento</h1>
+</div>
+<div role="group" aria-label="Qué obsesión ver" style="display: flex; padding: 3px; background: {{t.raised}}; border-radius: 999px">
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="3">
+<button aria-pressed="{{k.pressed}}" onClick="{{k.pick}}" style="min-height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: {{k.bg}}; box-shadow: {{k.shadow}}; font-family: inherit; font-size: 14px; font-weight: {{k.weight}}; color: {{k.color}}; cursor: pointer">{{k.label}}</button>
+</sc-for>
+</div>
+</section>
+
+<article aria-labelledby="obs-h" style="position: relative; overflow: hidden; border-radius: 24px; background: {{t.surface}}">
+<img src="{{o.img}}" alt="" aria-hidden="true" style="position: absolute; left: -10%; top: -40%; width: 120%; height: 180%; object-fit: cover; filter: blur(70px) saturate(1.25); opacity: 0.9">
+<div style="position: absolute; inset: 0; background: {{t.heroOverlay}}"></div>
+<div style="position: relative; padding: 36px; display: flex; flex-wrap: wrap; gap: 36px; align-items: center; color: {{t.heroText}}">
+<img src="{{o.img}}" alt="{{o.alt}}" style="width: 260px; height: 260px; flex: none; border-radius: {{o.radius}}; object-fit: cover; display: block; box-shadow: 0 24px 60px rgba(0,0,0,0.4)">
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<span style="align-self: flex-start; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: {{t.chip}}; font-size: 13px; font-weight: 700">{{o.status}}</span>
+<div>
+<h2 id="obs-h" style="margin: 0; font-size: 56px; font-weight: 800; letter-spacing: -0.04em; line-height: 1">{{o.title}}</h2>
+<p style="margin: 10px 0 0; font-size: 20px; font-weight: 500; color: {{t.heroText2}}">{{o.sub}}</p>
+</div>
+<p style="margin: 0; max-width: 520px; font-size: 15px; line-height: 1.5; color: {{t.heroText2}}">{{o.line}}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 36px; margin-top: 4px">
+<sc-for list="{{o.stats}}" as="s" hint-placeholder-count="4">
+<div>
+<div style="font-size: 40px; font-weight: 800; letter-spacing: -0.035em; line-height: 1">{{s.v}}</div>
+<div style="font-size: 13px; color: {{t.heroText2}}; margin-top: 5px">{{s.l}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</article>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+
+<section aria-labelledby="curva-h" style="flex: 1.7 1 600px; min-width: 0; background: {{t.surface}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div>
+<h2 id="curva-h" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Cómo va esta obsesión</h2>
+<p style="margin: 4px 0 0; max-width: 560px; font-size: 14px; line-height: 1.45; color: {{t.text2}}">Tus obsesiones duran de media 19 días y caen a la mitad 9 días después del pico. Esta va por el día 23 y sigue sin caer a la mitad: pinta a obsesión larga.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{t.text2}}">
+<span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: {{t.accent}}"></span>{{curveLegend}}</span>
+<span style="display: flex; align-items: center; gap: 8px"><svg width="18" height="12" aria-hidden="true"><line x1="0" y1="6" x2="18" y2="6" stroke="{{t.typical}}" stroke-width="2" stroke-dasharray="4 3"></line></svg>Tu obsesión típica</span>
+</div>
+</div>
+<div style="position: relative; padding-top: 40px">
+<sc-for list="{{marks}}" as="m" hint-placeholder-count="3">
+<div style="position: absolute; top: 0; left: {{m.x}}%; transform: {{m.shift}}; display: flex; flex-direction: column; align-items: {{m.align}}; gap: 1px; white-space: nowrap">
+<span style="font-size: 12px; font-weight: 700">{{m.title}}</span>
+<span style="font-size: 12px; color: {{t.text2}}">{{m.sub}}</span>
+</div>
+</sc-for>
+<svg role="img" aria-label="{{curveAria}}" viewBox="0 0 1000 220" preserveAspectRatio="none" style="display: block; width: 100%; height: 220px">
+<sc-for list="{{grid}}" as="gl" hint-placeholder-count="3">
+<line x1="0" x2="1000" y1="{{gl.y}}" y2="{{gl.y}}" stroke="{{t.divider}}" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+</sc-for>
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="30">
+<rect x="{{b.x}}" y="{{b.y}}" width="{{b.w}}" height="{{b.h}}" rx="3" fill="{{b.fill}}"><title>{{b.title}}</title></rect>
+</sc-for>
+<path d="{{typicalD}}" fill="none" stroke="{{t.typical}}" stroke-width="2" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"></path>
+<sc-for list="{{marks}}" as="m" hint-placeholder-count="3">
+<line x1="{{m.vx}}" x2="{{m.vx}}" y1="0" y2="220" stroke="{{t.text}}" stroke-opacity="0.45" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"></line>
+</sc-for>
+</svg>
+<div aria-hidden="true" style="position: relative; height: 22px; margin-top: 6px; border-top: 1px solid {{t.axis}}">
+<sc-for list="{{ticks}}" as="tk" hint-placeholder-count="5">
+<span style="position: absolute; top: 6px; left: {{tk.x}}%; transform: translateX(-50%); font-size: 12px; color: {{t.text2}}">{{tk.label}}</span>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="radar-h" style="flex: 1 1 340px; min-width: 0; background: {{t.surface}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box">
+<div>
+<h2 id="radar-h" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">En el radar</h2>
+<p style="margin: 4px 0 0; font-size: 14px; color: {{t.text2}}">Canciones que suben rápido. Puede que la siguiente obsesión esté aquí.</p>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+<sc-for list="{{radar}}" as="r" hint-placeholder-count="3">
+<li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid {{t.divider}}">
+<img src="{{r.img}}" alt="Portada de {{r.album}}" style="width: 52px; height: 52px; flex: none; border-radius: 8px; object-fit: cover; display: block">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
+<span style="font-size: 13px; color: {{t.text2}}">{{r.artist}} · {{r.plays}} escuchas</span>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px">
+<span role="img" aria-label="{{r.aria}}" style="display: flex; align-items: flex-end; gap: 3px; height: 22px">
+<sc-for list="{{r.spark}}" as="s" hint-placeholder-count="7">
+<span style="width: 5px; height: {{s.h}}px; border-radius: 2px; background: {{s.bg}}"></span>
+</sc-for>
+</span>
+<span style="font-size: 12px; font-weight: 700">▲ {{r.ratio}}</span>
+</span>
+</li>
+</sc-for>
+</ol>
+<p style="margin: auto 0 0; font-size: 12px; line-height: 1.5; color: {{t.text2}}">▲ = escuchas de los últimos 7 días frente a tu media semanal con esa canción.</p>
+</section>
+
+</div>
+
+<section aria-labelledby="hist-h" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div>
+<h2 id="hist-h" style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.025em">Tus obsesiones, mes a mes</h2>
+<p style="margin: 4px 0 0; font-size: 14px; color: {{t.text2}}">De las 12 últimas, <span style="font-weight: 700; color: {{t.text}}">5 siguen sonando</span> y 2 han vuelto después de olvidarlas.</p>
+</div>
+<div role="group" aria-label="Agrupar obsesiones" style="display: flex; padding: 3px; background: {{t.raised}}; border-radius: 999px">
+<button aria-pressed="false" style="min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; font-family: inherit; font-size: 13px; font-weight: 500; color: {{t.text2}}; cursor: pointer">Por semana</button>
+<button aria-pressed="true" style="min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: {{t.segActive}}; box-shadow: {{t.segShadow}}; font-family: inherit; font-size: 13px; font-weight: 600; color: {{t.text}}; cursor: pointer">Por mes</button>
+</div>
+</div>
+<div style="overflow-x: auto; padding-bottom: 6px">
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; gap: 14px; width: max-content">
+<sc-for list="{{history}}" as="h" hint-placeholder-count="12">
+<li style="width: 168px; flex: none; display: flex; flex-direction: column; gap: 8px">
+<div style="position: relative">
+<img src="{{h.img}}" alt="Portada de {{h.album}}" style="width: 168px; height: 168px; border-radius: 12px; object-fit: cover; display: block; opacity: {{h.op}}">
+<span style="position: absolute; left: 8px; top: 8px; padding: 4px 9px; border-radius: 999px; background: {{t.badge}}; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #FFFFFF; font-size: 12px; font-weight: 700">{{h.month}}</span>
+</div>
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{h.name}}</span>
+<span style="font-size: 13px; color: {{t.text2}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{h.artist}} · {{h.plays}}</span>
+</span>
+<span style="font-size: 12px; font-weight: 700; color: {{h.statusColor}}">{{h.status}}</span>
+</li>
+</sc-for>
+</ol>
+</div>
+</section>
+
+<section aria-labelledby="rec-h" style="display: flex; flex-direction: column; gap: 16px">
+<h2 id="rec-h" style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.025em">Récords de bucle</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px">
+<sc-for list="{{records}}" as="r" hint-placeholder-count="4">
+<div style="background: {{t.surface}}; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 13px; font-weight: 500; color: {{t.text2}}">{{r.label}}</span>
+<span style="font-size: 44px; font-weight: 800; letter-spacing: -0.04em; line-height: 1">{{r.value}}</span>
+<div style="display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid {{t.divider}}">
+<img src="{{r.img}}" alt="{{r.alt}}" style="width: 44px; height: 44px; flex: none; border-radius: {{r.radius}}; object-fit: cover; display: block">
+<span style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
+<span style="font-size: 12px; color: {{t.text2}}">{{r.when}}</span>
+</span>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<footer style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.5; color: {{t.text2}}; border-top: 1px solid {{t.divider}}; padding-top: 16px">
+<span>Obsesión = mayor ratio entre los últimos 7 días y tu media semanal de los 90 anteriores (mínimo 5 escuchas). «Sigue sonando» = alguna escucha en los últimos 14 días.</span>
+<span>Datos e imágenes de ejemplo</span>
+</footer>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"modo":{"editor":"enum","options":["Oscuro","Claro"],"default":"Oscuro","section":"Estilo"},"$preview":{"width":1440,"height":2040}}'>
+class Component extends DCLogic {
+  state = { kind: 'cancion' };
+
+  renderVals() {
+    const claro = (this.props.modo ?? 'Oscuro') === 'Claro';
+    const t = claro ? {
+      bg: '#F7F7F9', surface: '#FFFFFF', raised: '#EEEEF1',
+      text: '#151518', text2: '#66666D', divider: '#E3E3E7', axis: '#C7C7CC',
+      accent: '#D81F41', accentText: '#C41A3A', typical: '#3A3A3F', faded: 'rgba(216,31,65,0.22)',
+      segActive: '#FFFFFF', segShadow: '0 1px 3px rgba(0,0,0,0.14)', glass: 'rgba(247,247,249,0.80)',
+      heroOverlay: 'rgba(247,247,249,0.62)', heroText: '#151518', heroText2: '#3A3A3F', chip: 'rgba(255,255,255,0.7)',
+      badge: 'rgba(21,21,24,0.62)', sparkOn: '#D81F41', sparkOff: 'rgba(21,21,24,0.18)',
+      ambient: 'radial-gradient(900px 380px at 12% -5%, rgba(106,94,158,0.16), transparent 70%), radial-gradient(700px 340px at 75% -5%, rgba(242,179,160,0.22), transparent 70%)'
+    } : {
+      bg: '#0B0B0D', surface: '#1C1C1E', raised: '#2C2C2E',
+      text: '#FFFFFF', text2: '#A1A1A6', divider: '#38383B', axis: '#48484A',
+      accent: '#FA2D48', accentText: '#FF6482', typical: '#D1D1D6', faded: 'rgba(250,45,72,0.28)',
+      segActive: '#636366', segShadow: 'none', glass: 'rgba(22,22,24,0.78)',
+      heroOverlay: 'rgba(11,11,13,0.46)', heroText: '#FFFFFF', heroText2: '#D1D1D6', chip: 'rgba(0,0,0,0.38)',
+      badge: 'rgba(0,0,0,0.55)', sparkOn: '#FF6482', sparkOff: 'rgba(255,255,255,0.28)',
+      ambient: 'radial-gradient(900px 380px at 12% -5%, rgba(106,94,158,0.34), transparent 70%), radial-gradient(700px 340px at 75% -5%, rgba(242,179,160,0.16), transparent 70%)'
+    };
+
+    const nav = ['Resumen', 'Tops', 'Reloj', 'Géneros', 'Obsesión', 'Descubrir', 'Viaje en el tiempo']
+      .map((label, i) => ({ label, active: i === 4, inactive: i !== 4 }));
+
+    const IMG = {
+      nora: '/_blob/128b903c62d901e5dea30f50e58b90f7', marea: '/_blob/6522bafd89cf5bc03d452c622ae36282',
+      polar: '/_blob/4653397c92a348a1826621f92c1f146e', faros: '/_blob/83714b2495ca688653825cc71e12cc91',
+      cHoras: '/_blob/5499d8a55d801631df177d517636ddda', cCosta: '/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f',
+      cVidrio: '/_blob/6a0fb1d4ce9456db63bb2928e7444163', cFaros: '/_blob/c45568b2c131007f3c14aa6d403e71eb',
+      cLate: '/_blob/4fa29a3ff6dc1fac5b6b49f71c9c7f35', cSal: '/_blob/a0dbcaf9ec391ee7c7ff6f638ee83fbd',
+      cCardo: '/_blob/6586b84718828df6792f254846a82cf2', cBruma: '/_blob/3deeb43779c6963299fd9737d2196179',
+      cVerano: '/_blob/252044ed86a434a17eeea8380d45312c', cNeon: '/_blob/0c56b871a64950af9ad06af96adc4a34'
+    };
+
+    const K = {
+      cancion: { label: 'Canción', img: IMG.cHoras, alt: 'Portada del álbum Horas azules', radius: '14px',
+        status: '= Se mantiene alta · día 23', title: 'Septiembre otra vez', sub: 'Nora Kai · Horas azules',
+        line: 'El jueves 15 la pusiste 9 veces seguidas. El 64 % de sus escuchas son por la mañana, entre las 8 y las 11.',
+        stats: [['38', 'escuchas en 7 días'], ['6,4×', 'tu media semanal'], ['14 %', 'de todo lo que escuchaste'], ['9', 'veces seguidas, récord']],
+        legend: 'Escuchas por día', scale: 1 },
+      artista: { label: 'Artista', img: IMG.nora, alt: 'Foto de Nora Kai', radius: '999px',
+        status: '▲ Sigue subiendo · día 23', title: 'Nora Kai', sub: 'Indie y alternativa · 14 canciones distintas esta semana',
+        line: 'Llevas 9 días seguidos escuchándola. Ha pasado del puesto 18 de tu histórico al 6 en tres semanas.',
+        stats: [['112', 'escuchas en 7 días'], ['4,1×', 'tu media semanal'], ['31 %', 'de todo lo que escuchaste'], ['9', 'días seguidos']],
+        legend: 'Escuchas de la artista por día', scale: 2.6 },
+      album: { label: 'Álbum', img: IMG.cHoras, alt: 'Portada del álbum Horas azules', radius: '14px',
+        status: '= Estable · día 23', title: 'Horas azules', sub: 'Nora Kai · 2026 · 11 canciones',
+        line: 'Has escuchado 10 de sus 11 canciones. Solo te falta «Interludio (noche)».',
+        stats: [['74', 'escuchas en 7 días'], ['3,8×', 'tu media semanal'], ['22 %', 'de todo lo que escuchaste'], ['10 de 11', 'canciones escuchadas']],
+        legend: 'Escuchas del álbum por día', scale: 1.8 }
+    };
+    const kind = this.state.kind;
+    const k0 = K[kind] || K.cancion;
+    const kinds = Object.entries(K).map(([id, v]) => {
+      const on = id === kind;
+      return { label: v.label, pressed: on ? 'true' : 'false', bg: on ? t.segActive : 'transparent', shadow: on ? t.segShadow : 'none',
+        weight: on ? 600 : 500, color: on ? t.text : t.text2, pick: () => this.setState({ kind: id }) };
+    });
+    const o = { img: k0.img, alt: k0.alt, radius: k0.radius, status: k0.status, title: k0.title, sub: k0.sub, line: k0.line,
+      stats: k0.stats.map(([v, l]) => ({ v, l })) };
+
+    // ---- Curva: 30 días, del 25 sep al 24 oct. Primera escucha el 2 oct (día 7), pico el 14 oct. ----
+    const base = [0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 3, 4, 3, 5, 6, 5, 7, 8, 9, 11, 8, 9, 8, 7, 8, 7, 8, 6, 7, 8];
+    const vals = base.map((v) => Math.round(v * k0.scale));
+    const maxV = Math.max(12, Math.ceil(Math.max(...vals) / 4) * 4);
+    const n = vals.length, W = 1000, Hc = 220, slot = W / n, bw = slot * 0.62;
+    const dayLabel = (i) => {
+      const d = new Date(Date.UTC(2026, 8, 25 + i));
+      return d.getUTCDate() + (d.getUTCMonth() === 8 ? ' sep' : ' oct');
+    };
+    const peakI = vals.indexOf(Math.max(...vals));
+    const bars = vals.map((v, i) => {
+      const h = Math.max(v > 0 ? 3 : 0, (v / maxV) * (Hc - 6));
+      return { x: (i * slot + (slot - bw) / 2).toFixed(1), w: bw.toFixed(1), y: (Hc - h).toFixed(1), h: h.toFixed(1),
+        fill: i < 7 ? t.faded : t.accent, title: dayLabel(i) + ': ' + v + ' escuchas' };
+    });
+    const grid = [0.25, 0.5, 0.75].map((p) => ({ y: (Hc * p).toFixed(1) }));
+    // Obsesión típica: sube hasta el día 9 desde la primera escucha y cae a la mitad 9 días después.
+    const typ = [];
+    for (let i = 7; i < n; i++) {
+      const d = i - 7;
+      const v = d <= 9 ? 9 * Math.sin((d / 9) * Math.PI / 2) : 9 * Math.pow(0.5, (d - 9) / 9);
+      typ.push([i * slot + slot / 2, Hc - (v * k0.scale / maxV) * (Hc - 6)]);
+    }
+    const typicalD = 'M' + typ.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L');
+    const markAt = (i, title, sub, pos) => {
+      const x = ((i * slot + slot / 2) / W) * 100;
+      return { x: x.toFixed(2), vx: (x * 10).toFixed(1), title, sub,
+        shift: pos === 'end' ? 'translateX(-100%)' : pos === 'start' ? 'translateX(-8px)' : 'translateX(-50%)',
+        align: pos === 'end' ? 'flex-end' : pos === 'start' ? 'flex-start' : 'center' };
+    };
+    const marks = [
+      markAt(7, 'Flechazo', '2 oct · primera escucha', 'start'),
+      markAt(peakI, 'Pico', dayLabel(peakI) + ' · ' + vals[peakI] + ' escuchas', 'mid'),
+      markAt(n - 1, 'Hoy', 'día 23', 'end')
+    ];
+    const ticks = [0, 7, 14, 21, 29].map((i) => ({ x: (((i * slot + slot / 2) / W) * 100).toFixed(2), label: dayLabel(i) }));
+    const curveAria = k0.legend + ' del 25 de septiembre al 24 de octubre. Empieza el 2 de octubre, sube hasta ' + vals[peakI] +
+      ' el ' + dayLabel(peakI) + ' y se mantiene entre ' + Math.min(...vals.slice(20)) + ' y ' + Math.max(...vals.slice(20)) +
+      ' al día. La línea discontinua es tu obsesión típica, que a estas alturas ya habría bajado a la mitad.';
+
+    // ---- En el radar ----
+    const sp = (arr) => arr.map((v, i) => ({ h: Math.max(3, Math.round((v / Math.max(...arr)) * 22)), bg: i === arr.length - 1 ? t.sparkOn : t.sparkOff }));
+    const radar = [
+      ['Pétalo', 'Cardo', 'Cardo', IMG.cCardo, 7, '3,2×', [0, 0, 1, 1, 1, 2, 2]],
+      ['Faro rojo', 'Los Faros', 'Faros', IMG.cFaros, 9, '2,6×', [1, 0, 1, 2, 1, 2, 2]],
+      ['Lento', 'Bruma Norte', 'Bruma', IMG.cBruma, 6, '2,1×', [0, 1, 0, 1, 1, 1, 2]]
+    ].map(([name, artist, album, img, plays, ratio, s]) => ({
+      name, artist, album, img, plays, ratio, spark: sp(s),
+      aria: 'Escuchas de los últimos 7 días: ' + s.join(', ')
+    }));
+
+    // ---- Historial de obsesiones (nov 2025 – oct 2026) ----
+    const ST = { vivo: '● Sigue sonando', olvido: '○ Olvidada', vuelta: '↺ Ha vuelto' };
+    const history = [
+      ['oct', 'Septiembre otra vez', 'Nora Kai', 'Horas azules', IMG.cHoras, 38, 'vivo'],
+      ['sep', 'Desierto lento', 'Ilse Montero', 'Sal de roca', IMG.cSal, 41, 'vivo'],
+      ['ago', 'Bordillo', 'Otto & Lía', 'Verano sin fin', IMG.cVerano, 33, 'olvido'],
+      ['jul', 'Neón suave', 'Lumen Vale', 'Vidrio', IMG.cVidrio, 29, 'vivo'],
+      ['jun', 'Láser', 'Polar Disco', 'Neón 3000', IMG.cNeon, 36, 'olvido'],
+      ['may', 'Niebla alta', 'Bruma Norte', 'Bruma', IMG.cBruma, 24, 'vuelta'],
+      ['abr', 'Sal', 'Marea Baja', 'Costa norte', IMG.cCosta, 45, 'vivo'],
+      ['mar', 'Bajamar', 'Los Faros', 'Faros', IMG.cFaros, 27, 'olvido'],
+      ['feb', 'Small Hours', 'The Quiet Hours', 'Late Light', IMG.cLate, 22, 'vuelta'],
+      ['ene', 'Azul de las seis', 'Nora Kai', 'Horas azules', IMG.cHoras, 31, 'vivo'],
+      ['dic', 'Mareas', 'Marea Baja', 'Costa norte', IMG.cCosta, 26, 'olvido'],
+      ['nov', 'Cristal', 'Lumen Vale', 'Vidrio', IMG.cVidrio, 19, 'olvido']
+    ].map(([month, name, artist, album, img, plays, st]) => ({
+      month: month + (month === 'nov' || month === 'dic' ? ' 2025' : ''), name, artist, album, img,
+      plays: plays + ' en su semana', status: ST[st],
+      statusColor: st === 'olvido' ? t.text2 : t.text, op: st === 'olvido' ? 0.55 : 1
+    }));
+
+    const records = [
+      ['Más veces seguidas', '23', '«Bajamar» · Los Faros', '3 de mayo de 2021', IMG.cFaros, '8px', 'Portada de Faros'],
+      ['Más escuchas en un día', '31', '«Láser» · Polar Disco', '14 de febrero de 2020', IMG.cNeon, '8px', 'Portada de Neón 3000'],
+      ['La obsesión más larga', '47 días', '«Sal» · Marea Baja', 'marzo – abril de 2023', IMG.cCosta, '8px', 'Portada de Costa norte'],
+      ['Tu artista más obsesiva', '6', 'Nora Kai', 'obsesiones desde 2019', IMG.nora, '999px', 'Foto de Nora Kai']
+    ].map(([label, value, name, when, img, radius, alt]) => ({ label, value, name, when, img, radius, alt }));
+
+    return { t, nav, kinds, o, curveLegend: k0.legend, bars, grid, typicalD, marks, ticks, curveAria, radar, history, records };
+  }
+}
+</script>
+</body>
+</html>

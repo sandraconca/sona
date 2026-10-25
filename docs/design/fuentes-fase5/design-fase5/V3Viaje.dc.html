@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sona v3 · Viaje en el tiempo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div style="background-color: {{t.bg}}; background-image: {{t.ambient}}; background-repeat: no-repeat; color: {{t.text}}; font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased">
+
+<header style="background: {{t.glass}}; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border-bottom: 1px solid {{t.divider}}">
+<div style="max-width: 1220px; margin: 0 auto; padding: 10px 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px">
+<a href="#" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: {{t.text}}; min-height: 44px">
+<svg width="21" height="26" viewBox="20 15 60 74" aria-hidden="true"><path d="M71 30 C64 20 39 21 39 36 C39 50 71 47 71 62 C71 76 49 79 41 70" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="30" cy="78" r="7" fill="{{t.accent}}"></circle></svg>
+<span style="font-size: 20px; font-weight: 700; letter-spacing: -0.03em">Sona</span>
+</a>
+<nav aria-label="Secciones" style="display: flex; flex-wrap: wrap; gap: 2px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<sc-if value="{{n.active}}" hint-placeholder-val="{{false}}">
+<a href="#" aria-current="page" style="display: flex; align-items: center; min-height: 40px; padding: 0 15px; border-radius: 999px; background: {{t.raised}}; text-decoration: none; color: {{t.text}}; font-size: 14px; font-weight: 600">{{n.label}}</a>
+</sc-if>
+<sc-if value="{{n.inactive}}" hint-placeholder-val="{{true}}">
+<a href="#" style="display: flex; align-items: center; min-height: 40px; padding: 0 15px; border-radius: 999px; text-decoration: none; color: {{t.text2}}; font-size: 14px; font-weight: 500">{{n.label}}</a>
+</sc-if>
+</sc-for>
+</nav>
+<div style="display: flex; align-items: center; gap: 10px">
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 4px 14px 4px 4px; border-radius: 999px; background: {{t.raised}}; text-decoration: none; color: {{t.text}}; min-height: 44px; box-sizing: border-box">
+<img src="/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f" alt="" style="width: 36px; height: 36px; border-radius: 8px; object-fit: cover; display: block">
+<span style="display: flex; flex-direction: column; line-height: 1.25">
+<span style="font-size: 11px; color: {{t.text2}}">Ahora suena</span>
+<span style="font-size: 13px; font-weight: 600">Sal <span style="font-weight: 400; color: {{t.text2}}">· Marea Baja</span></span>
+</span>
+</a>
+<button aria-label="Cuenta y ajustes" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: {{t.raised}}; color: {{t.text}}; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">S</button>
+</div>
+</div>
+</header>
+
+<div style="max-width: 1220px; margin: 0 auto; padding: 40px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 36px">
+
+<section aria-label="Tu historial" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+<div>
+<p style="margin: 0 0 6px; font-size: 14px; font-weight: 500; color: {{t.text2}}">Desde el 12 de julio de 2017 · 9 años y 3 meses</p>
+<h1 style="margin: 0; font-size: 36px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1">Viaje en el tiempo</h1>
+</div>
+<div style="display: flex; gap: 32px; flex-wrap: wrap">
+<div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">126.870</div><div style="margin-top: 4px; font-size: 13px; color: {{t.text2}}">escuchas</div></div>
+<div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">6.140</div><div style="margin-top: 4px; font-size: 13px; color: {{t.text2}}">artistas</div></div>
+<div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">300 días</div><div style="margin-top: 4px; font-size: 13px; color: {{t.text2}}">de música seguida</div></div>
+</div>
+</section>
+
+<section aria-labelledby="hoy-h" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div>
+<h2 id="hoy-h" style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.025em">Tal día como hoy</h2>
+<p style="margin: 4px 0 0; font-size: 14px; color: {{t.text2}}">{{onDayIntro}}</p>
+</div>
+<div role="group" aria-label="Ventana de tiempo" style="display: flex; padding: 3px; background: {{t.raised}}; border-radius: 999px">
+<sc-for list="{{scopes}}" as="s" hint-placeholder-count="3">
+<button aria-pressed="{{s.pressed}}" onClick="{{s.pick}}" style="min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: {{s.bg}}; box-shadow: {{s.shadow}}; font-family: inherit; font-size: 13px; font-weight: {{s.weight}}; color: {{s.color}}; cursor: pointer">{{s.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="overflow-x: auto; padding-bottom: 6px">
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; gap: 14px; width: max-content">
+<sc-for list="{{onDay}}" as="d" hint-placeholder-count="9">
+<li style="width: 160px; flex: none; display: flex; flex-direction: column; gap: 8px">
+<span style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+<span style="font-size: 22px; font-weight: 800; letter-spacing: -0.03em">{{d.year}}</span>
+<span style="font-size: 12px; color: {{t.text2}}">{{d.ago}}</span>
+</span>
+<sc-if value="{{d.has}}" hint-placeholder-val="{{true}}">
+<img src="{{d.img}}" alt="Portada de {{d.album}}" style="width: 160px; height: 160px; border-radius: 12px; object-fit: cover; display: block">
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{d.song}}</span>
+<span style="font-size: 13px; color: {{t.text2}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{d.artist}}</span>
+<span style="font-size: 13px; color: {{t.text2}}"><span style="font-weight: 700; color: {{t.text}}">{{d.plays}}</span> escuchas {{d.unit}}</span>
+</span>
+</sc-if>
+<sc-if value="{{d.empty}}" hint-placeholder-val="{{false}}">
+<span style="width: 160px; height: 160px; box-sizing: border-box; border-radius: 12px; border: 1px dashed {{t.axis}}; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; font-size: 13px; line-height: 1.4; color: {{t.text2}}">Ese día no sonó nada</span>
+</sc-if>
+</li>
+</sc-for>
+</ol>
+</div>
+</section>
+
+<section aria-labelledby="ano-h" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<h2 id="ano-h" style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.025em">Vuelve a un año</h2>
+<div role="group" aria-label="Elegir año" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{yearChips}}" as="y" hint-placeholder-count="10">
+<button aria-pressed="{{y.pressed}}" onClick="{{y.pick}}" style="min-width: 64px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: {{y.bg}}; color: {{y.color}}; font-family: inherit; font-size: 14px; font-weight: {{y.weight}}; cursor: pointer">{{y.label}}</button>
+</sc-for>
+</div>
+</div>
+<article aria-labelledby="yr-h" style="position: relative; overflow: hidden; border-radius: 24px; background: {{t.surface}}">
+<img src="{{yr.albumImg}}" alt="" aria-hidden="true" style="position: absolute; left: -10%; top: -40%; width: 120%; height: 180%; object-fit: cover; filter: blur(70px) saturate(1.2); opacity: 0.85">
+<div style="position: absolute; inset: 0; background: {{t.heroOverlay}}"></div>
+<div style="position: relative; padding: 32px; display: flex; flex-direction: column; gap: 26px; color: {{t.heroText}}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px">
+<div>
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: {{t.heroText2}}">{{yr.kicker}}</span>
+<h3 id="yr-h" style="margin: 4px 0 0; font-size: 64px; font-weight: 800; letter-spacing: -0.045em; line-height: 1">Tu {{yr.year}}</h3>
+<p style="margin: 10px 0 0; max-width: 560px; font-size: 16px; line-height: 1.45; color: {{t.heroText2}}">{{yr.line}}</p>
+</div>
+<div style="display: flex; gap: 32px; flex-wrap: wrap">
+<sc-for list="{{yr.stats}}" as="s" hint-placeholder-count="3">
+<div><div style="font-size: 34px; font-weight: 800; letter-spacing: -0.035em; line-height: 1">{{s.v}}</div><div style="margin-top: 5px; font-size: 13px; color: {{t.heroText2}}">{{s.l}}</div></div>
+</sc-for>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px">
+<sc-for list="{{yr.ones}}" as="o" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; background: {{t.glassCard}}">
+<img src="{{o.img}}" alt="{{o.alt}}" style="width: 72px; height: 72px; flex: none; border-radius: {{o.radius}}; object-fit: cover; display: block">
+<span style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: {{t.heroText2}}">{{o.label}}</span>
+<span style="font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{o.name}}</span>
+<span style="font-size: 13px; color: {{t.heroText2}}">{{o.sub}}</span>
+</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; font-weight: 600; color: {{t.heroText2}}">Sus géneros</span>
+<div role="img" aria-label="{{yr.mixAria}}" style="display: flex; height: 26px; border-radius: 7px; overflow: hidden; gap: 2px">
+<sc-for list="{{yr.mix}}" as="m" hint-placeholder-count="7">
+<div title="{{m.title}}" style="width: {{m.w}}%; background: {{m.color}}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: {{t.segText}}">{{m.label}}</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 16px">
+<sc-for list="{{yr.mix}}" as="m" hint-placeholder-count="7">
+<span style="display: flex; align-items: center; gap: 7px; font-size: 12px; color: {{t.heroText2}}"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: {{m.color}}"></span>{{m.name}} {{m.pct}} %</span>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 18px; border-top: 1px solid {{t.heroDivider}}">
+<span style="font-size: 15px">{{yr.survivors}}</span>
+<a href="#" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: {{t.button}}; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 600">Ver los tops de {{yr.year}}
+<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+</div>
+</div>
+</article>
+</section>
+
+<section aria-labelledby="eras-h" style="background: {{t.surface}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div>
+<h2 id="eras-h" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Tus eras</h2>
+<p style="margin: 4px 0 0; font-size: 14px; color: {{t.text2}}">Etapas en las que un género y un puñado de artistas mandaron en lo que escuchabas.</p>
+</div>
+<div style="overflow-x: auto">
+<div style="min-width: 900px; display: flex; flex-direction: column; gap: 14px">
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; gap: 4px">
+<sc-for list="{{eras}}" as="e" hint-placeholder-count="5">
+<li style="flex: {{e.flex}} 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: {{t.raised}}; border-top: 4px solid {{e.color}}">
+<span style="display: flex; align-items: center">
+<sc-for list="{{e.imgs}}" as="im" hint-placeholder-count="2">
+<img src="{{im.src}}" alt="{{im.alt}}" style="width: 44px; height: 44px; margin-right: -10px; border-radius: 999px; object-fit: cover; display: block; border: 2px solid {{t.raised}}">
+</sc-for>
+</span>
+<span style="font-size: 17px; font-weight: 700; letter-spacing: -0.01em">{{e.name}}</span>
+<span style="font-size: 13px; color: {{t.text2}}">{{e.when}} · {{e.genre}}</span>
+<span style="font-size: 13px; line-height: 1.4">{{e.who}}</span>
+</li>
+</sc-for>
+</ol>
+<div>
+<h3 style="margin: 6px 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: {{t.text2}}">Tu número 1 de cada año</h3>
+<ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{numberOnes}}" as="o" hint-placeholder-count="10">
+<li style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<img src="{{o.img}}" alt="Portada de {{o.album}}" title="{{o.title}}" style="width: 100%; aspect-ratio: 1 / 1; border-radius: 8px; object-fit: cover; display: block">
+<span style="font-size: 13px; font-weight: 700">{{o.year}}</span>
+<span style="font-size: 12px; color: {{t.text2}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{o.song}}</span>
+</li>
+</sc-for>
+</ol>
+</div>
+</div>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+
+<section aria-labelledby="edad-h" style="flex: 1.4 1 560px; min-width: 0; background: {{t.surface}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div>
+<h2 id="edad-h" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">¿De qué año es tu música?</h2>
+<p style="margin: 4px 0 0; max-width: 520px; font-size: 14px; line-height: 1.45; color: {{t.text2}}">{{age.line}}</p>
+</div>
+<div role="group" aria-label="Año que se analiza" style="display: flex; padding: 3px; background: {{t.raised}}; border-radius: 999px">
+<sc-for list="{{ageTabs}}" as="a" hint-placeholder-count="2">
+<button aria-pressed="{{a.pressed}}" onClick="{{a.pick}}" style="min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: {{a.bg}}; box-shadow: {{a.shadow}}; font-family: inherit; font-size: 13px; font-weight: {{a.weight}}; color: {{a.color}}; cursor: pointer">{{a.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; gap: 32px; flex-wrap: wrap">
+<div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">{{age.median}}</div><div style="margin-top: 4px; font-size: 13px; color: {{t.text2}}">año mediano de lanzamiento</div></div>
+<div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">{{age.nost}} %</div><div style="margin-top: 4px; font-size: 13px; color: {{t.text2}}">nostalgia: música de hace más de 10 años</div></div>
+<div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">{{age.fresh}} %</div><div style="margin-top: 4px; font-size: 13px; color: {{t.text2}}">salida ese mismo año</div></div>
+</div>
+<div style="position: relative">
+<div role="img" aria-label="{{age.aria}}" style="display: flex; align-items: flex-end; gap: 2px; height: 160px; border-bottom: 1px solid {{t.axis}}">
+<sc-for list="{{age.bars}}" as="b" hint-placeholder-count="52">
+<div title="{{b.title}}" style="flex: 1 1 0; min-width: 0; height: {{b.h}}px; background: {{b.bg}}; border-radius: 2px 2px 0 0"></div>
+</sc-for>
+</div>
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: {{age.medX}}%; border-left: 2px dashed {{t.text}}"></div>
+<span aria-hidden="true" style="position: absolute; top: 0; left: {{age.medX}}%; padding-left: 8px; font-size: 12px; font-weight: 700; white-space: nowrap">Mediana · {{age.median}}</span>
+</div>
+<div aria-hidden="true" style="position: relative; height: 18px">
+<sc-for list="{{ageTicks}}" as="tk" hint-placeholder-count="6">
+<span style="position: absolute; left: {{tk.x}}%; transform: translateX(-50%); font-size: 12px; color: {{t.text2}}">{{tk.label}}</span>
+</sc-for>
+</div>
+</section>
+
+<section aria-labelledby="hitos-h" style="flex: 1 1 380px; min-width: 0; background: {{t.surface}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box">
+<div>
+<h2 id="hitos-h" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Hitos</h2>
+<p style="margin: 4px 0 0; font-size: 14px; color: {{t.text2}}">Qué sonaba en cada número redondo.</p>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+<sc-for list="{{milestones}}" as="m" hint-placeholder-count="8">
+<li style="display: flex; gap: 14px; align-items: stretch">
+<span aria-hidden="true" style="width: 14px; flex: none; display: flex; flex-direction: column; align-items: center">
+<span style="width: 12px; height: 12px; margin-top: 4px; box-sizing: border-box; border-radius: 999px; background: {{m.dot}}; border: {{m.ring}}"></span>
+<span style="flex: 1 1 auto; width: 2px; background: {{m.line}}"></span>
+</span>
+<span style="flex: 1 1 auto; min-width: 0; padding-bottom: 14px; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; justify-content: space-between; gap: 10px"><span style="font-size: 15px; font-weight: 700">{{m.label}}</span><span style="font-size: 13px; color: {{t.text2}}; white-space: nowrap">{{m.when}}</span></span>
+<span style="font-size: 13px; color: {{t.text2}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.song}}</span>
+</span>
+</li>
+</sc-for>
+</ol>
+</section>
+
+</div>
+
+<footer style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.5; color: {{t.text2}}; border-top: 1px solid {{t.divider}}; padding-top: 16px">
+<span>Años de lanzamiento según el álbum en Spotify (reediciones y recopilatorios pueden adelantar la fecha). Eras calculadas por semestre con el macrogénero y los artistas dominantes.</span>
+<span>Datos e imágenes de ejemplo</span>
+</footer>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"modo":{"editor":"enum","options":["Oscuro","Claro"],"default":"Oscuro","section":"Estilo"},"$preview":{"width":1440,"height":2560}}'>
+class Component extends DCLogic {
+  state = { year: 2019, scope: 'dia', ageYear: 2026 };
+
+  renderVals() {
+    const claro = (this.props.modo ?? 'Oscuro') === 'Claro';
+    const t = claro ? {
+      bg: '#F7F7F9', surface: '#FFFFFF', raised: '#EEEEF1',
+      text: '#151518', text2: '#66666D', divider: '#E3E3E7', axis: '#C7C7CC',
+      accent: '#D81F41', accentText: '#C41A3A', button: '#D81F41', segText: '#FFFFFF', prevBar: '#B8B8BE',
+      segActive: '#FFFFFF', segShadow: '0 1px 3px rgba(0,0,0,0.14)', glass: 'rgba(247,247,249,0.80)',
+      heroOverlay: 'rgba(247,247,249,0.66)', heroText: '#151518', heroText2: '#3A3A3F', heroDivider: 'rgba(21,21,24,0.14)',
+      glassCard: 'rgba(255,255,255,0.62)',
+      ambient: 'radial-gradient(900px 380px at 12% -5%, rgba(106,94,158,0.16), transparent 70%), radial-gradient(700px 340px at 75% -5%, rgba(242,179,160,0.22), transparent 70%)'
+    } : {
+      bg: '#0B0B0D', surface: '#1C1C1E', raised: '#2C2C2E',
+      text: '#FFFFFF', text2: '#A1A1A6', divider: '#38383B', axis: '#48484A',
+      accent: '#FA2D48', accentText: '#FF6482', button: '#D81F41', segText: '#0B0B0D', prevBar: '#5A5A5F',
+      segActive: '#636366', segShadow: 'none', glass: 'rgba(22,22,24,0.78)',
+      heroOverlay: 'rgba(11,11,13,0.5)', heroText: '#FFFFFF', heroText2: '#D1D1D6', heroDivider: 'rgba(255,255,255,0.16)',
+      glassCard: 'rgba(0,0,0,0.32)',
+      ambient: 'radial-gradient(900px 380px at 12% -5%, rgba(106,94,158,0.34), transparent 70%), radial-gradient(700px 340px at 75% -5%, rgba(242,179,160,0.16), transparent 70%)'
+    };
+    const C = claro
+      ? { pop: '#D81F41', indie: '#4F5BD5', elec: '#0F7A8A', folk: '#4C7A22', rock: '#A9532C', lat: '#8344C8', resto: '#6E6E73' }
+      : { pop: '#FF6482', indie: '#8E9BFF', elec: '#3FB8C9', folk: '#9CCB6B', rock: '#F2B497', lat: '#B07CE8', resto: '#8E8E93' };
+    const seg = (on) => ({ bg: on ? t.segActive : 'transparent', shadow: on ? t.segShadow : 'none', weight: on ? 600 : 500, color: on ? t.text : t.text2, pressed: on ? 'true' : 'false' });
+
+    const nav = ['Resumen', 'Tops', 'Reloj', 'Géneros', 'Obsesión', 'Descubrir', 'Viaje en el tiempo']
+      .map((label, i) => ({ label, active: i === 6, inactive: i !== 6 }));
+
+    const IMG = {
+      nora: '/_blob/128b903c62d901e5dea30f50e58b90f7', marea: '/_blob/6522bafd89cf5bc03d452c622ae36282',
+      lumen: '/_blob/21c8f0c322b5b9267aec933ff8e76bb9', faros: '/_blob/83714b2495ca688653825cc71e12cc91',
+      quiet: '/_blob/0f5d6f2731ac14fd35c6279d83aa3917', polar: '/_blob/4653397c92a348a1826621f92c1f146e',
+      cHoras: '/_blob/5499d8a55d801631df177d517636ddda', cCosta: '/_blob/106bc4e77c5e179a10c6c6b7bdf9fb7f',
+      cVidrio: '/_blob/6a0fb1d4ce9456db63bb2928e7444163', cFaros: '/_blob/c45568b2c131007f3c14aa6d403e71eb',
+      cLate: '/_blob/4fa29a3ff6dc1fac5b6b49f71c9c7f35', cNeon: '/_blob/0c56b871a64950af9ad06af96adc4a34',
+      cSal: '/_blob/a0dbcaf9ec391ee7c7ff6f638ee83fbd', cVerano: '/_blob/252044ed86a434a17eeea8380d45312c',
+      arena: '/_blob/d51b8fdafcdd7ede4df13a29b30e43f8', estatica: '/_blob/79e0a849183cbe52273d8e41a86b8296',
+      muelle: '/_blob/30f963a8315d868d629584d16a93ec90', ola: '/_blob/352447ec3596e633e4eeec923d58b9c8',
+      pajaros: '/_blob/261076f5c9976c75e7e443f7e77a0c55', sotano: '/_blob/59a2acd6badbbc62fb2f239b1cd81b76'
+    };
+
+    // ---- Tal día como hoy ----
+    const scope = this.state.scope;
+    const SC = { dia: ['Este día', 'ese día', 1], semana: ['Esta semana', 'esa semana', 6.2], mes: ['Este mes', 'ese mes', 24] };
+    const scopes = Object.entries(SC).map(([id, v]) => ({ label: v[0], ...seg(id === scope), pick: () => this.setState({ scope: id }) }));
+    const OD = [
+      [2025, 'Cristal', 'Lumen Vale', 'Vidrio', IMG.cVidrio, 14],
+      [2024, 'Mareas', 'Marea Baja', 'Costa norte', IMG.cCosta, 9],
+      [2023, 'Sal', 'Marea Baja', 'Costa norte', IMG.cCosta, 12],
+      [2022, 'Medianoche', 'The Quiet Hours', 'Late Light', IMG.cLate, 7],
+      [2021, 'Bajamar', 'Los Faros', 'Faros', IMG.cFaros, 11],
+      [2020, null],
+      [2019, 'Luz estroboscópica', 'Club Sótano', 'Sótano', IMG.sotano, 16],
+      [2018, 'Vuelo bajo', 'Pájaros Raros', 'Pájaros Raros', IMG.pajaros, 8],
+      [2017, 'Faro de invierno', 'Los Faros', 'Faros', IMG.cFaros, 6]
+    ];
+    const mult = SC[scope][2];
+    const onDay = OD.map(([year, song, artist, album, img, plays]) => ({
+      year, ago: 'hace ' + (2026 - year) + (2026 - year === 1 ? ' año' : ' años'),
+      has: !(scope === 'dia' && year === 2020), empty: scope === 'dia' && year === 2020,
+      song: song || 'Arena', artist: artist || 'Arena Lenta', album: album || 'Arena Lenta', img: img || IMG.arena,
+      plays: song ? Math.round(plays * mult) : Math.round(5 * mult), unit: SC[scope][1]
+    }));
+    const onDayIntro = scope === 'dia' ? 'Lo que más sonó un 24 de octubre en cada uno de tus años.'
+      : scope === 'semana' ? 'Lo que más sonó en la semana del 24 de octubre de cada año.'
+      : 'Tu canción más escuchada de cada octubre.';
+
+    // ---- Vuelve a un año ----
+    const g = (x, mu, s) => Math.exp(-((x - mu) ** 2) / (2 * s * s));
+    const share = (y) => {
+      const raw = {
+        rock: 0.04 + 0.26 * g(y, 2017.4, 1.6), indie: 0.18 + 0.12 * g(y, 2017.8, 1.3) + 0.10 * g(y, 2021.8, 0.9) + 0.17 * g(y, 2026.6, 1.5),
+        elec: 0.06 + 0.24 * g(y, 2019.6, 0.7), pop: 0.10 + 0.24 * g(y, 2023.8, 1.3),
+        lat: 0.03 + 0.16 * g(y, 2021.6, 0.42), folk: 0.05 + 0.06 * g(y, 2023.1, 0.55), resto: 0.09
+      };
+      const s = Object.values(raw).reduce((a, b) => a + b, 0);
+      return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, v / s]));
+    };
+    const MN = { indie: 'Indie', pop: 'Pop', elec: 'Electrónica', folk: 'Folk', rock: 'Rock', lat: 'Latina', resto: 'Resto' };
+    // año, escuchas, artistas, descubrimientos, artista nº1 [nombre, img, foto], canción nº1 [título, artista, álbum, img], álbum nº1 [título, artista, img], supervivientes, frase
+    const Y = {
+      2017: ['4.180', '512', '—', ['Los Faros', IMG.faros, true], ['Faro de invierno', 'Los Faros', 'Faros', IMG.cFaros], ['Faros', 'Los Faros', IMG.cFaros], 9, 'Medio año de datos: empezaste a registrar escuchas el 12 de julio. Guitarras por todas partes.'],
+      2018: ['9.640', '780', '288', ['Pájaros Raros', IMG.pajaros, false], ['Vuelo bajo', 'Pájaros Raros', 'Pájaros Raros', IMG.pajaros], ['Pájaros Raros', 'Pájaros Raros', IMG.pajaros], 6, 'El año en que más artistas nuevos descubriste: 288. Pájaros Raros sonó 1 de cada 12 escuchas.'],
+      2019: ['11.420', '846', '241', ['Club Sótano', IMG.sotano, false], ['Luz estroboscópica', 'Club Sótano', 'Sótano', IMG.sotano], ['Sótano', 'Club Sótano', IMG.sotano], 7, 'Tu año más electrónico: casi un tercio de lo que escuchaste era para bailar, y casi siempre de noche.'],
+      2020: ['12.610', '902', '233', ['Polar Disco', IMG.polar, true], ['Láser', 'Polar Disco', 'Neón 3000', IMG.cNeon], ['Neón 3000', 'Polar Disco', IMG.cNeon], 8, 'Más escuchas que nunca hasta entonces. El 14 de febrero pusiste «Láser» 31 veces: aún es tu récord.'],
+      2021: ['10.870', '834', '218', ['Los Faros', IMG.faros, true], ['Bajamar', 'Los Faros', 'Faros', IMG.cFaros], ['Faros', 'Los Faros', IMG.cFaros], 8, 'El verano latino y la vuelta de Los Faros. El 3 de mayo pusiste «Bajamar» 23 veces seguidas.'],
+      2022: ['9.730', '790', '205', ['The Quiet Hours', IMG.quiet, true], ['Medianoche', 'The Quiet Hours', 'Late Light', IMG.cLate], ['Late Light', 'The Quiet Hours', IMG.cLate], 10, 'Tu año más tranquilo: menos escuchas, más indie de sofá y más canciones lentas.'],
+      2023: ['10.320', '811', '226', ['Marea Baja', IMG.marea, true], ['Sal', 'Marea Baja', 'Costa norte', IMG.cCosta], ['Costa norte', 'Marea Baja', IMG.cCosta], 11, 'Empieza tu etapa pop. «Sal» fue tu obsesión más larga: 47 días seguidos en rotación.'],
+      2024: ['13.960', '905', '251', ['Marea Baja', IMG.marea, true], ['Mareas', 'Marea Baja', 'Costa norte', IMG.cCosta], ['Costa norte', 'Marea Baja', IMG.cCosta], 13, 'Marea Baja repite como nº 1 y el pop llega a su máximo.'],
+      2025: ['22.760', '1.240', '241', ['Lumen Vale', IMG.lumen, true], ['Cristal', 'Lumen Vale', 'Vidrio', IMG.cVidrio], ['Vidrio', 'Lumen Vale', IMG.cVidrio], 15, 'Casi duplicas tus escuchas. Descubres a Lumen Vale en junio y en seis meses es tu nº 1.'],
+      2026: ['21.380', '1.126', '214', ['Nora Kai', IMG.nora, true], ['Septiembre otra vez', 'Nora Kai', 'Horas azules', IMG.cHoras], ['Horas azules', 'Nora Kai', IMG.cHoras], 20, 'Año en curso. Vuelves al indie de la mano de Nora Kai.']
+    };
+    const year = this.state.year;
+    const d = Y[year];
+    const sh = share(year + 0.5);
+    const order = ['indie', 'pop', 'elec', 'folk', 'rock', 'lat', 'resto'];
+    const pcts = order.map((k) => Math.round(sh[k] * 100));
+    const mix = order.map((k, i) => ({ name: MN[k], pct: pcts[i], w: pcts[i], color: C[k], label: pcts[i] >= 9 ? pcts[i] + ' %' : '', title: MN[k] + ': ' + pcts[i] + ' %' }));
+    const yr = {
+      year, kicker: year === 2026 ? 'Hasta hoy' : 'Hace ' + (2026 - year) + (2026 - year === 1 ? ' año' : ' años'),
+      line: d[7], albumImg: d[5][2],
+      stats: [[d[0], 'escuchas'], [d[1], 'artistas'], [d[2], 'descubrimientos']].map(([v, l]) => ({ v, l })),
+      ones: [
+        { label: 'Artista nº 1', name: d[3][0], sub: 'el más escuchado del año', img: d[3][1], radius: '999px', alt: (d[3][2] ? 'Foto de ' : 'Imagen de ') + d[3][0] },
+        { label: 'Canción nº 1', name: d[4][0], sub: d[4][1], img: d[4][3], radius: '8px', alt: 'Portada de ' + d[4][2] },
+        { label: 'Álbum nº 1', name: d[5][0], sub: d[5][1], img: d[5][2], radius: '8px', alt: 'Portada de ' + d[5][0] }
+      ],
+      mix, mixAria: 'Géneros de ' + year + ': ' + mix.map((m) => m.name + ' ' + m.pct + ' %').join(', '),
+      survivors: year === 2026 ? 'Tus 20 artistas top de este año, de momento, siguen todos sonando.'
+        : 'De tus 20 artistas top de ' + year + ', ' + d[6] + ' siguen sonando este año.'
+    };
+    const yearChips = Object.keys(Y).map((k) => {
+      const on = Number(k) === year;
+      return { label: k, pressed: on ? 'true' : 'false', bg: on ? t.text : t.raised, color: on ? t.bg : t.text, weight: on ? 700 : 500,
+        pick: () => this.setState({ year: Number(k) }) };
+    });
+
+    // ---- Eras ----
+    const eras = [
+      ['Guitarras', 'jul 2017 – 2018', 'rock', 1.5, 'Los Faros y Pájaros Raros', [[IMG.faros, 'Los Faros'], [IMG.pajaros, 'Pájaros Raros']]],
+      ['Pista de baile', '2019 – 2020', 'elec', 2, 'Club Sótano y Polar Disco', [[IMG.sotano, 'Club Sótano'], [IMG.polar, 'Polar Disco']]],
+      ['Calma', '2021 – 2022', 'indie', 2, 'The Quiet Hours y Los Faros; verano latino en 2021', [[IMG.quiet, 'The Quiet Hours'], [IMG.faros, 'Los Faros']]],
+      ['Pop', '2023 – 2024', 'pop', 2, 'Marea Baja, casi en solitario', [[IMG.marea, 'Marea Baja']]],
+      ['Vuelta al indie', '2025 – hoy', 'indie', 1.8, 'Lumen Vale y Nora Kai', [[IMG.lumen, 'Lumen Vale'], [IMG.nora, 'Nora Kai']]]
+    ].map(([name, when, gk, flex, who, imgs]) => ({ name, when, genre: MN[gk], color: C[gk], flex, who,
+      imgs: imgs.map(([src, n]) => ({ src, alt: 'Imagen de ' + n })) }));
+    const numberOnes = Object.entries(Y).map(([yy, v]) => ({ year: yy, song: v[4][0], album: v[4][2], img: v[4][3], title: yy + ': «' + v[4][0] + '» · ' + v[4][1] }));
+
+    // ---- Edad de tu música ----
+    const ageYear = this.state.ageYear;
+    const ageTabs = [[2026, 'En 2026'], [2019, 'En 2019']].map(([id, label]) => ({ label, ...seg(id === ageYear), pick: () => this.setState({ ageYear: id }) }));
+    const Y0 = 1975, Y1 = 2026;
+    const w = [];
+    for (let y = Y0; y <= Y1; y++) {
+      let v = 0;
+      if (y <= ageYear) v = 0.02 + Math.exp((y - ageYear) / (ageYear === 2026 ? 6 : 4.5)) + 0.08 * g(y, 1985, 3);
+      w.push(v);
+    }
+    const tot = w.reduce((a, b) => a + b, 0);
+    let acc = 0, median = Y0;
+    for (let i = 0; i < w.length; i++) { acc += w[i]; if (acc >= tot / 2) { median = Y0 + i; break; } }
+    const nost = Math.round(w.filter((_, i) => Y0 + i < ageYear - 10).reduce((a, b) => a + b, 0) / tot * 100);
+    const fresh = Math.round(w[ageYear - Y0] / tot * 100);
+    const maxW = Math.max(...w);
+    const bars = w.map((v, i) => ({
+      h: v > 0 ? Math.max(2, Math.round((v / maxW) * 150)) : 0,
+      bg: Y0 + i === ageYear ? t.accent : t.prevBar,
+      title: (Y0 + i) + ': ' + (v / tot * 100).toFixed(1) + ' % de tus escuchas'
+    }));
+    const medX = ((median - Y0 + 0.5) / (Y1 - Y0 + 1) * 100).toFixed(2);
+    const age = {
+      median, nost, fresh, bars, medX,
+      line: ageYear === 2026
+        ? 'La mitad de lo que escuchas este año salió en ' + median + ' o después. Tu canción más antigua de 2026: «Mar de fondo», de 1974.'
+        : 'En 2019 la mitad de lo que escuchabas había salido en ' + median + ' o después: escuchabas música más reciente que hoy.',
+      aria: 'Histograma del año de lanzamiento de lo que escuchaste en ' + ageYear + ', de ' + Y0 + ' a ' + Y1 + '. Mediana: ' + median + '. ' + nost + ' % de música de hace más de 10 años.'
+    };
+    const ageTicks = [1975, 1985, 1995, 2005, 2015, 2026].map((y) => ({ label: String(y), x: ((y - Y0 + 0.5) / (Y1 - Y0 + 1) * 100).toFixed(2) }));
+
+    // ---- Hitos ----
+    const MS = [
+      ['Primera escucha', '12 jul 2017', '«Faro de invierno» · Los Faros'],
+      ['10.000', '8 ago 2018', '«Vuelo bajo» · Pájaros Raros'],
+      ['25.000', '24 dic 2019', '«Luz estroboscópica» · Club Sótano'],
+      ['50.000', '18 feb 2022', '«Medianoche» · The Quiet Hours'],
+      ['75.000', '13 jun 2024', '«Mareas» · Marea Baja'],
+      ['100.000', '4 oct 2025', '«Cristal» · Lumen Vale'],
+      ['125.000', '28 sep 2026', '«Septiembre otra vez» · Nora Kai'],
+      ['150.000', 'hacia sep 2027', 'Al ritmo actual de 72 escuchas al día']
+    ];
+    const milestones = MS.map(([label, when, song], i) => {
+      const next = i === MS.length - 1;
+      return { label, when, song,
+        dot: next ? 'transparent' : (i === MS.length - 2 ? t.accent : t.text2),
+        ring: next ? '2px dashed ' + t.text2 : 'none',
+        line: i >= MS.length - 2 ? 'transparent' : t.divider };
+    });
+
+    return { t, nav, scopes, onDay, onDayIntro, yearChips, yr, eras, numberOnes, ageTabs, age, ageTicks, milestones };
+  }
+}
+</script>
+</body>
+</html>
