@@ -158,7 +158,8 @@ export async function ObsessionCurve({ kind, today }: { kind: ObsessionEntity; t
           {[0, Math.round(n / 4), Math.round(n / 2), Math.round((3 * n) / 4), n - 1].map((i, j, all) => (
             <span
               key={i}
-              className={`absolute top-1.5 whitespace-nowrap text-xs text-texto-2 ${j === 0 ? "" : j === all.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
+              // En móvil, solo inicio, mitad y final (si no, las fechas se pisan)
+              className={`absolute top-1.5 whitespace-nowrap text-xs text-texto-2 ${j === 0 ? "" : j === all.length - 1 ? "-translate-x-full" : "-translate-x-1/2"} ${j === 1 || j === 3 ? "max-md:hidden" : ""}`}
               style={{ left: j === 0 ? 0 : j === all.length - 1 ? "100%" : `${pct(i)}%` }}
             >
               {shortDay(daily[i].fecha)}

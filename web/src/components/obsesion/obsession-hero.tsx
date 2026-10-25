@@ -52,9 +52,11 @@ function stats(o: ObsessionDetail): { v: string; l: string }[] {
 }
 
 function Stats({ o }: { o: ObsessionDetail }) {
+  const list = stats(o);
   return (
-    <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:mt-1 md:flex md:flex-wrap md:gap-9">
-      {stats(o).map((s) => (
+    // En móvil, 3 cifras en una fila; 4, en dos filas de dos
+    <div className={`grid gap-x-4 gap-y-4 md:mt-1 md:flex md:flex-wrap md:gap-9 ${list.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+      {list.map((s) => (
         <div key={s.l}>
           <div className="text-[28px] font-extrabold leading-none tracking-[-0.035em] md:text-[40px]">{s.v}</div>
           <div className="mt-1 text-xs text-heroe-texto-2 md:mt-1.5 md:text-[13px]">{s.l}</div>
