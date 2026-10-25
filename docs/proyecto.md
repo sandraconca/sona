@@ -168,6 +168,7 @@ Decisiones de implementación (Fase 2, 21/10/2026):
   - Añadido en esta fase en la ingesta: **captura diaria de Spotify** (`GET /me/player/recently-played`, 10 GET reservados al día) que sustituye al historial ampliado desde el 21/10: guarda hora, pista y contexto, se cruza con los scrobbles (`played_at` marca el **final** de la canción: desfase mediano 0,9 s) y da ID de Spotify con origen `recently_played` a las pistas nuevas. Primeras 24 h: 92 % de los scrobbles emparejados. Y reserva del 30 % de cada tanda de enriquecimiento para artistas con escuchas en los últimos 30 días.
 - **Fase 5 — Analítica avanzada**: obsesión del momento, descubrimientos, rachas, géneros en el tiempo, viaje en el tiempo.
 - **Fase 6 — Extras**: historial ampliado (skips, plataforma), informes Wrapped, PWA.
+  - Idea (25/10/2026): **crear playlists en Spotify desde Sona** (top del periodo, descubrimientos, «Te echan de menos»…). Requiere reautorizar Spotify con permisos de playlist (`playlist-modify-private`); no empezar hasta la Fase 6.
 
 ## 9. Forma de trabajo
 
@@ -179,7 +180,7 @@ Decisiones de implementación (Fase 2, 21/10/2026):
 
 - **Sistema v3**, detallado en `CLAUDE.md` (sección «Diseño de la web») y en `docs/design/fuentes-v3/`: oscuro primero con modo claro completo, barra superior con efecto cristal, paneles de superficie, acento rojo (#FA2D48 / #D81F41), Inter / fuente del sistema, color ambiental a partir de la portada destacada. Sustituye a las propuestas v1 y v2 (lavanda, Bricolage Grotesque, navegación «tracklist»).
 - **Logo «Onda»**: kit en `docs/brand/sona-logo/`.
-- **Gráficos**: barras, reloj radial y mapas de calor en HTML/SVG dibujados en el servidor (con `aria-label` y tabla de datos accesible); ECharts queda para la Fase 5.
+- **Gráficos**: sin librería; barras, reloj radial, mapas de calor y calendario en HTML/SVG dibujados en el servidor (con `aria-label` y tabla de datos accesible). El río de géneros de la Fase 5, igual, con `d3-shape` solo para las curvas.
 
 ## 11. Decisiones abiertas
 
