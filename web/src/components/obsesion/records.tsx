@@ -44,13 +44,13 @@ export async function LoopRecords() {
   return (
     <section aria-labelledby="rec-h" className="flex flex-col gap-3 md:gap-4">
       <h2 id="rec-h" className="text-xl font-bold tracking-[-0.02em] md:text-[28px] md:tracking-[-0.025em]">Récords de bucle</h2>
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-[repeat(auto-fit,minmax(250px,1fr))] md:gap-4">
+      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-[repeat(auto-fit,minmax(250px,1fr))] md:gap-4">
         {sorted.map((r) => {
           const d = describe(r);
           return (
             <div key={r.record} className={CARD}>
               <span className="text-[13px] font-medium text-texto-2">{d.label}</span>
-              <span className="text-[34px] font-extrabold leading-none tracking-[-0.04em] md:text-[44px]">{d.value}</span>
+              <span className="text-[28px] font-extrabold leading-none tracking-[-0.04em] md:text-[44px]">{d.value}</span>
               <div className="flex items-center gap-3 border-t border-divisor pt-3">
                 <Artwork
                   src={r.image_sm}
@@ -76,7 +76,7 @@ export async function LoopRecords() {
 export function LoopRecordsSkeleton() {
   return (
     <Loading label="los récords">
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-4 md:gap-4">
+      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-4">
         {[0, 1, 2, 3].map((i) => <Bone key={i} className="h-[150px] rounded-panel" />)}
       </div>
     </Loading>
