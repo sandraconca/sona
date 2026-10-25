@@ -326,6 +326,7 @@ def test_obsesion_detalle_historial_y_records(db):
     data = []
     # «Flechazo»: canción nueva con 6 escuchas en la semana del 19–25/10 (3 seguidas el 20)
     data += [(f"2026-10-20 10:0{i}", "Art", "T", "Disco") for i in range(3)]
+    data += [("2026-10-21 09:00", "Otro", "X", None)]       # corta la racha de seguidas
     data += [(f"2026-10-{d} 11:00", "Art", "T", "Disco") for d in (22, 23, 24)]
     # Otra canción que va subiendo pero no llega a obsesión (3 escuchas, al final de la semana)
     data += [("2026-10-23 18:00", "Otro", "Sube", None), ("2026-10-24 18:00", "Otro", "Sube", None),
