@@ -105,7 +105,7 @@ sona/
 - [x] **Fase 1 — Datos**: esquema en Supabase, backfill completo de Last.fm, carga incremental programada.
 - [x] **Fase 2 — Enriquecimiento**: Spotify + tags de Last.fm, con caché y cola progresiva.
 - [x] **Fase 3 — Capa analítica**: vistas SQL de KPIs, tops con movimiento, reloj, comparativas.
-- [ ] **Fase 4 — MVP web**: login, Resumen, Tops, Reloj, Ahora suena.
+- [x] **Fase 4 — MVP web**: login, Resumen, Tops, Reloj, Ahora suena. En producción: https://sona-one-dusky.vercel.app
 - [ ] **Fase 5 — Analítica avanzada**: obsesión, descubrimientos, rachas, géneros en el tiempo, viaje en el tiempo.
 - [ ] **Fase 6 — Extras**: historial ampliado, informes tipo Wrapped, PWA.
 
