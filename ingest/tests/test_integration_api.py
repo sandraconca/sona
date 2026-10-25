@@ -68,11 +68,16 @@ def test_todas_las_api_responden(auth):
         ("api_streaks()", ()),
         ("api_calendar(%s, %s)", (date(2026, 10, 1), d)),
         ("api_updated_at()", ()),
+        ("api_obsession_radar(%s)", (d,)),
+        ("api_obsession_history('track', 'month', %s)", (d,)),
+        ("api_loop_records()", ()),
     ]
     for sql, params in calls:
         assert auth.execute(f"select public.{sql}", params).fetchone()[0] is not None, sql
     o = auth.execute("select public.api_obsession(%s)", (d,)).fetchone()[0]
     assert o["name"] == "b" and o["album_name"] == "Disco"
+    det = auth.execute("select public.api_obsession_detail('track', %s)", (d,)).fetchone()[0]
+    assert det["name"] == "b" and det["album_name"] == "Disco"
     top = auth.execute("select public.api_top('track', 'week', %s, 1, 0)", (d,)).fetchone()[0]
     assert top[0]["name"] == "b" and top[0]["album_name"] == "Disco"
 

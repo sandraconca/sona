@@ -105,3 +105,73 @@ export type UpdatedAt = {
   last_scrobble_at: string | null;
   today: string;
 };
+
+// ---------------------------------------------------------------------
+// Fase 5 · Obsesión
+// ---------------------------------------------------------------------
+
+export type ObsessionEntity = "track" | "artist" | "album";
+
+export type ObsessionDetail = {
+  entity: ObsessionEntity;
+  key: string;
+  name: string;
+  artist_name: string | null;   // canción y álbum
+  album_name: string | null;    // canción
+  macro: string | null;         // artista
+  image: string | null;
+  image_md: string | null;
+  image_sm: string | null;
+  plays_7d: number;
+  weekly_avg: number;
+  ratio: number;
+  share_pct: number;            // % de todas tus escuchas de esos 7 días
+  first_day: string;
+  day_n: number;                // días desde la primera escucha (1 = ese mismo día)
+  trend: "up" | "same" | "down";
+  franja: string | null;        // franja del día en la que más suena (30 días)
+  franja_pct: number | null;
+  extra: {
+    max_streak?: number; max_streak_date?: string;        // canción
+    days_in_a_row?: number; tracks_7d?: number;           // artista
+    tracks_heard?: number; total_tracks?: number | null;  // álbum
+  };
+  daily: { fecha: string; escuchas: number }[];           // 30 días
+  typical: { n: number; peak_day: number; curve: number[]; scale: number } | null;
+};
+
+export type RadarItem = {
+  track_key: number;
+  name: string;
+  artist_name: string;
+  album_name: string | null;
+  cover_sm: string | null;
+  plays_7d: number;
+  weekly_avg: number;
+  ratio: number;
+  daily: number[];   // 7 días
+};
+
+export type ObsessionHistoryItem = {
+  period_start: string;
+  key: string;
+  name: string;
+  artist_name: string | null;
+  album_name: string | null;
+  image: string | null;
+  image_md: string | null;
+  plays_7d: number;
+  status: "vivo" | "olvido" | "vuelta";
+};
+
+export type LoopRecord = {
+  record: "seguidas" | "dia" | "semanas" | "artista";
+  key: string;
+  value: number;
+  d_from: string | null;
+  d_to: string | null;
+  name: string;
+  artist_name: string | null;
+  album_name: string | null;
+  image_sm: string | null;
+};

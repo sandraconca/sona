@@ -28,7 +28,7 @@ const SECTIONS: Section[] = [
   { label: "Tops", href: "/tops", keepPeriod: true, icon: ic(<><path d="M4 6 H20" /><path d="M4 12 H15" /><path d="M4 18 H10" /></>) },
   { label: "Reloj", href: "/reloj", keepPeriod: false, icon: ic(<><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5 V12 L15 14" /></>) },
   { label: "Géneros", href: null, keepPeriod: false, icon: ic(<><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></>) },
-  { label: "Obsesión", href: null, keepPeriod: false, icon: ic(<><path d="M17 3 L20 6 L17 9" /><path d="M4 11 V10 a4 4 0 0 1 4 -4 H20" /><path d="M7 21 L4 18 L7 15" /><path d="M20 13 V14 a4 4 0 0 1 -4 4 H4" /></>) },
+  { label: "Obsesión", href: "/obsesion", keepPeriod: false, icon: ic(<><path d="M17 3 L20 6 L17 9" /><path d="M4 11 V10 a4 4 0 0 1 4 -4 H20" /><path d="M7 21 L4 18 L7 15" /><path d="M20 13 V14 a4 4 0 0 1 -4 4 H4" /></>) },
   { label: "Descubrir", href: null, keepPeriod: false, icon: ic(<><circle cx="12" cy="12" r="8.5" /><path d="M15.5 8.5 L13.5 13.5 L8.5 15.5 L10.5 10.5 Z" /></>) },
   { label: "Viaje en el tiempo", href: null, keepPeriod: false, icon: ic(<><path d="M4 12 a8 8 0 1 0 2.4 -5.7" /><path d="M4 4 V8 H8" /><path d="M12 8 V12 L14.5 13.5" /></>) },
 ];

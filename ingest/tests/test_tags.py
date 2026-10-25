@@ -1,6 +1,6 @@
 """Tests de tags de Last.fm: parseo, umbral y lista de exclusión."""
 
-from sona_ingest.lastfm import parse_artist_listeners, parse_top_tags
+from sona_ingest.lastfm import parse_artist_listeners, parse_artist_stats, parse_top_tags
 from sona_ingest.tags import load_exclusions, normalize_tag, select_tags
 
 
@@ -11,6 +11,8 @@ def test_parse_top_tags_y_oyentes():
     assert parse_top_tags({"toptags": {"tag": []}}) == []
     assert parse_artist_listeners({"artist": {"stats": {"listeners": "1234567"}}}) == 1234567
     assert parse_artist_listeners({"artist": {"stats": {}}}) is None
+    assert parse_artist_stats({"artist": {"stats": {"listeners": "10", "playcount": "250"}}}) == (10, 250)
+    assert parse_artist_stats({}) == (None, None)
 
 
 def test_select_tags_umbral_normalizacion_y_duplicados():

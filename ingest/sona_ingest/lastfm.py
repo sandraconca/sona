@@ -157,10 +157,16 @@ def parse_top_tags(payload: dict[str, Any]) -> list[tuple[str, int]]:
     return [(t["name"], int(t.get("count") or 0)) for t in tags if _text(t.get("name"))]
 
 
+def parse_artist_stats(payload: dict[str, Any]) -> tuple[int | None, int | None]:
+    """Parsea ``artist.getInfo``: (oyentes, escuchas) globales del artista."""
+    stats = (payload.get("artist") or {}).get("stats", {}) or {}
+    as_int = lambda v: int(v) if v not in (None, "") else None  # noqa: E731
+    return as_int(stats.get("listeners")), as_int(stats.get("playcount"))
+
+
 def parse_artist_listeners(payload: dict[str, Any]) -> int | None:
     """Parsea ``artist.getInfo``: oyentes globales del artista."""
-    value = (payload.get("artist") or {}).get("stats", {}).get("listeners")
-    return int(value) if value not in (None, "") else None
+    return parse_artist_stats(payload)[0]
 
 
 # ---------------------------------------------------------------------
@@ -295,5 +301,9 @@ class LastfmClient:
             tags = parse_top_tags(self._request("artist.getTopTags", artist=artist, autocorrect=1))
         return tags
 
+    def artist_stats(self, artist: str) -> tuple[int | None, int | None]:
+        """(oyentes, escuchas) globales del artista en Last.fm."""
+        return parse_artist_stats(self._request("artist.getInfo", artist=artist, autocorrect=0))
+
     def artist_listeners(self, artist: str) -> int | None:
-        return parse_artist_listeners(self._request("artist.getInfo", artist=artist, autocorrect=0))
+        return self.artist_stats(artist)[0]

@@ -173,8 +173,8 @@ class FakeLastfm:
             raise LastfmError(6, "The artist you supplied could not be found")
         return self.TAGS.get(name, [])
 
-    def artist_listeners(self, name):
-        return 1000
+    def artist_stats(self, name):
+        return 1000, 25000
 
 
 def test_tags_generos_e_informe(conn, tmp_path, monkeypatch):

@@ -1189,6 +1189,44 @@ def _next_lastfm_artists(conn: psycopg.Connection, limit: int) -> list[tuple]:
     ).fetchall()
 
 
+def run_lastfm_stats(conn: psycopg.Connection, client: LastfmClient, limits: Limits) -> int:
+    """Escuchas globales (y oyentes) de los artistas ya enriquecidos que aún
+    no las tienen: los anteriores al 25/10/2026, que solo guardaban oyentes.
+    Una llamada por artista y una sola vez (queda guardado)."""
+    rows = conn.execute(
+        """
+        select a.artist_key, a.name
+          from dim_artist a
+          join enrichment_task q on q.entity_type = 'artist' and q.source = 'lastfm' and q.entity_key = a.artist_key
+         where q.status = 'done' and a.lastfm_stats_at is null
+         order by a.artist_key
+        """
+    ).fetchall()
+    if not rows:
+        return 0
+    log.info("Last.fm · escuchas globales pendientes: %s artistas", _fmt_int(len(rows)))
+    done = 0
+    for artist_key, name in rows:
+        if not limits.time_left():
+            break
+        try:
+            listeners, playcount = client.artist_stats(name)
+        except LastfmError as exc:
+            # Sin dato (artista renombrado o borrado en Last.fm): se marca para no repetir
+            log.debug("artist.getInfo %s: %s", name, exc)
+            listeners, playcount = None, None
+        conn.execute(
+            "update dim_artist set lastfm_listeners = coalesce(%s, lastfm_listeners), lastfm_playcount = %s, "
+            "lastfm_stats_at = now(), updated_at = now() where artist_key = %s",
+            (listeners, playcount, artist_key),
+        )
+        done += 1
+        if done % 500 == 0:
+            log.info("Last.fm · escuchas globales: %s de %s", _fmt_int(done), _fmt_int(len(rows)))
+    log.info("Last.fm · escuchas globales: %s artistas actualizados.", _fmt_int(done))
+    return done
+
+
 def run_lastfm(conn: psycopg.Connection, client: LastfmClient, limits: Limits) -> dict[str, int]:
     counters = {"done": 0, "not_found": 0, "error": 0}
     sync_tasks(conn)
@@ -1196,6 +1234,8 @@ def run_lastfm(conn: psycopg.Connection, client: LastfmClient, limits: Limits) -
     log.info("Last.fm · en cola: %s artistas pendientes (2 llamadas por artista)%s",
              _fmt_int(pending), f" · máx. {limits.max_minutes:g} min" if limits.max_minutes else "")
     if not pending:
+        # Con la cola al día, el tiempo que sobra completa las escuchas globales
+        run_lastfm_stats(conn, client, limits)
         return counters
     progress = Progress("Last.fm · artistas", pending)
     try:
@@ -1224,7 +1264,7 @@ def _run_lastfm_loop(conn, client: LastfmClient, limits: Limits, counters: dict[
                 break
             try:
                 tags = select_tags(client.artist_top_tags(name))
-                listeners = client.artist_listeners(name)
+                listeners, playcount = client.artist_stats(name)
             except LastfmError as exc:
                 if exc.code == 6:  # "artist not found"
                     mark_task(conn, "artist", artist_key, "lastfm", "not_found")
@@ -1242,8 +1282,9 @@ def _run_lastfm_loop(conn, client: LastfmClient, limits: Limits, counters: dict[
                         "insert into lastfm_artist_tag (artist_key, tag, weight) values (%s, %s, %s)",
                         [(artist_key, tag, weight) for tag, weight in tags],
                     )
-                conn.execute("update dim_artist set lastfm_listeners = %s, updated_at = now() where artist_key = %s",
-                             (listeners, artist_key))
+                conn.execute("update dim_artist set lastfm_listeners = %s, lastfm_playcount = %s, "
+                             "lastfm_stats_at = now(), updated_at = now() where artist_key = %s",
+                             (listeners, playcount, artist_key))
                 mark_task(conn, "artist", artist_key, "lastfm", "done")
             counters["done"] += 1
             progress.record("done")

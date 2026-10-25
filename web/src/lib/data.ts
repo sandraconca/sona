@@ -26,6 +26,11 @@ import type {
   TopItem,
   UpdatedAt,
   ClockCell,
+  LoopRecord,
+  ObsessionDetail,
+  ObsessionEntity,
+  ObsessionHistoryItem,
+  RadarItem,
 } from "@/lib/types";
 
 // 5 minutos en el navegador; nunca más de 1 hora sin volver a pedirlo.
@@ -102,6 +107,34 @@ export async function getUpdatedAt() {
   "use cache: private";
   cacheLife(LIFE);
   return rpc<UpdatedAt>("api_updated_at");
+}
+
+// ---------------------------------------------------------------------
+// Fase 5 · Obsesión
+// ---------------------------------------------------------------------
+
+export async function getObsessionDetail(entity: ObsessionEntity, anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<ObsessionDetail | null>("api_obsession_detail", { p_entity: entity, p_anchor: anchor });
+}
+
+export async function getObsessionRadar(anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<RadarItem[]>("api_obsession_radar", { p_anchor: anchor });
+}
+
+export async function getObsessionHistory(entity: ObsessionEntity, by: "week" | "month", today: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<ObsessionHistoryItem[]>("api_obsession_history", { p_entity: entity, p_by: by, p_today: today });
+}
+
+export async function getLoopRecords() {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<LoopRecord[]>("api_loop_records");
 }
 
 /** "Hoy" en Madrid ("AAAA-MM-DD"), guardado en caché unos minutos.

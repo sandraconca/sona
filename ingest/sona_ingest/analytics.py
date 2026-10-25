@@ -39,6 +39,10 @@ MATERIALIZED_VIEWS = [
     "mv_artist_info",
     "mv_album_info",
     "mv_track_info",
+    # Fase 5 · Obsesión (dependen de las diarias y de mv_first_play)
+    "mv_obsession_week",
+    "mv_obsession_typical",
+    "mv_loop_records",
 ]
 
 TARGET_MS = 300

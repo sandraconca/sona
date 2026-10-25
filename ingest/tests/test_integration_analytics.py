@@ -316,3 +316,33 @@ def test_cambio_de_hora_octubre(db):
     assert one(db, "select sum(plays) from analytics.clock(%s, %s)", d, d)[0] == 4
     assert one(db, "select plays from analytics.calendar(%s, %s)", d, d)[0] == 4
     assert one(db, "select plays from analytics.franjas(%s, %s) where franja = 'madrugada'", d, d)[0] == 4
+
+
+# ---------------------------------------------------------------------
+# Fase 5 · Obsesión
+# ---------------------------------------------------------------------
+
+def test_obsesion_detalle_historial_y_records(db):
+    data = []
+    # «Flechazo»: canción nueva con 6 escuchas en la semana del 19–25/10 (3 seguidas el 20)
+    data += [(f"2026-10-20 10:0{i}", "Art", "T", "Disco") for i in range(3)]
+    data += [(f"2026-10-{d} 11:00", "Art", "T", "Disco") for d in (22, 23, 24)]
+    # Otra canción que va subiendo pero no llega a obsesión (3 escuchas, al final de la semana)
+    data += [("2026-10-23 18:00", "Otro", "Sube", None), ("2026-10-24 18:00", "Otro", "Sube", None),
+             ("2026-10-25 18:00", "Otro", "Sube", None)]
+    load(db, data)
+    d = date(2026, 10, 25)
+
+    o = one(db, "select analytics.obsession_detail('track', %s)", d)[0]
+    assert o["name"] == "T" and o["plays_7d"] == 6 and o["album_name"] == "Disco"
+    assert o["extra"]["max_streak"] == 3 and o["day_n"] == 6          # primera escucha el 20
+    assert len(o["daily"]) == 30 and o["typical"] is not None        # flechazo reciente: se compara
+    assert one(db, "select analytics.obsession_detail('artist', %s)", d)[0] is None   # 6 < 10 escuchas
+
+    radar = rows(db, "select name from analytics.obsession_radar(%s)", d)
+    assert [r[0] for r in radar] == ["Sube"]
+
+    h = rows(db, "select period_start, name, status from analytics.obsession_history('track', 'week', %s)", d)
+    assert h[0] == (date(2026, 10, 19), "T", "vivo")
+    recs = dict((r[0], r[1]) for r in rows(db, "select record, value from analytics.loop_records()"))
+    assert recs["seguidas"] == 3 and recs["semanas"] == 1

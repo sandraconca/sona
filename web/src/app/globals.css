@@ -35,6 +35,7 @@
   --heroe-texto: #ffffff;
   --heroe-texto-2: #d1d1d6;
   --insignia: rgba(0, 0, 0, 0.55);       /* el "1" sobre la imagen del nº 1 */
+  --heroe-chip: rgba(0, 0, 0, 0.38);     /* etiqueta sobre la portada desenfocada */
   --spark-on: #ff6482;
   --spark-off: rgba(255, 255, 255, 0.28);
   --logo-aro: #5a5a60;
@@ -45,6 +46,15 @@
   --calor-2: #8e2336;
   --calor-3: #c8283f;
   --calor-4: #fa2d48;
+  /* Paleta categórica de macrogéneros (fija en toda la app; LEEME de la Fase 5) */
+  --genero-indie: #8e9bff;
+  --genero-pop: #ff6482;
+  --genero-electronica: #3fb8c9;
+  --genero-folk: #9ccb6b;
+  --genero-rock: #f2b497;
+  --genero-latina: #b07ce8;
+  --genero-resto: #8e8e93;
+  --texto-segmento: #0b0b0d;   /* texto sobre los segmentos (≥ 4,5:1 con todos) */
 }
 
 /* Valores del modo claro (se repiten en dos selectores: preferencia del
@@ -70,6 +80,7 @@
     --heroe-texto: #151518;
     --heroe-texto-2: #45454b;
     --insignia: rgba(21, 21, 24, 0.62);
+    --heroe-chip: rgba(255, 255, 255, 0.7);
     --spark-on: #d81f41;
     --spark-off: rgba(21, 21, 24, 0.18);
     --ambiente-alfa: 0.16;
@@ -79,6 +90,14 @@
     --calor-2: #ee8b9c;
     --calor-3: #e2506a;
     --calor-4: #b5163a;
+    --genero-indie: #4f5bd5;
+    --genero-pop: #d81f41;
+    --genero-electronica: #0f7a8a;
+    --genero-folk: #4c7a22;
+    --genero-rock: #a9532c;
+    --genero-latina: #8344c8;
+    --genero-resto: #6e6e73;
+    --texto-segmento: #ffffff;
   }
 }
 :root[data-theme="light"] {
@@ -101,6 +120,7 @@
   --heroe-texto: #151518;
   --heroe-texto-2: #45454b;
   --insignia: rgba(21, 21, 24, 0.62);
+  --heroe-chip: rgba(255, 255, 255, 0.7);
   --spark-on: #d81f41;
   --spark-off: rgba(21, 21, 24, 0.18);
   --ambiente-alfa: 0.16;
@@ -110,6 +130,14 @@
   --calor-2: #ee8b9c;
   --calor-3: #e2506a;
   --calor-4: #b5163a;
+  --genero-indie: #4f5bd5;
+  --genero-pop: #d81f41;
+  --genero-electronica: #0f7a8a;
+  --genero-folk: #4c7a22;
+  --genero-rock: #a9532c;
+  --genero-latina: #8344c8;
+  --genero-resto: #6e6e73;
+  --texto-segmento: #ffffff;
 }
 
 /* Si el sistema pide menos transparencias, el cristal pasa a ser opaco y la
@@ -141,6 +169,7 @@
   --color-heroe-texto: var(--heroe-texto);
   --color-heroe-texto-2: var(--heroe-texto-2);
   --color-insignia: var(--insignia);
+  --color-heroe-chip: var(--heroe-chip);
   --color-spark-on: var(--spark-on);
   --color-spark-off: var(--spark-off);
   --color-calor-0: var(--calor-0);
@@ -148,6 +177,14 @@
   --color-calor-2: var(--calor-2);
   --color-calor-3: var(--calor-3);
   --color-calor-4: var(--calor-4);
+  --color-genero-indie: var(--genero-indie);
+  --color-genero-pop: var(--genero-pop);
+  --color-genero-electronica: var(--genero-electronica);
+  --color-genero-folk: var(--genero-folk);
+  --color-genero-rock: var(--genero-rock);
+  --color-genero-latina: var(--genero-latina);
+  --color-genero-resto: var(--genero-resto);
+  --color-texto-segmento: var(--texto-segmento);
 
   /* Radios */
   --radius-kpi: 16px;
