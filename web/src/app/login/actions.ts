@@ -43,6 +43,58 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
   return { status: "sent" };
 }
 
+/** Entrar con correo y contraseña (forma principal desde el 25/10/2026). */
+export async function signInWithPassword(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
+    return { status: "error", message: "Escribe tu correo y tu contraseña." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    console.error("[sona] signInWithPassword:", error.message);
+    // Mensaje genérico: no revela si el correo existe ni cuál de los dos falla
+    return {
+      status: "error",
+      message: error.status === 429
+        ? "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
+        : "Correo o contraseña incorrectos.",
+    };
+  }
+  redirect("/");
+}
+
+export type PasswordState = { status: "idle" | "done" | "error"; message?: string };
+
+const MIN_PASSWORD = 12;
+
+/** Poner o cambiar la contraseña (con la sesión abierta). */
+export async function changePassword(_prev: PasswordState, formData: FormData): Promise<PasswordState> {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (password.length < MIN_PASSWORD) {
+    return { status: "error", message: `La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.` };
+  }
+  if (password !== confirm) {
+    return { status: "error", message: "Las dos contraseñas no coinciden." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    console.error("[sona] updateUser(password):", error.message);
+    return {
+      status: "error",
+      message: error.code === "same_password"
+        ? "Es la misma contraseña que ya tenías."
+        : error.code === "weak_password"
+          ? "Esa contraseña es demasiado débil: prueba con una más larga."
+          : "No se ha podido guardar la contraseña. Vuelve a intentarlo.",
+    };
+  }
+  return { status: "done" };
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

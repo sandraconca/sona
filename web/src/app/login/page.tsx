@@ -1,4 +1,4 @@
-// Página de acceso: un correo y un botón. Sin contraseñas (enlace mágico).
+// Página de acceso: correo y contraseña (y, como alternativa, enlace por correo).
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -14,7 +14,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
       <Logo />
       <div className="flex flex-col gap-3">
         <h1 className="text-[40px] font-bold leading-[1.05] tracking-[-0.03em]">Entrar en Sona</h1>
-        <p className="text-[15px] text-texto-2">Te enviaré un enlace de acceso a tu correo.</p>
+        <p className="text-[15px] text-texto-2">Con tu correo y tu contraseña.</p>
       </div>
       {/* Leer la URL (searchParams) es un dato de la petición: va dentro de Suspense */}
       <Suspense fallback={<div className="h-40" />}>

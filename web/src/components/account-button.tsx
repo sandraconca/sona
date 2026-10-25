@@ -1,12 +1,13 @@
 "use client";
 // Botón redondo con la inicial: abre un menú con el tema (Sistema · Oscuro ·
-// Claro) y "Cerrar sesión". Usa <details>, que funciona con teclado y
+// Claro), "Cambiar contraseña" y "Cerrar sesión". Usa <details>, que funciona con teclado y
 // lectores de pantalla sin JS extra.
 //
 // El tema elegido se guarda en el navegador (localStorage) y se aplica
 // poniendo data-theme en <html>; "Sistema" lo quita y manda la preferencia
 // del sistema operativo. El script de theme-script.tsx lo reaplica al cargar.
 
+import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
 import { signOut } from "@/app/login/actions";
@@ -88,6 +89,14 @@ export function AccountButton() {
             ))}
           </div>
         </fieldset>
+        <div className="border-t border-divisor pt-2">
+          <Link
+            href="/cuenta"
+            className="flex min-h-11 w-full items-center rounded-xl px-3 text-[15px] font-medium text-texto no-underline hover:bg-elevado"
+          >
+            Cambiar contraseña
+          </Link>
+        </div>
         <form action={signOut} className="border-t border-divisor pt-2">
           <button type="submit" className="min-h-11 w-full rounded-xl px-3 text-left text-[15px] font-medium hover:bg-elevado">
             Cerrar sesión
