@@ -213,6 +213,11 @@ class LastfmClient:
 
     def _request(self, method: str, **params: Any) -> dict[str, Any]:
         """Llama a un método de la API con reintentos. Devuelve el JSON."""
+        # La API de Last.fm decodifica los nombres DOS veces: un "+" (que requests
+        # ya envía como %2B) le llega como espacio ("Florence + the Machine" →
+        # "Florence   The Machine", otro artista). Se codifica una vez más.
+        params = {k: (v.replace("+", "%2B") if k in ("artist", "track", "album") and isinstance(v, str) else v)
+                  for k, v in params.items()}
         query = {"method": method, "api_key": self.api_key, "format": "json", **params}
         last_error: Exception | None = None
 

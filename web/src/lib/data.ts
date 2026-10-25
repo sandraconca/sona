@@ -26,7 +26,13 @@ import type {
   TopItem,
   UpdatedAt,
   ClockCell,
+  Discovery,
+  DiscoveryCohort,
+  DiscoveryKpis,
+  HiddenGem,
   LoopRecord,
+  MissedArtist,
+  ReturnedArtist,
   ObsessionDetail,
   ObsessionEntity,
   ObsessionHistoryItem,
@@ -135,6 +141,52 @@ export async function getLoopRecords() {
   "use cache: private";
   cacheLife(LIFE);
   return rpc<LoopRecord[]>("api_loop_records");
+}
+
+// ---------------------------------------------------------------------
+// Fase 5 · Descubrir
+// ---------------------------------------------------------------------
+
+export async function getDiscoveryKpis(period: PeriodKey, anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<DiscoveryKpis>("api_discovery_kpis", { p_period: period, p_anchor: anchor });
+}
+
+export async function getDiscoveries(period: PeriodKey, anchor: string, sort: "plays" | "recent") {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<Discovery[]>("api_discoveries", { p_period: period, p_anchor: anchor, p_sort: sort });
+}
+
+export async function getDiscoveryRhythm(anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<{ month: string; n: number }[]>("api_discovery_rhythm", { p_anchor: anchor });
+}
+
+export async function getDiscoveryCohort(year: number) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<DiscoveryCohort>("api_discovery_cohort", { p_year: year });
+}
+
+export async function getMissedArtists(today: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<MissedArtist[]>("api_missed_artists", { p_today: today });
+}
+
+export async function getReturnedArtists(period: PeriodKey, anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<ReturnedArtist[]>("api_returned_artists", { p_period: period, p_anchor: anchor });
+}
+
+export async function getHiddenGems(anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<HiddenGem[]>("api_hidden_gems", { p_anchor: anchor });
 }
 
 /** "Hoy" en Madrid ("AAAA-MM-DD"), guardado en caché unos minutos.

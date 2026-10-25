@@ -71,6 +71,13 @@ def test_todas_las_api_responden(auth):
         ("api_obsession_radar(%s)", (d,)),
         ("api_obsession_history('track', 'month', %s)", (d,)),
         ("api_loop_records()", ()),
+        ("api_discovery_kpis('month', %s)", (d,)),
+        ("api_discoveries('month', %s, 'recent')", (d,)),
+        ("api_discovery_rhythm(%s)", (d,)),
+        ("api_discovery_cohort(2025)", ()),
+        ("api_missed_artists(%s)", (d,)),
+        ("api_returned_artists('month', %s)", (d,)),
+        ("api_hidden_gems(%s)", (d,)),
     ]
     for sql, params in calls:
         assert auth.execute(f"select public.{sql}", params).fetchone()[0] is not None, sql

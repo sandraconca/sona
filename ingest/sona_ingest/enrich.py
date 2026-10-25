@@ -76,7 +76,7 @@ SEARCH_WINDOW = timedelta(hours=24)
 # Presupuesto de GET (/tracks/{id} + /artists/{id}): {"window_start": ..., "used": n}
 GET_BUDGET_KEY = "spotify_gets"
 GET_DAILY_LIMIT = 590                 # Spotify corta a los ~600 por ventana de 24 h
-GET_PATHS = ("/tracks", "/artists", "/me/player/recently-played")   # comparten el presupuesto de GET
+GET_PATHS = ("/tracks", "/artists", "/me/player/recently-played", "/playlists")   # comparten el presupuesto de GET
 RECENT_DAYS = 14
 
 # Tras un 401/403 (error de configuración) se bloquea Spotify este tiempo,
@@ -1126,6 +1126,9 @@ def _run_recent(ctx: RunContext) -> None:
             ctx.conn, fresh,
             lambda tk, ak, am, sp: _apply_track(ctx.conn, tk, ak, am, sp, "recently_played"),
         )
+        playlists = recent.resolve_playlists(ctx.conn, ctx.client, lambda: ctx.gets.consume(reserved=True))
+        if playlists:
+            log.info("Spotify · playlists de «Llegó por»: %s", dict(playlists))
     except BudgetExhausted:
         return
     except SpotifyBlocked as exc:

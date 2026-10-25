@@ -283,6 +283,48 @@ def assign(conn: psycopg.Connection, fresh: dict[str, SpTrack], apply_track) -> 
 
 
 # ---------------------------------------------------------------------
+# 5. Nombres de las playlists («Llegó por»)
+# ---------------------------------------------------------------------
+
+PLAYLISTS_PER_RUN = 3
+
+
+def resolve_playlists(conn: psycopg.Connection, client, consume_get, limit: int = PLAYLISTS_PER_RUN) -> Counter:
+    """Pide el nombre de las playlists desde las que sonaron escuchas y aún no
+    conocemos (1 GET cada una, una sola vez). Las editoriales y algorítmicas de
+    Spotify no se pueden leer en Development Mode: quedan como 'not_found' y la
+    web dice «una playlist de Spotify»."""
+    from .spotify import SpotifyError, SpotifyFatalError
+
+    ids = [r[0] for r in conn.execute(
+        """
+        select distinct split_part(r.context_uri, ':', 3)
+          from spotify_recent_play r
+         where r.context_type = 'playlist'
+           and not exists (select 1 from spotify_playlist p where p.playlist_id = split_part(r.context_uri, ':', 3))
+         limit %s
+        """,
+        (limit,),
+    ).fetchall()]
+    stats: Counter = Counter()
+    for pid in ids:
+        consume_get()   # BudgetExhausted si no queda: se para aquí
+        try:
+            name = (client.get(f"/playlists/{pid}", fields="name") or {}).get("name")
+            status = "done" if name else "not_found"
+        except (SpotifyError, SpotifyFatalError) as exc:
+            log.info("Playlist %s sin nombre (%s): se mostrará como «una playlist de Spotify».", pid, exc)
+            name, status = None, "not_found"
+        conn.execute(
+            "insert into spotify_playlist (playlist_id, name, status) values (%s, %s, %s) "
+            "on conflict (playlist_id) do update set name = excluded.name, status = excluded.status, fetched_at = now()",
+            (pid, name, status),
+        )
+        stats[status] += 1
+    return stats
+
+
+# ---------------------------------------------------------------------
 # Informe
 # ---------------------------------------------------------------------
 

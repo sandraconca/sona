@@ -78,3 +78,22 @@ def test_sin_respuesta_completa_queda_el_id_para_completar(db):
     assert stats["ID asignado (se completa por ID)"] == 1
     assert db.execute("select spotify_track_id, spotify_id_source, enrichment_status from dim_track").fetchone() == \
         ("sp9", "recently_played", "pending")
+
+
+def test_nombres_de_playlist(db):
+    start = (datetime.now(MAD) - timedelta(hours=1)).replace(second=0, microsecond=0)
+    load(db, [(start.strftime("%Y-%m-%d %H:%M"), "Marea Baja", "Sal", None)])
+    payload = _payload(start + timedelta(seconds=200))
+    payload["items"][0]["context"] = {"type": "playlist", "uri": "spotify:playlist:pl1"}
+    recent.capture(db, FakeClient(payload), lambda: None)
+
+    class PlaylistClient:
+        def get(self, path, **params):
+            assert path == "/playlists/pl1" and params == {"fields": "name"}
+            return {"name": "Radar de novedades"}
+
+    used = []
+    assert recent.resolve_playlists(db, PlaylistClient(), lambda: used.append(1))["done"] == 1
+    assert used == [1]
+    assert db.execute("select name from spotify_playlist").fetchone()[0] == "Radar de novedades"
+    assert recent.resolve_playlists(db, PlaylistClient(), lambda: used.append(1)) == {}   # ya conocida: no la pide

@@ -170,3 +170,10 @@ def test_la_api_key_no_aparece_en_los_errores():
     with pytest.raises(LastfmError) as exc:
         client.user_info()
     assert "clave-secreta" not in str(exc.value)
+
+
+def test_el_mas_de_los_nombres_se_codifica_dos_veces():
+    # Last.fm decodifica dos veces: "+" debe llegarle como %252B (requests codifica el %)
+    client, _ = make_client([FakeResponse({"artist": {"stats": {"listeners": "5", "playcount": "9"}}})])
+    assert client.artist_stats("Florence + the Machine") == (5, 9)
+    assert client.session.calls[0]["artist"] == "Florence %2B the Machine"

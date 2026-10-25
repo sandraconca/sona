@@ -43,6 +43,9 @@ MATERIALIZED_VIEWS = [
     "mv_obsession_week",
     "mv_obsession_typical",
     "mv_loop_records",
+    # Fase 5 · Descubrir (y Viaje en el tiempo)
+    "mv_artist_year",
+    "mv_daily_mainstream",
 ]
 
 TARGET_MS = 300

@@ -49,14 +49,16 @@ function Arrows({ prev, next }: { prev: string | null; next: string | null }) {
   );
 }
 
-export function PeriodHeader({ period, anchor, today, basePath, eyebrow, extra }: {
+export function PeriodHeader({ period, anchor, today, basePath, eyebrow, extra, periods, title: customTitle }: {
   period: PeriodKey; anchor: string; today: string; basePath: string; eyebrow?: string; extra?: Record<string, string>;
+  periods?: PeriodKey[];   // escalas que se ofrecen (por defecto, las cuatro)
+  title?: string;          // título propio ("Descubrimientos de octubre"); por defecto, el del periodo
 }) {
   const prev = shiftPeriod(period, anchor, -1, today);
   const next = shiftPeriod(period, anchor, 1, today);
   const prevHref = prev ? href(basePath, period, prev, today, extra) : null;
   const nextHref = next ? href(basePath, period, next, today, extra) : null;
-  const title = periodTitle(period, anchor, today);
+  const title = customTitle ?? periodTitle(period, anchor, today);
 
   return (
     <section aria-label="Periodo" className="flex flex-wrap items-end justify-between gap-4 md:gap-5">
@@ -80,7 +82,7 @@ export function PeriodHeader({ period, anchor, today, basePath, eyebrow, extra }
           <Arrows prev={prevHref} next={nextHref} />
         </div>
         <div role="group" aria-label="Escala de tiempo" className="flex flex-1 rounded-full bg-elevado p-[3px] md:flex-none">
-          {PERIODS.map((p) => {
+          {PERIODS.filter((p) => !periods || periods.includes(p.key)).map((p) => {
             const active = p.key === period;
             return (
               <Link

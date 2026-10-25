@@ -175,3 +175,59 @@ export type LoopRecord = {
   album_name: string | null;
   image_sm: string | null;
 };
+
+// ---------------------------------------------------------------------
+// Fase 5 · Descubrir
+// ---------------------------------------------------------------------
+
+export type DiscoveryKpis = {
+  new_cur: number;
+  new_prev: number;
+  share_new_cur: number | null;
+  share_new_prev: number | null;
+  cohort_month: string;
+  cohort_n: number;
+  cohort_stayed_pct: number | null;
+  mainstream_cur: number | null;
+  mainstream_prev_year: number | null;
+  prev_year: number;
+};
+
+export type Discovery = {
+  artist_key: number;
+  name: string;
+  image: string | null;
+  image_sm: string | null;
+  has_photo: boolean;
+  first_day: string;
+  first_song: string;
+  plays: number;
+  days: number;
+  arrival: string | null;   // «Llegó por» (solo desde el 24/10/2026)
+  total: number;            // descubrimientos del periodo
+  hooked: number;           // de ellos, con enganche (≥ 3 días)
+};
+
+export type DiscoveryCohort = {
+  year: number;
+  n: number;
+  again: number;
+  next_year: number;
+  top50: number;
+  crushes: { artist_key: number; name: string; image_sm: string | null; first_day: string; rank: number }[];
+};
+
+export type MissedArtist = {
+  artist_key: number; name: string; image: string | null; image_sm: string | null;
+  spotify_artist_id: string | null; total: number; last_day: string; best_rank: number | null; best_year: number | null;
+};
+
+export type ReturnedArtist = {
+  artist_key: number; name: string; image: string | null; image_sm: string | null;
+  gap_days: number; back_day: string; plays: number;
+};
+
+export type HiddenGem = {
+  artist_key: number; name: string; image: string | null; image_sm: string | null;
+  listeners: number; share_pct: number | null; my_plays: number; global_plays: number | null;
+};

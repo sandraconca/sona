@@ -347,3 +347,32 @@ def test_obsesion_detalle_historial_y_records(db):
     assert h[0] == (date(2026, 10, 19), "T", "vivo")
     recs = dict((r[0], r[1]) for r in rows(db, "select record, value from analytics.loop_records()"))
     assert recs["seguidas"] == 3 and recs["semanas"] == 1
+
+
+# ---------------------------------------------------------------------
+# Fase 5 · Descubrir
+# ---------------------------------------------------------------------
+
+def test_descubrir(db):
+    data = [("2017-08-01 10:00", "Viejo", "v", None)]                        # 2017: no cuenta como descubrimiento
+    data += [(f"2026-10-{d} 10:00", "Nuevo", "n", None) for d in (20, 21, 22)]   # enganche: 3 días
+    data += [("2026-10-22 12:00", "Prueba", "p", None)]
+    data += [(f"2024-0{m}-10 10:00", "Antiguo", "a", None) for m in range(1, 10)]
+    data += [("2026-10-21 18:00", "Antiguo", "a", None)]                      # ha vuelto tras > 6 meses
+    load(db, data)
+    db.execute("update dim_artist set lastfm_listeners = 1000 where name = 'Nuevo'")          # 0 en la escala
+    db.execute("update dim_artist set lastfm_listeners = 10000000 where name = 'Prueba'")    # 100
+    db.execute("refresh materialized view analytics.mv_daily_mainstream")
+    d = date(2026, 10, 25)
+    now = local("2026-10-25 20:00")
+
+    k = one(db, "select analytics.discovery_kpis('week', %s, %s)", d, now)[0]
+    assert k["new_cur"] == 2 and k["share_new_cur"] == 80                    # 4 de 5 escuchas a lo nuevo
+    assert k["mainstream_cur"] == 25                                          # (0·3 + 100·1) / 4
+    disc = rows(db, "select name, plays, days, total, hooked from analytics.discoveries('week', %s, 'plays', %s)", d, now)
+    assert disc == [("Nuevo", 3, 3, 2, 1), ("Prueba", 1, 1, 2, 1)]
+    recent_first = rows(db, "select name from analytics.discoveries('week', %s, 'recent', %s)", d, now)
+    assert [r[0] for r in recent_first] == ["Prueba", "Nuevo"]
+    assert [r[0] for r in rows(db, "select name from analytics.returned_artists('week', %s, %s)", d, now)] == ["Antiguo"]
+    coh = one(db, "select analytics.discovery_cohort(2024)")[0]
+    assert coh["n"] == 1 and coh["again"] == 1 and coh["next_year"] == 0
