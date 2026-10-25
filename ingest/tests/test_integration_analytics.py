@@ -310,9 +310,9 @@ def test_cambio_de_hora_octubre(db):
     # Vista por día: 24 casillas (sin la de las 2 repetida), 4 escuchas en total
     series = rows(db, "select bucket, cur_plays from analytics.series('day', %s, %s)", d, now)
     assert len(series) == 24 and series[2] == (2, 2) and sum(p for _, p in series) == 4
-    assert one(db, "select plays from analytics.kpis('day', %s, %s) where periodo = 'actual'", d, now) == 4
+    assert one(db, "select plays from analytics.kpis('day', %s, %s) where periodo = 'actual'", d, now)[0] == 4
     # Reloj / mapa de calor: un solo domingo, con 2 escuchas a las 2 h
     assert one(db, "select plays, days from analytics.clock(%s, %s) where dow = 7 and hour = 2", d, d) == (2, 1)
-    assert one(db, "select sum(plays) from analytics.clock(%s, %s)", d, d) == 4
-    assert one(db, "select plays from analytics.calendar(%s, %s)", d, d) == 4
-    assert one(db, "select plays from analytics.franjas(%s, %s) where franja = 'madrugada'", d, d) == 4
+    assert one(db, "select sum(plays) from analytics.clock(%s, %s)", d, d)[0] == 4
+    assert one(db, "select plays from analytics.calendar(%s, %s)", d, d)[0] == 4
+    assert one(db, "select plays from analytics.franjas(%s, %s) where franja = 'madrugada'", d, d)[0] == 4
