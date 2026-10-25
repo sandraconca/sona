@@ -62,7 +62,7 @@ Criterio: gratis, ligero, pocas piezas, y que el análisis se haga en SQL (mi te
 | Base de datos | **Supabase** (Postgres gestionado, plan Free) | SQL estándar; 500 MB de base de datos, sobrado para cientos de miles de escuchas; API y autenticación incluidas |
 | Capa analítica | **Vistas SQL / vistas materializadas** en Postgres | La lógica de métricas vive en SQL; la web solo pinta |
 | Web app | **Next.js + TypeScript + Tailwind CSS + shadcn/ui** | Estándar moderno, rápido, responsive, buen soporte de accesibilidad |
-| Gráficos | **Apache ECharts** (+ Framer Motion para transiciones) | Cubre calendario-heatmap, heatmap hora × día, reloj radial (polar), streamgraph (themeRiver), rankings animados |
+| Gráficos | **SVG/HTML dibujado en el servidor**, sin librería (decisión 25/10; `d3-shape` solo para calcular curvas) | Barras, calendario, mapa de calor hora × día, reloj radial y río de géneros, con `aria-label` y tabla accesible de valores. Más ligero que una librería y se ve antes. ECharts, solo si algún gráfico lo necesita |
 | Hosting web | **Vercel** (plan Hobby, uso personal no comercial) | Despliegue automático desde GitHub, gratis |
 | Acceso privado | **Supabase Auth** (login solo para mi email) | Sin coste y sin contraseñas que gestionar (magic link) |
 | "Ahora suena" | Ruta de la web que consulta `user.getRecentTracks` (nowplaying) en el momento | Tiempo real sin depender del cron |
