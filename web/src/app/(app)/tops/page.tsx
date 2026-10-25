@@ -6,7 +6,6 @@
 // <Suspense>: las consultas van en paralelo y cada bloque aparece en cuanto
 // tiene lo suyo.
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Ambient } from "@/components/ambient";
@@ -15,8 +14,8 @@ import { Bone } from "@/components/skeleton";
 import { TopsControls, TopsControlsSkeleton } from "@/components/tops/tops-controls";
 import { TopsInsights, TopsInsightsSkeleton } from "@/components/tops/tops-insights";
 import { TopsRanking, TopsRankingSkeleton, fetchLimit } from "@/components/tops/tops-ranking";
-import { getTop } from "@/lib/data";
-import { madridToday, parsePeriodParams, slugOf } from "@/lib/period";
+import { getToday, getTop } from "@/lib/data";
+import { parsePeriodParams, slugOf } from "@/lib/period";
 import { entitySlug, parseTopsParams } from "@/lib/tops";
 import type { PeriodKey, TopEntity } from "@/lib/types";
 
@@ -41,9 +40,9 @@ async function TopsAmbient({ entity, period, anchor, limit }: { entity: TopEntit
 
 async function Tops({ searchParams }: { searchParams: SearchParams }) {
   const { p, d, e, v, n } = await searchParams;
-  // "Hoy" depende del momento de la petición (ver Resumen)
-  await connection();
-  const today = madridToday();
+  // "Hoy" sale de una caché de pocos minutos (ver getToday): así la página
+  // se puede precargar desde la barra y volver a ella es instantáneo.
+  const today = await getToday();
   const { period, anchor } = parsePeriodParams(p, d, today);
   const { entity, view, limit } = parseTopsParams(e, v, n);
 

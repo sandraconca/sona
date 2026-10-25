@@ -5,6 +5,12 @@ const nextConfig: NextConfig = {
   // partes (Suspense) y los datos se cachean con "use cache: private".
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Las páginas ya visitadas se reutilizan en el navegador durante 5 minutos
+    // (lo mismo que dura la caché de los datos): volver a una sección es
+    // instantáneo. Pasado ese tiempo se vuelven a pedir al servidor.
+    staleTimes: { dynamic: 300 },
+  },
   // Usamos <img> normal con el tamaño justo que da Spotify / Last.fm:
   // sin el optimizador de imágenes de Vercel (ni coste ni límites).
   images: { unoptimized: true },

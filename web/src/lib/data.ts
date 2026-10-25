@@ -11,6 +11,7 @@ import "server-only";
 
 import { cacheLife } from "next/cache";
 
+import { madridToday } from "@/lib/period";
 import { createClient } from "@/lib/supabase/server";
 import type {
   CalendarDay,
@@ -101,4 +102,15 @@ export async function getUpdatedAt() {
   "use cache: private";
   cacheLife(LIFE);
   return rpc<UpdatedAt>("api_updated_at");
+}
+
+/** "Hoy" en Madrid ("AAAA-MM-DD"), guardado en caché unos minutos.
+ *  Leer la hora directamente obligaría a renderizar cada página entera en
+ *  cada visita (Next no podría guardarla ni precargarla desde la barra). En
+ *  caché, la página se puede precargar y volver a ella es instantáneo. Coste:
+ *  justo después de medianoche, "hoy" puede tardar unos minutos en cambiar. */
+export async function getToday() {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 60, expire: 3600 });
+  return madridToday();
 }

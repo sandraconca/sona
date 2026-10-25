@@ -7,9 +7,9 @@
 //    consultas van EN PARALELO y cada sección aparece en cuanto tiene los suyos,
 //    con un esqueleto de carga mientras tanto.
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { getToday } from "@/lib/data";
 import { PeriodHeader } from "@/components/period-header";
 import { ResumenAmbient } from "@/components/resumen/ambient";
 import { Bone } from "@/components/skeleton";
@@ -18,7 +18,7 @@ import { Kpis, KpisSkeleton } from "@/components/resumen/kpis";
 import { ObsessionPanel, ObsessionSkeleton } from "@/components/resumen/obsession";
 import { TopsPreview, TopsPreviewSkeleton } from "@/components/resumen/tops-preview";
 import { YearCalendar, YearCalendarSkeleton } from "@/components/resumen/year-calendar";
-import { madridToday, parsePeriodParams, periodEnd, slugOf } from "@/lib/period";
+import { parsePeriodParams, periodEnd, slugOf } from "@/lib/period";
 
 export const metadata: Metadata = { title: "Resumen" };
 
@@ -34,10 +34,9 @@ export default function ResumenPage({ searchParams }: { searchParams: SearchPara
 
 async function Resumen({ searchParams }: { searchParams: SearchParams }) {
   const { p, d } = await searchParams;
-  // "Hoy" depende del momento de la petición: connection() le dice a Next que
-  // esta parte no se puede prerenderizar (y así permite leer la hora).
-  await connection();
-  const today = madridToday();
+  // "Hoy" sale de una caché de pocos minutos (ver getToday): así la página
+  // se puede precargar desde la barra y volver a ella es instantáneo.
+  const today = await getToday();
   const { period, anchor } = parsePeriodParams(p, d, today);
   // La obsesión mira los 7 días que terminan en el último día del periodo (o hoy).
   const end = periodEnd(period, anchor);

@@ -5,14 +5,13 @@
 // propio <Suspense>: las consultas van en paralelo.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { ClockPanels, ClockPanelsSkeleton } from "@/components/reloj/clock-panels";
 import { Franjas, FranjasSkeleton } from "@/components/reloj/franjas";
 import { Bone } from "@/components/skeleton";
 import { FILTERS, WINDOW_DAYS, parseFilter, type DayFilter } from "@/lib/clock";
-import { madridToday } from "@/lib/period";
+import { getToday } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Reloj" };
 
@@ -52,9 +51,9 @@ function FilterControl({ filter }: { filter: DayFilter }) {
 
 async function Reloj({ searchParams }: { searchParams: SearchParams }) {
   const { f } = await searchParams;
-  // "Hoy" depende del momento de la petición (ver Resumen)
-  await connection();
-  const today = madridToday();
+  // "Hoy" sale de una caché de pocos minutos (ver getToday): así la página
+  // se puede precargar desde la barra y volver a ella es instantáneo.
+  const today = await getToday();
   const filter = parseFilter(f);
 
   return (

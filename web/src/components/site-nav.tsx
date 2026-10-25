@@ -61,6 +61,9 @@ export function SectionsBar() {
             {s.link ? (
               <Link
                 href={s.link}
+                // Precarga completa (con los datos) en cuanto la barra está en
+                // pantalla: al hacer clic, la sección aparece sin esperar.
+                prefetch={true}
                 aria-current={s.active ? "page" : undefined}
                 className={`flex min-h-11 items-center rounded-full px-[15px] text-sm no-underline ${
                   s.active ? "bg-elevado font-semibold text-texto" : "font-medium text-texto-2 hover:text-texto"
