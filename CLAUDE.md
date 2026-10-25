@@ -22,7 +22,7 @@ El documento completo del proyecto (fuentes de datos, restricciones de APIs, mod
 | Base de datos | Supabase (Postgres, plan Free) |
 | Lógica de métricas | Vistas SQL / vistas materializadas en Postgres (la web solo pinta) |
 | Web | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui |
-| Gráficos | Apache ECharts (+ Framer Motion para transiciones) |
+| Gráficos | Apache ECharts (+ Framer Motion para transiciones) para el calendario y la Fase 5. Excepción (decisión 25/10): el reloj radial y el mapa de calor hora × día del Reloj son SVG/HTML dibujados en el servidor, sin librería, cada uno con `aria-label` descriptivo, texto emergente por barra/celda y una tabla oculta con todos los valores para lectores de pantalla |
 | Hosting | Vercel (plan Hobby) |
 | Acceso | Supabase Auth con magic link, solo mi email; RLS activado en todas las tablas |
 | "Ahora suena" | Ruta de la web que consulta Last.fm `user.getRecentTracks` (nowplaying) en vivo |

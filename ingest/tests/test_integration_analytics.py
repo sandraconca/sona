@@ -280,3 +280,39 @@ def test_mantenimiento_registra_tamano_y_avisa(db):
     row = one(db, "select db_bytes, jsonb_array_length(largest), dead_tuples ? 'mv_scrobble' from db_size_log")
     assert row[0] == size and row[1] == 10 and row[2] is True
     assert run_maintenance(db)[1] is False                       # 400 MB: la base de pruebas está muy por debajo
+
+
+# ---------------------------------------------------------------------
+# Cambio de hora (otoño): el día dura 25 horas
+# ---------------------------------------------------------------------
+
+def test_cambio_de_hora_octubre(db):
+    """25/10/2026: a las 03:00 CEST se vuelve a las 02:00 CET, así que la
+    franja 02:00–03:00 ocurre dos veces. Cada escucha se cuenta UNA vez; la
+    casilla de las 2 h suma las dos horas reales y el día tiene 25 h."""
+    utc = ZoneInfo("UTC")
+    times = [
+        datetime(2026, 10, 24, 23, 30, tzinfo=utc),   # 01:30 CEST
+        datetime(2026, 10, 25, 0, 30, tzinfo=utc),    # 02:30 CEST (primera vez)
+        datetime(2026, 10, 25, 1, 30, tzinfo=utc),    # 02:30 CET  (segunda vez)
+        datetime(2026, 10, 25, 2, 30, tzinfo=utc),    # 03:30 CET
+    ]
+    with db.transaction():
+        load_scrobbles(db, [Scrobble(t, "Art", None, f"T{i}", None, None, None, None) for i, t in enumerate(times)])
+    refresh(db)
+    d = date(2026, 10, 25)
+    now = local("2026-10-26 12:00")   # el 25 ya ha terminado
+
+    assert rows(db, "select local_hour, plays from analytics.mv_daily_hour where local_date = %s order by 1", d) == \
+        [(1, 1), (2, 2), (3, 1)]
+    b = one(db, "select cur_from, cur_to from analytics.period_bounds('day', %s, %s)", d, now)
+    assert b[1] - b[0] == timedelta(hours=25)
+    # Vista por día: 24 casillas (sin la de las 2 repetida), 4 escuchas en total
+    series = rows(db, "select bucket, cur_plays from analytics.series('day', %s, %s)", d, now)
+    assert len(series) == 24 and series[2] == (2, 2) and sum(p for _, p in series) == 4
+    assert one(db, "select plays from analytics.kpis('day', %s, %s) where periodo = 'actual'", d, now) == 4
+    # Reloj / mapa de calor: un solo domingo, con 2 escuchas a las 2 h
+    assert one(db, "select plays, days from analytics.clock(%s, %s) where dow = 7 and hour = 2", d, d) == (2, 1)
+    assert one(db, "select sum(plays) from analytics.clock(%s, %s)", d, d) == 4
+    assert one(db, "select plays from analytics.calendar(%s, %s)", d, d) == 4
+    assert one(db, "select plays from analytics.franjas(%s, %s) where franja = 'madrugada'", d, d) == 4

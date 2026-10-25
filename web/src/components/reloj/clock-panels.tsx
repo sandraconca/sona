@@ -5,6 +5,10 @@
 //
 // Sin librería de gráficos: el reloj es un SVG dibujado en el servidor (24
 // barras rotadas 15° cada una) y el mapa de calor, una rejilla HTML/CSS.
+//
+// Cambio de hora: las horas son horas locales (Madrid). El domingo de otoño
+// la franja 02:00–03:00 ocurre dos veces y sus escuchas suman en la barra /
+// celda de las 2 h (cada escucha una sola vez); el de primavera no hay 2 h.
 import { Bone, Loading } from "@/components/skeleton";
 import {
   DAY_SHORT, WINDOW_DAYS, heatInsight, heatLevel, heatThresholds, hourlySeries, inFilter, pad2, peakIndex,
@@ -129,6 +133,60 @@ function Heatmap({ cells, filter }: { cells: ClockCell[]; filter: DayFilter }) {
   );
 }
 
+// ---------------------------------------------------------------------
+// Datos en tabla, solo para lectores de pantalla
+// ---------------------------------------------------------------------
+// Los gráficos son role="img" (un lector de pantalla lee solo su aria-label)
+// y el texto emergente (title) no sirve con el teclado ni en el móvil. Por
+// eso cada gráfico va acompañado de una tabla invisible con TODOS sus
+// valores, que el lector de pantalla puede recorrer celda a celda.
+
+function ClockTable({ series, caption }: { series: number[]; caption: string }) {
+  return (
+    <table className="sr-only">
+      <caption>{caption}</caption>
+      <thead>
+        <tr><th scope="col">Hora</th><th scope="col">Escuchas de media por día</th></tr>
+      </thead>
+      <tbody>
+        {series.map((v, h) => (
+          <tr key={h}>
+            <th scope="row">{`${pad2(h)}:00 – ${pad2((h + 1) % 24)}:00`}</th>
+            <td>{fmtDec1(v)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function HeatTable({ cells, filter }: { cells: ClockCell[]; filter: DayFilter }) {
+  return (
+    <table className="sr-only">
+      <caption>Escuchas de media por hora y día de la semana (filas: días; columnas: horas)</caption>
+      <thead>
+        <tr>
+          <th scope="col">Día</th>
+          {Array.from({ length: 24 }, (_, h) => <th key={h} scope="col">{`${pad2(h)} h`}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {[1, 2, 3, 4, 5, 6, 7].map((dow) => (
+          <tr key={dow}>
+            <th scope="row">
+              {DAY_LONG_PLURAL[dow - 1]}
+              {!inFilter(dow, filter) && " (fuera del filtro)"}
+            </th>
+            {cells.filter((c) => c.dow === dow).sort((a, b) => a.hour - b.hour).map((c) => (
+              <td key={c.hour}>{fmtDec1(c.avg_plays)}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function HeatLegend() {
   return (
     <div aria-hidden="true" className="flex items-center gap-1 text-xs text-texto-2">
@@ -153,6 +211,7 @@ export async function ClockPanels({ today, filter }: { today: string; filter: Da
           <p className="mt-1 text-[13px] text-texto-2 md:text-sm">Cada barra es una hora; cuanto más larga, más escuchas.</p>
         </div>
         <RadialClock series={series} />
+        <ClockTable series={series} caption="Escuchas de media por día en cada hora (reloj de escucha)" />
       </section>
 
       <section aria-labelledby="heat-h" className={`${PANEL} flex-[1.4_1_560px] gap-[18px]`}>
@@ -165,6 +224,7 @@ export async function ClockPanels({ today, filter }: { today: string; filter: Da
         </div>
         <div className="mt-auto">
           <Heatmap cells={cells} filter={filter} />
+          <HeatTable cells={cells} filter={filter} />
         </div>
       </section>
     </div>
