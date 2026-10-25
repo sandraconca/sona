@@ -93,9 +93,9 @@ export async function ObsessionHero({ kind, today }: { kind: ObsessionEntity; to
           width={260}
           height={260}
           eager
-          className={`size-[104px] flex-none shadow-[0_24px_60px_rgba(0,0,0,0.4)] md:size-[260px] ${round ? "rounded-full" : "rounded-destacada"}`}
+          className={`size-[92px] flex-none shadow-[0_24px_60px_rgba(0,0,0,0.4)] md:size-[260px] ${round ? "rounded-full" : "rounded-destacada"}`}
         />
-        <div className="flex min-w-0 flex-[1_1_200px] flex-col gap-2 md:flex-[1_1_340px] md:gap-4">
+        <div className="flex min-w-0 flex-[1_1_150px] flex-col gap-2 md:flex-[1_1_340px] md:gap-4">
           <span className="self-start rounded-full bg-heroe-chip px-3 py-1.5 text-xs font-bold text-heroe-texto md:text-[13px]">
             {trendLabel(o)}
           </span>
@@ -125,7 +125,7 @@ export function ObsessionHeroSkeleton() {
   return (
     <Loading label="la obsesión del momento">
       <div className={`${PANEL} flex items-center gap-4 p-4 md:min-h-[330px] md:gap-9 md:p-9`}>
-        <div className="size-[104px] flex-none rounded-destacada bg-elevado md:size-[260px]" />
+        <div className="size-[92px] flex-none rounded-destacada bg-elevado md:size-[260px]" />
         <div className="flex flex-1 flex-col gap-3">
           <div className="h-6 w-40 rounded-full bg-elevado" />
           <div className="h-10 w-72 rounded bg-elevado" />
