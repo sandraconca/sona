@@ -51,7 +51,7 @@ export async function DiscoverKpis({ period, anchor, today }: { period: PeriodKe
           shareDelta === null ? "de lo que escuchaste" : (
             <>
               <span className="font-semibold text-texto">
-                {shareDelta > 0 ? `▲ ${shareDelta} pts` : shareDelta < 0 ? `▼ ${-shareDelta} pts` : "= igual"}
+                {shareDelta === 0 ? "= igual" : `${shareDelta > 0 ? "▲" : "▼"} ${Math.abs(shareDelta)} ${Math.abs(shareDelta) === 1 ? "pt" : "pts"}`}
               </span>
               <span className="max-md:hidden"> · {fmtInt(k.share_new_prev)} % antes</span>
             </>

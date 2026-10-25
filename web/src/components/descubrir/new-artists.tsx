@@ -12,6 +12,7 @@ import { fmtInt } from "@/lib/format";
 import { shortDay } from "@/lib/obsession";
 import type { PeriodKey } from "@/lib/types";
 
+const SHOWN = 10;
 const GROUP = "flex rounded-full bg-elevado p-[3px]";
 const pill = (on: boolean) =>
   `flex min-h-[38px] items-center rounded-full px-4 text-[13px] no-underline ${
@@ -25,9 +26,10 @@ export async function NewArtists({ period, anchor, label, sort, hrefWith }: {
   sort: "plays" | "recent";
   hrefWith: (changes: Record<string, string | null>) => string;
 }) {
-  const items = await getDiscoveries(period, anchor, sort);
-  const total = items[0]?.total ?? 0;
-  const hooked = items[0]?.hooked ?? 0;
+  const all = await getDiscoveries(period, anchor, sort);
+  const items = all.slice(0, SHOWN);   // dos filas en escritorio; el recuento cuenta todos
+  const total = all[0]?.total ?? 0;
+  const hooked = all[0]?.hooked ?? 0;
 
   return (
     <section aria-labelledby="nuevos-h" className="flex flex-col gap-3 md:gap-4">

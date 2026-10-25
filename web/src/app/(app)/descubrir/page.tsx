@@ -7,6 +7,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { Ambient } from "@/components/ambient";
 import { DiscoverKpis, DiscoverKpisSkeleton } from "@/components/descubrir/discover-kpis";
 import { Gems, GemsSkeleton } from "@/components/descubrir/gems";
 import { NewArtists, NewArtistsSkeleton } from "@/components/descubrir/new-artists";
@@ -14,9 +15,10 @@ import { Missed, Returned, ReunionsSkeleton } from "@/components/descubrir/reuni
 import { Cohort, Rhythm, RhythmCohortSkeleton } from "@/components/descubrir/rhythm-cohort";
 import { PeriodHeader } from "@/components/period-header";
 import { Bone } from "@/components/skeleton";
-import { getToday } from "@/lib/data";
+import { getDiscoveries, getToday } from "@/lib/data";
 import { DISCOVER_PERIODS, discoverPeriodSlug, discoverTitle, parseSort } from "@/lib/discover";
 import { parsePeriodParams, periodTitle, slugOf } from "@/lib/period";
+import type { PeriodKey } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Descubrir" };
 
@@ -28,6 +30,12 @@ export default function DescubrirPage({ searchParams }: { searchParams: SearchPa
       <Descubrir searchParams={searchParams} />
     </Suspense>
   );
+}
+
+/** Degradado ambiental con los tonos de la imagen del primer descubrimiento. */
+async function DiscoverAmbient({ period, anchor, sort }: { period: PeriodKey; anchor: string; sort: "plays" | "recent" }) {
+  const [first] = await getDiscoveries(period, anchor, sort);   // misma consulta que la lista: caché
+  return <Ambient src={first?.image} />;
 }
 
 async function Descubrir({ searchParams }: { searchParams: SearchParams }) {
@@ -50,6 +58,10 @@ async function Descubrir({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <DiscoverAmbient period={period} anchor={anchor} sort={sort} />
+      </Suspense>
+
       <PeriodHeader
         period={period}
         anchor={anchor}
