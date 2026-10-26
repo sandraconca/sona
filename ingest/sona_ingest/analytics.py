@@ -50,6 +50,9 @@ MATERIALIZED_VIEWS = [
     "mv_release_year",
     "mv_year_summary",
     "mv_eras",
+    # Fase 5 · Géneros
+    "mv_artist_micro",
+    "mv_daily_franja_macro",
 ]
 
 TARGET_MS = 300

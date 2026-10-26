@@ -84,6 +84,11 @@ def test_todas_las_api_responden(auth):
         ("api_eras()", ()),
         ("api_release_years(2026)", ()),
         ("api_milestones()", ()),
+        ("api_genre_overview('month', %s)", (d,)),
+        ("api_genre_overview('all', %s)", (d,)),
+        ("api_microgenres('week', %s)", (d,)),
+        ("api_genre_franjas('year', %s)", (d,)),
+        ("api_genre_river(%s)", (d,)),
     ]
     for sql, params in calls:
         assert auth.execute(f"select public.{sql}", params).fetchone()[0] is not None, sql

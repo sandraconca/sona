@@ -422,3 +422,37 @@ def test_viaje_eras_tal_dia_e_hitos(db):
     assert hitos["total"] == 52 and [h["mark"] for h in hitos["reached"]] == [1]
     assert hitos["reached"][0]["artist_name"] == "Lorde" and hitos["next"]["mark"] == 1000
     assert one(db, "select analytics.release_years(2025)")[0]["median"] is None   # sin fechas de lanzamiento
+
+
+def test_generos(db):
+    """Reparto, variedad, microgéneros (sin genéricos), franjas del Reloj y río."""
+    data = [(f"2026-10-{d:02d} 09:00", "Indie A", "a", None) for d in range(1, 11)]       # mañana
+    data += [(f"2026-10-{d:02d} 22:00", "Electro B", "b", None) for d in range(1, 6)]    # noche
+    data += [(f"2026-09-{d:02d} 09:00", "Indie A", "a", None) for d in range(1, 3)]
+    load(db, data)
+    db.execute("insert into artist_macro_genre (artist_key, macro, source) "
+               "select artist_key, case when name = 'Indie A' then 'Indie y alternativa' else 'Electrónica y baile' end, 'manual' from dim_artist")
+    db.execute("insert into dim_genre (name) values ('indie'), ('dream pop'), ('house')")
+    db.execute("insert into genre_macro (genre_key, macro, generic) select genre_key, 'Indie y alternativa', name = 'indie' from dim_genre")
+    db.execute("insert into bridge_artist_genre (artist_key, genre_key, source, weight) "
+               "select a.artist_key, g.genre_key, 'lastfm', 100 from dim_artist a, dim_genre g "
+               "where (a.name = 'Indie A' and g.name in ('indie', 'dream pop')) or (a.name = 'Electro B' and g.name = 'house')")
+    refresh(db)
+    now = local("2026-10-20 23:00")
+
+    o = one(db, "select analytics.genre_overview('month', %s, %s)", date(2026, 10, 20), now)[0]
+    assert o["mix_cur"] == {"Indie y alternativa": 10, "Electrónica y baile": 5}
+    assert o["mix_prev"] == {"Indie y alternativa": 2}
+    assert 0 < o["variety_cur"] < 100 and o["variety_prev"] == 0
+    indie = next(g for g in o["groups"] if g["group"] == "indie")
+    assert indie["micro"] == ["dream pop"] and indie["artists"][0]["plays"] == 10       # «indie» es genérico: fuera
+    assert indie["riser"] == {"name": "Indie A", "delta": 8}
+
+    tags = rows(db, "select name, plays, prev_rank from analytics.microgenres('month', %s, %s)", date(2026, 10, 20), now)
+    assert tags == [("dream pop", 10, 1), ("house", 5, None)]
+    fr = rows(db, "select franja, macro, plays from analytics.genre_franjas('month', %s, %s)", date(2026, 10, 20), now)
+    assert fr == [(2, "Indie y alternativa", 10), (4, "Electrónica y baile", 5)]
+    rio = rows(db, "select quarter, grp, plays from analytics.genre_river(%s)", date(2026, 10, 20))
+    assert rio == [(date(2026, 7, 1), "indie", 2), (date(2026, 10, 1), "electronica", 5), (date(2026, 10, 1), "indie", 10)]
+    todo = one(db, "select analytics.genre_overview('all', %s, %s)", date(2026, 10, 20), now)[0]
+    assert todo["from"] == "2026-09-01" and todo["mix_prev"] == {}

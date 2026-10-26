@@ -1,5 +1,6 @@
 // Cabecera del periodo: rango de fechas, título ("Esta semana"), flechas
-// anterior/siguiente y control segmentado Día · Semana · Mes · Año.
+// anterior/siguiente y control segmentado Día · Semana · Mes · Año (en
+// Géneros, también «Siempre»).
 // Todo son enlaces (?p=semana&d=2026-10-22): funciona sin JavaScript, con
 // teclado, y cada periodo tiene su propia URL que se puede guardar.
 import Link from "next/link";
@@ -49,16 +50,20 @@ function Arrows({ prev, next }: { prev: string | null; next: string | null }) {
   );
 }
 
-export function PeriodHeader({ period, anchor, today, basePath, eyebrow, extra, periods, title: customTitle }: {
+export function PeriodHeader({ period, anchor, today, basePath, eyebrow, extra, periods, title: customTitle, allTime, subtitle }: {
   period: PeriodKey; anchor: string; today: string; basePath: string; eyebrow?: string; extra?: Record<string, string>;
   periods?: PeriodKey[];   // escalas que se ofrecen (por defecto, las cuatro)
   title?: string;          // título propio ("Descubrimientos de octubre"); por defecto, el del periodo
+  // Opción «Siempre» al final del control (Géneros): todo el historial, sin flechas
+  allTime?: { href: string; active: boolean; range: string };
+  subtitle?: string;       // frase bajo el título
 }) {
   const prev = shiftPeriod(period, anchor, -1, today);
   const next = shiftPeriod(period, anchor, 1, today);
   const prevHref = prev ? href(basePath, period, prev, today, extra) : null;
   const nextHref = next ? href(basePath, period, next, today, extra) : null;
   const title = customTitle ?? periodTitle(period, anchor, today);
+  const all = allTime?.active ?? false;
 
   return (
     <section aria-label="Periodo" className="flex flex-wrap items-end justify-between gap-4 md:gap-5">
@@ -66,24 +71,35 @@ export function PeriodHeader({ period, anchor, today, basePath, eyebrow, extra, 
         <div className="min-w-0">
           <p className="mb-1 text-[13px] font-medium text-texto-2 md:mb-1.5 md:text-sm">
             {eyebrow && <span>{eyebrow} · </span>}
-            <span className="md:hidden">{rangeLabelShort(period, anchor, today)}</span>
-            <span className="hidden md:inline">{rangeLabel(period, anchor, today)}</span>
+            {all ? (
+              <span>{allTime!.range}</span>
+            ) : (
+              <>
+                <span className="md:hidden">{rangeLabelShort(period, anchor, today)}</span>
+                <span className="hidden md:inline">{rangeLabel(period, anchor, today)}</span>
+              </>
+            )}
           </p>
           <h1 className="text-[30px] font-bold leading-[1.1] tracking-[-0.025em] md:text-4xl">{title}</h1>
+          {subtitle && <p className="mt-2 max-w-[640px] text-[15px] text-texto-2 md:mt-2.5 md:text-base">{subtitle}</p>}
         </div>
         {/* En móvil, las flechas junto al título */}
-        <div className="md:hidden">
-          <Arrows prev={prevHref} next={nextHref} />
-        </div>
+        {!all && (
+          <div className="md:hidden">
+            <Arrows prev={prevHref} next={nextHref} />
+          </div>
+        )}
       </div>
 
       <div className="flex w-full flex-wrap items-center gap-2.5 md:w-auto">
-        <div className="hidden md:block">
-          <Arrows prev={prevHref} next={nextHref} />
-        </div>
+        {!all && (
+          <div className="hidden md:block">
+            <Arrows prev={prevHref} next={nextHref} />
+          </div>
+        )}
         <div role="group" aria-label="Escala de tiempo" className="flex flex-1 rounded-full bg-elevado p-[3px] md:flex-none">
           {PERIODS.filter((p) => !periods || periods.includes(p.key)).map((p) => {
-            const active = p.key === period;
+            const active = !all && p.key === period;
             return (
               <Link
                 key={p.key}
@@ -99,6 +115,17 @@ export function PeriodHeader({ period, anchor, today, basePath, eyebrow, extra, 
               </Link>
             );
           })}
+          {allTime && (
+            <Link
+              href={allTime.href}
+              aria-current={all ? "true" : undefined}
+              className={`flex min-h-[38px] flex-1 items-center justify-center rounded-full px-[18px] text-[13px] no-underline md:text-sm ${
+                all ? "bg-segmento-activo font-semibold text-texto shadow-[var(--segmento-sombra)]" : "font-medium text-texto-2 hover:text-texto"
+              }`}
+            >
+              Siempre
+            </Link>
+          )}
         </div>
       </div>
     </section>

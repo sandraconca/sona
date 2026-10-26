@@ -309,3 +309,41 @@ export type Milestones = {
   reached: { mark: number; at: string; name: string; artist_name: string }[];
   next: { mark: number; per_day: number; eta: string | null };
 };
+
+// ---------------------------------------------------------------------
+// Fase 5 · Géneros
+// ---------------------------------------------------------------------
+
+export type GenrePeriod = PeriodKey | "all";   // "all" = siempre (sin comparación)
+
+export type GenreGroupDetail = {
+  group: GenreGroup;
+  ever: number;                                   // escuchas desde 2017
+  peak: { quarter: string; pct: number } | null;  // su mejor trimestre (≥ 300 escuchas)
+  artists: { artist_key: number; name: string; image: string | null; has_photo: boolean; plays: number }[];
+  riser: { name: string; delta: number } | null;  // el artista que más sube frente al periodo anterior
+  micro: string[];                                // sus microgéneros del periodo
+};
+
+export type GenreOverview = {
+  from: string;
+  to: string;
+  prev_from: string | null;
+  prev_to: string | null;
+  mix_cur: Record<string, number>;               // escuchas por macrogénero (incluye "Sin género")
+  mix_prev: Record<string, number>;
+  variety_cur: number | null;
+  variety_prev: number | null;
+  variety_beats: number | null;                   // % de tus semanas / meses / años menos variados
+  variety_grain: "week" | "month" | "year";
+  micro_cur: number;
+  micro_prev: number;
+  ever_total: number;
+  groups: GenreGroupDetail[];
+};
+
+export type Microgenre = { name: string; plays: number; rank: number; prev_rank: number | null };
+
+export type GenreFranjaRow = { franja: 1 | 2 | 3 | 4; macro: string; plays: number };
+
+export type RiverRow = { quarter: string; grp: GenreGroup; plays: number };

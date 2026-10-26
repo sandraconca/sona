@@ -31,7 +31,8 @@ export function StackedBar({
             opacity: dimOthersThan && dimOthersThan !== g.key ? 0.38 : 1,
           }}
         >
-          {g.pct >= minLabel && height >= 24 ? `${Math.round(g.pct)} %` : ""}
+          {/* Los segmentos atenuados no llevan cifra: su texto no llegaría a 4,5:1 (la tienen en el texto emergente y el aria-label) */}
+          {g.pct >= minLabel && height >= 24 && !(dimOthersThan && dimOthersThan !== g.key) ? `${Math.round(g.pct)} %` : ""}
         </div>
       ))}
     </div>

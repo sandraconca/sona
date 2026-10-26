@@ -44,6 +44,11 @@ import type {
   OnThisDayScope,
   ReleaseYears,
   YearSummary,
+  GenreFranjaRow,
+  GenreOverview,
+  GenrePeriod,
+  Microgenre,
+  RiverRow,
 } from "@/lib/types";
 
 // 5 minutos en el navegador; nunca más de 1 hora sin volver a pedirlo.
@@ -234,6 +239,34 @@ export async function getMilestones() {
   "use cache: private";
   cacheLife(LIFE);
   return rpc<Milestones>("api_milestones");
+}
+
+// ---------------------------------------------------------------------
+// Fase 5 · Géneros
+// ---------------------------------------------------------------------
+
+export async function getGenreOverview(period: GenrePeriod, anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<GenreOverview>("api_genre_overview", { p_period: period, p_anchor: anchor });
+}
+
+export async function getMicrogenres(period: GenrePeriod, anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<Microgenre[]>("api_microgenres", { p_period: period, p_anchor: anchor });
+}
+
+export async function getGenreFranjas(period: GenrePeriod, anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<GenreFranjaRow[]>("api_genre_franjas", { p_period: period, p_anchor: anchor });
+}
+
+export async function getGenreRiver(today: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<RiverRow[]>("api_genre_river", { p_today: today });
 }
 
 /** "Hoy" en Madrid ("AAAA-MM-DD"), guardado en caché unos minutos.
