@@ -1,11 +1,10 @@
-# Respaldo y ejecución manual. La ingesta habitual pasa a Supabase Cron →
-# Vercel (ingest/api/sync.py), cada 15 min. Mantener el respaldo horario hasta
-# verificar el nuevo cron; después reducirlo a una ejecución diaria.
+# Respaldo diario y ejecución manual. La ingesta habitual corre cada 15 min
+# desde Supabase Cron → Vercel (ingest/api/sync.py), verificado el 26/10/2026.
 name: Ingesta incremental
 
 on:
   schedule:
-    - cron: "17 * * * *"   # minuto 17 de cada hora (UTC); a en punto GitHub va saturado
+    - cron: "17 5 * * *"   # respaldo diario, 05:17 UTC
   workflow_dispatch:         # botón "Run workflow" para lanzarlo a mano
 
 # Nunca dos ingestas a la vez (si una tarda, la siguiente espera).

@@ -4,6 +4,11 @@ Last.fm → Supabase Cron (cada 15 min) → función Python en Vercel → tablas
 Spotify y los tags siguen en GitHub Actions, en un workflow independiente cada 4 horas.
 El cron de GitHub puede retrasarse sin detener la llegada de escuchas.
 
+**Activado el 26/10/2026.** Endpoint: `https://sona-ingest.vercel.app/api/sync`.
+Primera ejecución programada verificada: 13:30 de Madrid, HTTP 200 y
+`sync_succeeded_at` actualizado a las 13:30:06. Respaldo de GitHub reducido a
+05:17 UTC diario. Ambos proyectos están conectados a `main` del mismo repositorio.
+
 La función reutiliza el código Python existente, su normalización, deduplicación,
 paginación y ventana de recuperación de 48 horas. No guarda «Ahora suena» como
 escucha: espera al scrobble confirmado de Last.fm. No necesita credenciales de Spotify.
@@ -37,8 +42,9 @@ escucha: espera al scrobble confirmado de Last.fm. No necesita credenciales de S
    que se envió la petición; `net._http_response` confirma el resultado HTTP; y
    `ingest_state.sync_succeeded_at` confirma que llegó a importar y publicar.
    Un cron SQL «succeeded» por sí solo no significa que la función HTTP funcionó.
-7. Tras verificarlo, reducir el respaldo de `.github/workflows/ingest.yml` a
-   `17 5 * * *`. Mantener `workflow_dispatch` para recuperaciones manuales.
+7. Mantener el respaldo de `.github/workflows/ingest.yml` en `17 5 * * *` y
+   `workflow_dispatch` para recuperaciones manuales. Si se repite una migración,
+   no reducir el respaldo hasta verificar el nuevo reloj.
 
 ## Comportamiento y fallos
 
