@@ -25,7 +25,7 @@ export async function DayGenres({ period, anchor, selected, periodLabel }: {
         <div key={f.n} className="flex items-center gap-3 md:gap-3.5">
           <span className="flex w-[86px] flex-none flex-col gap-0.5 md:w-[108px]">
             <span className="text-sm font-semibold">{f.name}</span>
-            <span className="text-xs text-texto-2">{f.hours} · {fmtInt(f.total)}</span>
+            <span className="text-xs text-texto-2">{f.hours}<span className="max-md:hidden"> · {fmtInt(f.total)}</span></span>
           </span>
           <div className="min-w-0 flex-1">
             {f.total > 0 ? (
@@ -44,7 +44,9 @@ export async function DayGenres({ period, anchor, selected, periodLabel }: {
           </div>
         </div>
       ))}
-      <p className="text-xs text-texto-2">Las mismas franjas que el Reloj. La cifra junto a cada una son sus escuchas.</p>
+      <p className="text-xs text-texto-2">
+        Las mismas franjas que el Reloj<span className="max-md:hidden">. La cifra junto a cada una son sus escuchas</span>.
+      </p>
     </section>
   );
 }

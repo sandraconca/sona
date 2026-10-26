@@ -88,7 +88,11 @@ export async function MixAndDetail({ period, anchor, selected, curLabel, prevLab
                   className={`my-0.5 flex min-h-11 items-center gap-3 rounded-[10px] px-2.5 py-1.5 text-texto no-underline ${on ? "bg-elevado" : "hover:bg-elevado"}`}
                 >
                   <span aria-hidden="true" className="size-3 flex-none rounded" style={{ background: x.color }} />
-                  <span className={`min-w-0 flex-1 truncate text-[15px] ${on ? "font-bold" : "font-medium"}`}>{x.label}</span>
+                  <span className={`min-w-0 flex-1 truncate text-[15px] ${on ? "font-bold" : "font-medium"}`}>
+                    {/* En móvil, el nombre corto (no cabe el largo) */}
+                    <span className="md:hidden">{x.short}</span>
+                    <span className="max-md:hidden">{x.label}</span>
+                  </span>
                   <span className="w-[52px] flex-none text-right text-[15px] font-bold">{Math.round(cur[i].pct)} %</span>
                   {hasPrev && (
                     <span className="w-[72px] flex-none text-right text-[13px] text-texto-2 md:w-[92px]">{ptsText(cur[i].pct, prev[i].pct)}</span>
@@ -109,20 +113,21 @@ export async function MixAndDetail({ period, anchor, selected, curLabel, prevLab
           </h2>
           {insight && <p className="mt-2 text-sm leading-[1.45] text-texto-2">{insight}</p>}
         </div>
-        <div className="flex flex-wrap gap-6 md:gap-7">
+        {/* En móvil, las cifras en una fila */}
+        <div className={`grid gap-3 md:flex md:flex-wrap md:gap-7 ${all ? "grid-cols-2" : "grid-cols-3"}`}>
           {!all && (
             <div>
-              <div className="text-2xl font-extrabold leading-none tracking-[-0.03em] md:text-[30px]">{Math.round(curPct)} %</div>
+              <div className="text-[22px] font-extrabold leading-none tracking-[-0.03em] md:text-[30px]">{Math.round(curPct)} %</div>
               <div className="mt-1 text-xs text-texto-2 md:text-[13px]">{periodLabel}</div>
             </div>
           )}
           <div>
-            <div className="text-2xl font-extrabold leading-none tracking-[-0.03em] md:text-[30px]">{Math.round(everPct)} %</div>
+            <div className="text-[22px] font-extrabold leading-none tracking-[-0.03em] md:text-[30px]">{Math.round(everPct)} %</div>
             <div className="mt-1 text-xs text-texto-2 md:text-[13px]">desde {firstYear}</div>
           </div>
           {g.peak && (
             <div title={`${g.peak.pct} % de tus escuchas de ese trimestre`}>
-              <div className="text-2xl font-extrabold leading-none tracking-[-0.03em] md:text-[30px]">{quarterLabel(g.peak.quarter)}</div>
+              <div className="text-[22px] font-extrabold leading-none tracking-[-0.03em] md:text-[30px]">{quarterLabel(g.peak.quarter)}</div>
               <div className="mt-1 text-xs text-texto-2 md:text-[13px]">su mejor momento ({g.peak.pct} %)</div>
             </div>
           )}

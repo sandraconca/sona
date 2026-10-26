@@ -178,7 +178,8 @@ export async function River({ today, mode, selected, hrefWith }: {
         {GROUPS.map((g) => (
           <li key={g.key} className={`flex items-center gap-2 text-[13px] ${g.key === selected ? "font-semibold text-texto" : "text-texto-2"}`}>
             <span className="size-2.5 rounded-[3px]" style={{ background: g.color }} />
-            {g.label}
+            <span className="md:hidden">{g.short}</span>
+            <span className="max-md:hidden">{g.label}</span>
           </li>
         ))}
       </ul>
