@@ -20,7 +20,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {/* pt/px safe-area: en la app instalada del iPhone, bajo la barra de estado y la muesca */}
         <header className="cristal sticky top-0 z-30 border-b border-divisor pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
           {/* Escritorio: logo · secciones · Ahora suena · cuenta */}
-          <div className="mx-auto hidden max-w-[1220px] items-center justify-between gap-5 px-8 py-2.5 lg:flex">
+          {/* Más ancha que el contenido (1220 px): con 8 secciones y «Ahora suena» hacen falta ~1260 px.
+              La cápsula solo aparece desde 1320 px de ventana; por debajo, el reproductor flotante. */}
+          <div className="mx-auto hidden max-w-[1440px] items-center justify-between gap-5 px-8 py-2.5 lg:flex">
             <Logo />
             {/* Las secciones leen la URL (useSearchParams): necesitan su propio Suspense */}
             {/* flex-1: las secciones no se mueven cuando aparece "Ahora suena" */}
@@ -44,7 +46,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <div className="mx-auto flex max-w-[1220px] flex-col gap-4 px-4 pb-28 pt-[18px] md:gap-8 md:px-8 md:pt-10 min-[1180px]:pb-12">
+        <div className="mx-auto flex max-w-[1220px] flex-col gap-4 px-4 pb-28 pt-[18px] md:gap-8 md:px-8 md:pt-10 min-[1320px]:pb-12">
           <main id="contenido" className="flex flex-col gap-4 md:gap-8">
             <Suspense fallback={null}>
               <UpdatedAt />

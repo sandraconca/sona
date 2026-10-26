@@ -77,7 +77,7 @@ function Cover({ src, size }: { src: string | null; size: number }) {
   );
 }
 
-/** Cápsula de la barra superior (escritorio desde 1180 px; por debajo no
+/** Cápsula de la barra superior (escritorio desde 1320 px; por debajo no
  *  cabe junto a las secciones y se usa el reproductor flotante). */
 export function NowPlayingPill() {
   const x = useNowPlaying();
@@ -87,7 +87,7 @@ export function NowPlayingPill() {
     <div
       role="status"
       aria-label={sr}
-      className="hidden min-h-11 max-w-[280px] items-center gap-2.5 rounded-full bg-elevado py-1 pl-1 pr-3.5 min-[1180px]:flex"
+      className="hidden min-h-11 max-w-[280px] items-center gap-2.5 rounded-full bg-elevado py-1 pl-1 pr-3.5 min-[1320px]:flex"
     >
       <Cover src={np.image} size={36} />
       <span className="flex min-w-0 flex-col leading-tight" aria-hidden="true">
@@ -110,7 +110,7 @@ export function NowPlayingFloating() {
     <div
       role="status"
       aria-label={sr}
-      className="cristal fixed inset-x-2.5 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex md:left-auto md:right-6 md:w-[360px] items-center gap-2.5 rounded-2xl border border-divisor py-2 pl-2 pr-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.3)] min-[1180px]:hidden"
+      className="cristal fixed inset-x-2.5 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex md:left-auto md:right-6 md:w-[360px] items-center gap-2.5 rounded-2xl border border-divisor py-2 pl-2 pr-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.3)] min-[1320px]:hidden"
     >
       <Cover src={np.image} size={40} />
       <span className="flex min-w-0 flex-1 flex-col leading-[1.3]" aria-hidden="true">
