@@ -275,11 +275,33 @@ def test_mantenimiento_registra_tamano_y_avisa(db):
     from sona_ingest.maintenance import run_maintenance
 
     load(db, [("2026-10-20 10:00", "A", "a", None)])
-    size, over = run_maintenance(db, limit_bytes=1)            # umbral ridículo → debe avisar
+    size, over, bloat = run_maintenance(db, limit_bytes=1)     # umbral ridículo → debe avisar
     assert over is True and size > 0
-    row = one(db, "select db_bytes, jsonb_array_length(largest), dead_tuples ? 'mv_scrobble' from db_size_log")
-    assert row[0] == size and row[1] == 10 and row[2] is True
+    row = one(db, "select db_bytes, jsonb_array_length(largest), dead_tuples ? 'mv_scrobble', "
+                  "analytics_views -> 'mv_scrobble' ->> 'rows' from db_size_log")
+    assert row[0] == size and row[1] == 10 and row[2] is True and row[3] == "1"
+    # La primera vez toma la referencia compacta de cada vista: sin hinchazón
+    assert bloat.significant is False and "mv_scrobble" in one(db, "select value -> 'views' from ingest_state "
+                                                                   "where key = 'analytics_compact_baseline'")[0]
     assert run_maintenance(db)[1] is False                       # 400 MB: la base de pruebas está muy por debajo
+
+
+def test_compactacion_manual(db):
+    """compact-analytics: estima sin tocar nada y, al aplicar, deja las mismas filas."""
+    from sona_ingest.compact import apply, estimate
+
+    load(db, [(f"2026-10-{d:02d} 10:00", "A", f"t{d}", None) for d in range(1, 21)])
+    refresh(db)
+    refresh(db)                                                  # segundo refresco: CONCURRENTLY
+    before = one(db, "select count(*), sum(hashtextextended(t::text, 0)) from analytics.mv_scrobble t")
+    est = estimate(db, ["mv_scrobble", "mv_daily_track"])
+    assert [e["view"] for e in est] == ["mv_scrobble", "mv_daily_track"] and all(e["compact"] > 0 for e in est)
+    assert one(db, "select to_regclass('pg_temp.tmp_mv_scrobble')")[0] is None   # ROLLBACK: no quedan copias
+    r = apply(db, ["mv_scrobble"])                               # sin cron en la base de pruebas: no lo toca
+    assert r["views"][0]["view"] == "mv_scrobble" and r["db_after"] > 0
+    assert one(db, "select count(*), sum(hashtextextended(t::text, 0)) from analytics.mv_scrobble t") == before
+    assert one(db, "select pg_try_advisory_lock(7301989)")[0] is True           # bloqueos liberados
+    db.execute("select pg_advisory_unlock_all()")
 
 
 # ---------------------------------------------------------------------

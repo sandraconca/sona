@@ -25,7 +25,11 @@ Comandos:
   apply-history   asigna a dim_track los IDs de Spotify del historial (history / history_name)
   refresh-analytics  recalcula grupos de álbum y refresca las vistas de analytics (Fase 3)
   bench-analytics    mide las funciones de analytics y valida contra Last.fm (docs/informes/fase3.md)
-  maintenance     VACUUM de analytics y registro del tamaño de la base; error si supera 400 MB
+  maintenance     VACUUM de analytics y registro del tamaño de la base y de cada vista; error si
+                  supera 400 MB o si hay hinchazón significativa en analytics
+  compact-analytics  compactación MANUAL de vistas de analytics (docs/compactacion.md): sin
+                  --apply solo estima; con --apply --backup-checked compacta las de --views
+  compact-baseline   guarda el tamaño actual de cada vista como referencia compacta (tras compactar)
   derive-image-sizes  verifica el patrón de URLs de imagen y deriva los tamaños que falten
   recent-played   captura recently-played de Spotify, calibra, empareja y asigna IDs (1 GET;
                   el cron lo hace dentro de enrich)
@@ -51,7 +55,7 @@ log = logging.getLogger("sona_ingest")
 COMMANDS = ["migrate", "backfill", "incremental", "sync", "check", "spotify-auth",
             "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
             "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history", "apply-history",
-            "refresh-analytics", "bench-analytics", "maintenance",
+            "refresh-analytics", "bench-analytics", "maintenance", "compact-analytics", "compact-baseline",
             "derive-image-sizes", "recent-played", "report-recent"]
 
 
@@ -172,6 +176,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="enrich: minutos máximos por fuente (por defecto, sin límite)")
     parser.add_argument("--reason", default="pausa manual", help="spotify-pause: motivo")
     parser.add_argument("--since", default="2026-10-24", help="report-recent: desde qué día (hora de Madrid)")
+    parser.add_argument("--views", default=None,
+                        help="compact-analytics: vistas separadas por comas (por defecto, todas las de analytics)")
+    parser.add_argument("--apply", action="store_true", help="compact-analytics: compactar de verdad (si no, solo estima)")
+    parser.add_argument("--backup-checked", action="store_true",
+                        help="compact-analytics --apply: confirmo que hay una copia reciente comprobada")
     args = parser.parse_args(argv)
 
     logging.basicConfig(
@@ -274,13 +283,45 @@ def main(argv: list[str] | None = None) -> int:
             import os
 
             from .maintenance import run_maintenance
-            db_bytes, over = run_maintenance(conn)
+            from .maintenance import summary_markdown
+            db_bytes, over, bloat = run_maintenance(conn)
             summary = os.environ.get("GITHUB_STEP_SUMMARY")
             if summary:   # resumen visible en la página de la ejecución de GitHub
                 with open(summary, "a", encoding="utf-8") as fh:
-                    fh.write(f"### Tamaño de la base: {db_bytes / 1048576:.0f} MB de 500 MB "
-                             f"({'⚠️ supera' if over else 'por debajo de'} el umbral de 400 MB)\n")
-            return 1 if over else 0
+                    fh.write(summary_markdown(db_bytes, over, bloat))
+            # Un error hace que GitHub envíe el aviso por correo
+            return 1 if over or bloat.significant else 0
+
+        if args.command == "compact-baseline":
+            from .maintenance import record_baseline
+            state = record_baseline(conn)
+            log.info("Referencia compacta guardada para %d vistas.", len(state["views"]))
+            return 0
+
+        if args.command == "compact-analytics":
+            from .compact import apply, estimate
+            views = [v.strip() for v in args.views.split(",")] if args.views else [r[0] for r in conn.execute(
+                "select matviewname from pg_matviews where schemaname = 'analytics' order by 1").fetchall()]
+            if not args.apply:
+                worth = []
+                for e in estimate(conn, views):
+                    log.info("  %-24s ahora %6.1f MB · compacta %6.1f MB · recuperable %6.1f MB%s",
+                             e["view"], e["now"] / 1048576, e["compact"] / 1048576, e["gain"] / 1048576,
+                             "  <- merece la pena" if e["worth"] else "")
+                    if e["worth"]:
+                        worth.append(e["view"])
+                log.info("Sugerencia: %s", f"--views {','.join(worth)}" if worth else "nada que compactar")
+                return 0
+            if not args.backup_checked:
+                log.error("Antes de compactar: copia reciente comprobada (docs/compactacion.md, paso 1) y --backup-checked.")
+                return 2
+            if not args.views:
+                log.error("Con --apply hay que decir qué vistas (--views): las que sugiera la estimación.")
+                return 2
+            r = apply(conn, views)
+            log.info("Base: %.1f → %.1f MB · operación completa en %.1f s",
+                     r["db_before"] / 1048576, r["db_after"] / 1048576, r["seconds"])
+            return 0
 
         if args.command == "refresh-analytics":
             from .analytics import refresh

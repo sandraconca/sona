@@ -84,7 +84,7 @@ sona/
 
 - Supabase Free pausa el proyecto tras 7 días sin actividad: la ingesta periódica lo mantiene vivo. Workflow semanal de backup (`pg_dump`) como artefacto.
 - GitHub Actions privado: 2.000 min/mes. Mantener cada ejecución corta (incremental + lote limitado de enriquecimiento).
-- Supabase: 500 MB. Vigilar tamaño.
+- Supabase: 500 MB. Vigilar tamaño. El mantenimiento semanal registra cada vista de `analytics` (datos, índices) y avisa si se hinchan; la compactación es **manual** y solo si las medidas lo justifican (`docs/compactacion.md`). No programar `VACUUM FULL`.
 
 ## Diseño de la web (sistema v3 · referencia: `docs/design/fuentes-v3/`, que manda sobre las fuentes antiguas)
 
