@@ -177,3 +177,21 @@ def test_el_mas_de_los_nombres_se_codifica_dos_veces():
     client, _ = make_client([FakeResponse({"artist": {"stats": {"listeners": "5", "playcount": "9"}}})])
     assert client.artist_stats("Florence + the Machine") == (5, 9)
     assert client.session.calls[0]["artist"] == "Florence %2B the Machine"
+
+
+@pytest.mark.parametrize("name, sent", [
+    ("Simon & Garfunkel", "Simon & Garfunkel"),         # & / # ? comillas y acentos: tal cual
+    ("AC/DC", "AC/DC"),
+    ("#1 Dads", "#1 Dads"),
+    ("? & the Mysterians", "? & the Mysterians"),
+    ("Guns N' Roses", "Guns N' Roses"),
+    ('"Weird Al" Yankovic', '"Weird Al" Yankovic'),
+    ("Beyoncé", "Beyoncé"),
+    ("Dan + Shay", "Dan %2B Shay"),                     # el + y el % se codifican otra vez
+    ("100% Funk", "100%25 Funk"),
+    ("50%+1", "50%25%2B1"),
+])
+def test_caracteres_especiales_en_nombres(name, sent):
+    client, _ = make_client([FakeResponse({"artist": {"stats": {}}})])
+    client.artist_stats(name)
+    assert client.session.calls[0]["artist"] == sent

@@ -32,7 +32,7 @@ describe("textos", () => {
 
   it("tu parte de sus escuchas", () => {
     expect(shareText(6, 100)).toBe("Tú eres el 6 % de sus escuchas");
-    expect(shareText(37, 232628)).toBe("1 de cada 6.300 escuchas suyas son tuyas");
+    expect(shareText(37, 232628)).toBe("1 de cada 6.300 escuchas suyas es tuya");
     expect(shareText(5, null)).toBeNull();
   });
 

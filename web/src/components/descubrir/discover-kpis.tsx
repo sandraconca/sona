@@ -63,8 +63,8 @@ export async function DiscoverKpis({ period, anchor, today }: { period: PeriodKe
         value={k.cohort_stayed_pct === null ? "—" : `${fmtInt(k.cohort_stayed_pct)} %`}
         note={
           k.cohort_n
-            ? `de lo que descubriste en ${month} (${fmtInt(k.cohort_n)}) sigue sonando`
-            : `no descubriste nada en ${month}`
+            ? `de los ${fmtInt(k.cohort_n)} de ${month} que volviste a poner siguen sonando`
+            : k.cohort_all ? `en ${month} no repetiste ningún descubrimiento` : `no descubriste nada en ${month}`
         }
       />
       <Card

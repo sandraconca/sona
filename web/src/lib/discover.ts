@@ -33,7 +33,7 @@ export function hookOf(days: number): { text: string; strong: boolean } {
   return { text: "○ Una sola vez", strong: false };
 }
 
-/** "Tú eres el 6 % de sus escuchas" o, si es menos del 1 %, "1 de cada 2.700". */
+/** "Tú eres el 6 % de sus escuchas" o, si es menos del 1 %, "1 de cada 2.700 escuchas suyas es tuya". */
 export function shareText(myPlays: number, globalPlays: number | null): string | null {
   if (!globalPlays || globalPlays <= 0 || myPlays <= 0) return null;
   const pct = (100 * myPlays) / globalPlays;
@@ -42,7 +42,7 @@ export function shareText(myPlays: number, globalPlays: number | null): string |
   // redondeo "humano": 2 cifras significativas
   const mag = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1);
   const rounded = Math.round(n / mag) * mag;
-  return `1 de cada ${rounded.toLocaleString("es-ES", { useGrouping: "always" } as Intl.NumberFormatOptions)} escuchas suyas son tuyas`;
+  return `1 de cada ${rounded.toLocaleString("es-ES", { useGrouping: "always" } as Intl.NumberFormatOptions)} escuchas suyas es tuya`;
 }
 
 /** "14 meses", "2 años" a partir de días. */

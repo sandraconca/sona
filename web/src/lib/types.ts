@@ -186,8 +186,9 @@ export type DiscoveryKpis = {
   share_new_cur: number | null;
   share_new_prev: number | null;
   cohort_month: string;
-  cohort_n: number;
-  cohort_stayed_pct: number | null;
+  cohort_n: number;            // descubiertos ese mes y escuchados en ≥ 2 días
+  cohort_all: number;          // todos los descubiertos ese mes
+  cohort_stayed_pct: number | null;   // de los primeros, % con escucha en 60 días
   mainstream_cur: number | null;
   mainstream_prev_year: number | null;
   prev_year: number;
