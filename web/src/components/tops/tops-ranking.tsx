@@ -13,7 +13,7 @@ import { Bone, Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
 import { getTop } from "@/lib/data";
 import { fmtInt, movementLabel } from "@/lib/format";
-import { anyImage } from "@/lib/images";
+import { anyImage, artistAlt } from "@/lib/images";
 import { monthYearLong } from "@/lib/period";
 import { sparkValues, type TopsView } from "@/lib/tops";
 import type { PeriodKey, TopEntity, TopItem } from "@/lib/types";
@@ -29,7 +29,7 @@ function subOf(entity: TopEntity, i: TopItem): string | null {
   return i.subtitle;
 }
 
-const altOf = (entity: TopEntity, i: TopItem) => (entity === "artist" ? `Foto de ${i.name}` : `Portada de ${i.name}`);
+const altOf = (entity: TopEntity, i: TopItem) => (entity === "artist" ? artistAlt(i.name, anyImage(i)) : `Portada de ${i.name}`);
 
 // ---------------------------------------------------------------------
 // Nº 1

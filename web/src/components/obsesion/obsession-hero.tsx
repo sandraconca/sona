@@ -5,6 +5,7 @@ import { Artwork } from "@/components/artwork";
 import { HeroBackdrop } from "@/components/hero-backdrop";
 import { Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
+import { artistAlt } from "@/lib/images";
 import { getObsessionDetail } from "@/lib/data";
 import { fmtDec1, fmtInt } from "@/lib/format";
 import { obsessionLine, trendLabel } from "@/lib/obsession";
@@ -81,7 +82,7 @@ export async function ObsessionHero({ kind, today }: { kind: ObsessionEntity; to
   }
 
   const round = kind === "artist";
-  const alt = round ? `Foto de ${o.name}` : `Portada de ${o.entity === "album" ? o.name : o.album_name ?? o.name}`;
+  const alt = round ? artistAlt(o.name, o.image) : `Portada de ${o.entity === "album" ? o.name : o.album_name ?? o.name}`;
   const line = obsessionLine(o);
 
   return (

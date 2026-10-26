@@ -47,3 +47,16 @@ type Sized = { image_url?: string | null; image_md?: string | null; image_sm?: s
 export function anyImage(x: Sized): string | null {
   return x.image_url ?? x.image_md ?? x.image_sm ?? null;
 }
+
+/** ¿Es una foto de artista de Spotify? Solo esos prefijos lo garantizan: un
+ *  artista sin foto trae la portada de su álbum más escuchado (Spotify o
+ *  Last.fm), y los ids antiguos sin prefijo no se pueden saber (se tratan como
+ *  imagen, por prudencia). */
+export function isArtistPhoto(url: string | null | undefined): boolean {
+  return !!url && /^https:\/\/i\.scdn\.co\/image\/(ab6761610000|ab6772690000)/.test(url);
+}
+
+/** Texto alternativo de la imagen de un artista: «Foto de X» solo si lo es. */
+export function artistAlt(name: string, url: string | null | undefined): string {
+  return `${isArtistPhoto(url) ? "Foto" : "Imagen"} de ${name}`;
+}

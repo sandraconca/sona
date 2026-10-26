@@ -3,6 +3,7 @@
 import { Artwork } from "@/components/artwork";
 import { Bone, Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
+import { artistAlt } from "@/lib/images";
 import { getDiscoveryCohort, getDiscoveryRhythm } from "@/lib/data";
 import { fmtInt } from "@/lib/format";
 import { shortMonth } from "@/lib/obsession";
@@ -101,7 +102,7 @@ export async function Cohort({ year }: { year: number }) {
           <ul className="m-0 flex list-none flex-wrap gap-3.5 p-0">
             {c.crushes.map((x) => (
               <li key={x.artist_key} className="flex min-w-0 items-center gap-2.5">
-                <Artwork src={x.image_sm} alt={`Foto de ${x.name}`} name={x.name} width={40} height={40} className="size-10 flex-none rounded-full" />
+                <Artwork src={x.image_sm} alt={artistAlt(x.name, x.image_sm)} name={x.name} width={40} height={40} className="size-10 flex-none rounded-full" />
                 <span className="flex min-w-0 flex-col">
                   <TruncText text={x.name} className="text-sm font-semibold" />
                   <span className="text-xs text-texto-2">{shortMonth(x.first_day.slice(0, 7) + "-01", 0)} → nº {x.rank} en {year + 1}</span>

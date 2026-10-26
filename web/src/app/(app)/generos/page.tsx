@@ -67,8 +67,10 @@ async function Generos({ searchParams }: { searchParams: SearchParams }) {
   };
   const allHref = `/generos?${new URLSearchParams({ p: "siempre", ...extra })}`;
 
-  // Color ambiental: la foto real del artista que más pone el género elegido
-  const ambientSrc = o.groups.find((g) => g.group === selected)?.artists[0]?.image;
+  // Color ambiental: la foto real del primero de sus 3 artistas que la tenga.
+  // Un artista sin foto trae la portada de su álbum más escuchado (has_photo
+  // = false): esa no vale. Si ninguno tiene foto, no hay color ambiental.
+  const ambientSrc = o.groups.find((g) => g.group === selected)?.artists.find((a) => a.has_photo)?.image ?? null;
 
   return (
     <>

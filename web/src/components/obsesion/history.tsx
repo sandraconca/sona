@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Artwork } from "@/components/artwork";
 import { Bone, Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
+import { artistAlt } from "@/lib/images";
 import { getObsessionHistory } from "@/lib/data";
 import { fmtInt } from "@/lib/format";
 import { shortDay, shortMonth } from "@/lib/obsession";
@@ -64,7 +65,7 @@ export async function ObsessionHistory({ kind, by, today, hrefWith }: {
                 <div className="relative">
                   <Artwork
                     src={h.image_md ?? h.image}
-                    alt={round ? `Foto de ${h.name}` : `Portada de ${h.album_name ?? h.name}`}
+                    alt={round ? artistAlt(h.name, h.image_md ?? h.image) : `Portada de ${h.album_name ?? h.name}`}
                     name={h.name}
                     width={168}
                     height={168}

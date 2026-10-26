@@ -9,7 +9,7 @@ import { Bone, Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
 import { getTop } from "@/lib/data";
 import { fmtInt } from "@/lib/format";
-import { anyImage } from "@/lib/images";
+import { anyImage, artistAlt } from "@/lib/images";
 import type { PeriodKey, TopEntity, TopItem } from "@/lib/types";
 
 const COLUMNS: { entity: TopEntity; title: string }[] = [
@@ -21,7 +21,7 @@ const COLUMNS: { entity: TopEntity; title: string }[] = [
 const PANEL = "flex min-w-0 flex-col gap-3 rounded-[18px] bg-superficie px-4 pb-1.5 pt-4 md:rounded-panel";
 
 function alt(entity: TopEntity, item: TopItem) {
-  return entity === "artist" ? `Foto de ${item.name}` : `Portada de ${item.name}`;
+  return entity === "artist" ? artistAlt(item.name, anyImage(item)) : `Portada de ${item.name}`;
 }
 
 /** Bajo el nombre del nº 1: el artista (álbumes y canciones) o el género (artistas). */

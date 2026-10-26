@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sizedImage } from "./images";
+import { artistAlt, sizedImage } from "./images";
 
 const ID = "7a642f7a662f4c94683ac038";
 
@@ -32,5 +32,15 @@ describe("variante de imagen al doble del tamaño en CSS", () => {
     expect(sizedImage("https://mosaic.scdn.co/640/abc", 50)).toBe("https://mosaic.scdn.co/640/abc");
     expect(sizedImage(`https://i.scdn.co/image/ab67706c0000da84${ID}`, 50)).toBe(`https://i.scdn.co/image/ab67706c0000da84${ID}`);
     expect(sizedImage(null, 50)).toBeNull();
+  });
+});
+
+describe("¿foto de artista o portada?", () => {
+  it("solo los prefijos de foto de Spotify son foto", () => {
+    expect(artistAlt("Lorde", `https://i.scdn.co/image/ab6761610000e5eb${ID}`)).toBe("Foto de Lorde");
+    expect(artistAlt("X", `https://i.scdn.co/image/ab6772690000c46c${ID}`)).toBe("Foto de X");
+    expect(artistAlt("The Waterboys", `https://i.scdn.co/image/ab67616d0000b273${ID}`)).toBe("Imagen de The Waterboys");
+    expect(artistAlt("Y", "https://lastfm.freetls.fastly.net/i/u/300x300/19da7d92a5b2425bc281df74b7fe91a7.png")).toBe("Imagen de Y");
+    expect(artistAlt("Z", null)).toBe("Imagen de Z");
   });
 });

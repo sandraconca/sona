@@ -2,6 +2,7 @@
 import { Artwork } from "@/components/artwork";
 import { Bone, Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
+import { artistAlt } from "@/lib/images";
 import { getLoopRecords } from "@/lib/data";
 import { fmtInt } from "@/lib/format";
 import { dayLong, monthYearLong } from "@/lib/period";
@@ -54,7 +55,7 @@ export async function LoopRecords() {
               <div className="flex items-center gap-3 border-t border-divisor pt-3">
                 <Artwork
                   src={r.image_sm}
-                  alt={d.artist ? `Foto de ${r.name}` : `Portada de ${r.album_name ?? r.name}`}
+                  alt={d.artist ? artistAlt(r.name, r.image_sm) : `Portada de ${r.album_name ?? r.name}`}
                   name={r.name}
                   width={44}
                   height={44}
