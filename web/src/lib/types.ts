@@ -1,6 +1,8 @@
 // Tipos de lo que devuelven las funciones public.api_* (JSON).
 // Los nombres de campo son los de las columnas de analytics.* en la base.
 
+import type { GenreGroup } from "@/lib/genres";
+
 export type PeriodKey = "day" | "week" | "month" | "year";
 export type TopEntity = "artist" | "album" | "track";
 
@@ -231,4 +233,77 @@ export type ReturnedArtist = {
 export type HiddenGem = {
   artist_key: number; name: string; image: string | null; image_sm: string | null;
   listeners: number; share_pct: number | null; my_plays: number; global_plays: number | null;
+};
+
+// ---------------------------------------------------------------------
+// Fase 5 · Viaje en el tiempo
+// ---------------------------------------------------------------------
+
+export type HistoryTotals = {
+  first_played: string;        // marca de tiempo UTC de tu primera escucha
+  plays: number;
+  artists: number;
+  best_streak: number;         // días seguidos con música (récord)
+  best_from: string | null;
+  best_to: string | null;
+};
+
+export type OnThisDayScope = "dia" | "semana" | "mes";
+
+export type OnThisDayItem = {
+  year: number;
+  date: string;                // la misma fecha de ese año
+  from: string;
+  to: string;
+  track_key: number | null;    // nulo: ese día (semana, mes) no sonó nada
+  name: string | null;
+  artist_name: string | null;
+  album_name: string | null;
+  cover_url: string | null;
+  plays: number | null;
+};
+
+export type YearSummary = {
+  year: number;
+  plays: number;
+  artists: number;
+  discoveries: number | null;  // nulo en 2017 (no cuentan)
+  first_day: string;
+  last_day: string;
+  top_artist: { artist_key: number; name: string; plays: number; image: string | null; has_photo: boolean };
+  top_track: { track_key: number; name: string; artist_name: string; album_name: string | null; cover: string | null; plays: number };
+  top_album: { album_group: string; name: string; artist_name: string; cover: string | null; plays: number } | null;
+  mix: Partial<Record<GenreGroup, number>>;   // escuchas por grupo de géneros
+  best_day: { date: string; plays: number };
+  song_day: { date: string; plays: number; name: string; artist_name: string };
+  top20: number;
+  top20_alive: number;         // de sus 20 artistas top, cuántos suenan este año
+};
+
+export type Era = {
+  name: string;
+  group: Exclude<GenreGroup, "resto">;
+  group_pct: number;
+  from: string;
+  to: string | null;           // nulo: sigue hasta hoy
+  semesters: number;
+  plays: number;
+  artists: { artist_key: number; name: string; image: string | null; has_photo: boolean; share: number }[];
+};
+
+export type ReleaseYears = {
+  year: number;
+  plays: number;
+  known: number | null;        // escuchas con fecha de lanzamiento
+  median: number | null;
+  nostalgia_pct: number | null;
+  fresh_pct: number | null;
+  bins: { y: number; plays: number }[];
+  oldest: { name: string; artist_name: string; release_year: number } | null;
+};
+
+export type Milestones = {
+  total: number;
+  reached: { mark: number; at: string; name: string; artist_name: string }[];
+  next: { mark: number; per_day: number; eta: string | null };
 };

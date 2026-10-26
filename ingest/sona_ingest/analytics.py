@@ -46,6 +46,10 @@ MATERIALIZED_VIEWS = [
     # Fase 5 · Descubrir (y Viaje en el tiempo)
     "mv_artist_year",
     "mv_daily_mainstream",
+    # Fase 5 · Viaje en el tiempo (mv_eras usa casi todas las anteriores)
+    "mv_release_year",
+    "mv_year_summary",
+    "mv_eras",
 ]
 
 TARGET_MS = 300

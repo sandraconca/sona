@@ -37,6 +37,13 @@ import type {
   ObsessionEntity,
   ObsessionHistoryItem,
   RadarItem,
+  Era,
+  HistoryTotals,
+  Milestones,
+  OnThisDayItem,
+  OnThisDayScope,
+  ReleaseYears,
+  YearSummary,
 } from "@/lib/types";
 
 // 5 minutos en el navegador; nunca más de 1 hora sin volver a pedirlo.
@@ -187,6 +194,46 @@ export async function getHiddenGems(anchor: string) {
   "use cache: private";
   cacheLife(LIFE);
   return rpc<HiddenGem[]>("api_hidden_gems", { p_anchor: anchor });
+}
+
+// ---------------------------------------------------------------------
+// Fase 5 · Viaje en el tiempo
+// ---------------------------------------------------------------------
+
+export async function getHistoryTotals() {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<HistoryTotals>("api_history_totals");
+}
+
+export async function getOnThisDay(today: string, scope: OnThisDayScope) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<OnThisDayItem[]>("api_on_this_day", { p_today: today, p_scope: scope });
+}
+
+export async function getYearsOverview(today: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<YearSummary[]>("api_years_overview", { p_today: today });
+}
+
+export async function getEras() {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<Era[]>("api_eras");
+}
+
+export async function getReleaseYears(year: number) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<ReleaseYears>("api_release_years", { p_year: year });
+}
+
+export async function getMilestones() {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<Milestones>("api_milestones");
 }
 
 /** "Hoy" en Madrid ("AAAA-MM-DD"), guardado en caché unos minutos.

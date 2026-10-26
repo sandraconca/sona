@@ -36,6 +36,7 @@
   --heroe-texto-2: #d1d1d6;
   --insignia: rgba(0, 0, 0, 0.55);       /* el "1" sobre la imagen del nº 1 */
   --heroe-chip: rgba(0, 0, 0, 0.38);     /* etiqueta sobre la portada desenfocada */
+  --heroe-divisor: rgba(255, 255, 255, 0.16);  /* línea sobre la portada desenfocada */
   --spark-on: #ff6482;
   --spark-off: rgba(255, 255, 255, 0.28);
   --logo-aro: #5a5a60;
@@ -81,6 +82,7 @@
     --heroe-texto-2: #45454b;
     --insignia: rgba(21, 21, 24, 0.62);
     --heroe-chip: rgba(255, 255, 255, 0.7);
+    --heroe-divisor: rgba(21, 21, 24, 0.14);
     --spark-on: #d81f41;
     --spark-off: rgba(21, 21, 24, 0.18);
     --ambiente-alfa: 0.16;
@@ -121,6 +123,7 @@
   --heroe-texto-2: #45454b;
   --insignia: rgba(21, 21, 24, 0.62);
   --heroe-chip: rgba(255, 255, 255, 0.7);
+  --heroe-divisor: rgba(21, 21, 24, 0.14);
   --spark-on: #d81f41;
   --spark-off: rgba(21, 21, 24, 0.18);
   --ambiente-alfa: 0.16;
@@ -170,6 +173,7 @@
   --color-heroe-texto-2: var(--heroe-texto-2);
   --color-insignia: var(--insignia);
   --color-heroe-chip: var(--heroe-chip);
+  --color-heroe-divisor: var(--heroe-divisor);
   --color-spark-on: var(--spark-on);
   --color-spark-off: var(--spark-off);
   --color-calor-0: var(--calor-0);

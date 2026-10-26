@@ -376,3 +376,43 @@ def test_descubrir(db):
     assert [r[0] for r in rows(db, "select name from analytics.returned_artists('week', %s, %s)", d, now)] == ["Antiguo"]
     coh = one(db, "select analytics.discovery_cohort(2024)")[0]
     assert coh["n"] == 1 and coh["again"] == 1 and coh["next_year"] == 0
+
+
+def test_viaje_eras_tal_dia_e_hitos(db):
+    """Eras con la regla v3 y sus nombres: «Vuelta al <género>» y, si el nombre
+    repite el de la era anterior, el artista que más crece."""
+    def plays(day, artist, n):
+        return [(f"{day} {10 + i}:00", artist, artist.lower(), None) for i in range(n)]
+    data = []
+    data += plays("2022-03-01", "Lorde", 3) + plays("2022-09-01", "Lorde", 3)                 # era 1: indie
+    data += plays("2023-03-01", "Taylor Swift", 4) + plays("2023-09-01", "Taylor Swift", 4)   # era 2: pop
+    for day in ("2024-03-01", "2024-10-25"):                                                  # nº 1 nuevo y duradero → corte
+        data += plays(day, "Charli xcx", 3) + plays(day, "Taylor Swift", 2)
+    data += plays("2025-03-01", "Taylor Swift", 10) + plays("2025-03-02", "Charli xcx", 1)    # suelto: se queda en la era 3
+    data += plays("2025-09-01", "Lorde", 5) + plays("2026-03-01", "Lorde", 5)                 # vuelta al indie
+    load(db, data)
+    db.execute("insert into artist_macro_genre (artist_key, macro, source) "
+               "select artist_key, case when name = 'Lorde' then 'Indie y alternativa' else 'Pop' end, 'manual' from dim_artist")
+    refresh(db)
+
+    eras = one(db, "select analytics.eras(%s)", date(2026, 10, 25))[0]
+    assert [e["name"] for e in eras] == ["Indie con Lorde", "Pop con Taylor Swift", "Pop con Charli xcx", "Vuelta al indie"]
+    assert [e["semesters"] for e in eras] == [2, 2, 3, 2]
+    assert eras[2]["from"] == "2024-01-01" and eras[2]["to"] == "2025-06-30" and eras[-1]["to"] is None
+    assert [a["name"] for a in eras[2]["artists"]] == ["Taylor Swift", "Charli xcx"]
+
+    hoy = one(db, "select analytics.on_this_day(%s, 'dia')", date(2026, 10, 25))[0]
+    assert [h["year"] for h in hoy] == [2025, 2024, 2023, 2022]
+    assert hoy[1]["name"] == "charli xcx" and hoy[1]["plays"] == 3 and hoy[0]["track_key"] is None
+    mes = one(db, "select analytics.on_this_day(%s, 'mes')", date(2026, 3, 15))[0]
+    assert mes[0]["year"] == 2025 and mes[0]["name"] == "taylor swift" and mes[0]["plays"] == 10
+
+    years = one(db, "select analytics.years_overview(%s)", date(2026, 10, 25))[0]
+    y2025 = next(y for y in years if y["year"] == 2025)
+    assert y2025["top_artist"]["name"] == "Taylor Swift" and y2025["plays"] == 16
+    assert y2025["mix"] == {"pop": 11, "indie": 5}
+
+    hitos = one(db, "select analytics.milestones(%s)", local("2026-10-25 20:00"))[0]
+    assert hitos["total"] == 45 and [h["mark"] for h in hitos["reached"]] == [1]
+    assert hitos["reached"][0]["artist_name"] == "Lorde" and hitos["next"]["mark"] == 1000
+    assert one(db, "select analytics.release_years(2025)")[0]["median"] is None   # sin fechas de lanzamiento
