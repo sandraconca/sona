@@ -24,7 +24,7 @@ El documento completo del proyecto (fuentes de datos, restricciones de APIs, mod
 | Web | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui |
 | Gráficos | Sin librería de gráficos (decisión 25/10): barras, reloj radial, mapas de calor y calendario en SVG/HTML dibujados en el servidor, cada uno con `aria-label` descriptivo, texto emergente por barra/celda y tabla oculta con los valores para lectores de pantalla. El río de géneros (Fase 5), igual, usando `d3-shape` solo para calcular las curvas. ECharts no se usa mientras no haga falta; Framer Motion, solo si se necesitan transiciones |
 | Hosting | Vercel (plan Hobby) |
-| Acceso | Supabase Auth con magic link, solo mi email; RLS activado en todas las tablas |
+| Acceso | Supabase Auth, solo mi email: correo + contraseña, o código de 6 dígitos por correo (el mismo correo trae el enlace como alternativa); RLS activado en todas las tablas. Instalable en el iPhone (manifest, modo standalone) |
 | "Ahora suena" | Ruta de la web que consulta Last.fm `user.getRecentTracks` (nowplaying) en vivo |
 
 Todo debe caber en capas gratuitas. Si algo implica coste, avísame antes.
@@ -96,6 +96,8 @@ sona/
 - **Radios**: 16 px KPIs, 20 px paneles, 14 px imagen destacada, 8 px miniaturas, círculo para artistas; botones y selectores en cápsula.
 - **Color ambiental**: el panel de Obsesión usa su portada desenfocada (blur ~60 px) con una capa encima que garantiza el contraste; la cabecera de la página, un degradado muy tenue con 1–2 tonos de esa portada (extraídos en el servidor). Los gráficos NO cambian de color: acento = periodo actual, gris = periodo anterior.
 - **Cristal** solo en la barra superior, el menú móvil y el reproductor flotante. Se respetan `prefers-reduced-motion` y `prefers-reduced-transparency`.
+- **Nitidez de las imágenes**: la variante servida mide al menos el doble que la imagen en CSS (≤ 150 px → ~300 px; más → ~640 px), también las de Last.fm (300x300 / 770x0, en .jpg). Lo hace `sizedImage` (`web/src/lib/images.ts`) con el ancho máximo que recibe `Artwork`.
+- **Sin adornos de color en tarjetas** (26/10): nada de bordes ni franjas de color en tarjetas ni degradados de color de fondo; el color de un género va solo en su cuadradito o en el gráfico.
 - **Imágenes que faltan**: artista sin foto → portada de su álbum más escuchado; si tampoco hay, fondo neutro con la inicial.
 - **Accesibilidad**: contraste ≥ 4,5:1 en texto; cambios de ranking con símbolo + texto (▲ ▼ = NUEVO), nunca solo color; objetivos táctiles ≥ 44 px; `alt` en portadas; gráficos con `aria-label` descriptivo; navegación por teclado.
 
