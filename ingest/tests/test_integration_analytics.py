@@ -511,7 +511,7 @@ def _obsession_data(db):
     """Septiembre de 2026: 32 canciones; las del final empatan a 1 escucha."""
     data = [(f"2026-09-0{1 + i % 9} {10 + i % 10}:00", "A", "uno", None) for i in range(5)]
     data += [(f"2026-09-1{i % 9} 11:00", "B", "dos", None) for i in range(3)]
-    data += [(f"2026-09-20 {8 + i % 12}:{i:02d}", f"Art{i}", f"t{i}", None) for i in range(30)]   # 30 con 1 escucha
+    data += [(f"2026-09-20 {8 + i % 12:02d}:{i:02d}", f"Art{i}", f"t{i}", None) for i in range(30)]   # 30 con 1 escucha
     load(db, data)
     db.execute("update dim_track set spotify_track_id = 'sp' || track_key")
 
