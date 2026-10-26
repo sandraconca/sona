@@ -24,7 +24,7 @@ El documento completo del proyecto (fuentes de datos, restricciones de APIs, mod
 | Web | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui |
 | Gráficos | Sin librería de gráficos (decisión 25/10): barras, reloj radial, mapas de calor y calendario en SVG/HTML dibujados en el servidor, cada uno con `aria-label` descriptivo, texto emergente por barra/celda y tabla oculta con los valores para lectores de pantalla. El río de géneros (Fase 5), igual, usando `d3-shape` solo para calcular las curvas. ECharts no se usa mientras no haga falta; Framer Motion, solo si se necesitan transiciones |
 | Hosting | Vercel (plan Hobby) |
-| Acceso | Supabase Auth, solo mi email: correo + contraseña, o código de 6 dígitos por correo (el mismo correo trae el enlace como alternativa); RLS activado en todas las tablas. Instalable en el iPhone (manifest, modo standalone) |
+| Acceso | Supabase Auth, solo mi email: correo + contraseña (enlace por correo como alternativa); RLS activado en todas las tablas. Instalable en el iPhone (manifest, modo standalone) |
 | "Ahora suena" | Ruta de la web que consulta Last.fm `user.getRecentTracks` (nowplaying) en vivo |
 
 Todo debe caber en capas gratuitas. Si algo implica coste, avísame antes.
