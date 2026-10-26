@@ -54,24 +54,69 @@ describe("frases", () => {
     { franja: 3, macro: "Indie y alternativa", plays: 32 }, { franja: 3, macro: "Pop", plays: 30 }, { franja: 3, macro: "Electrónica y baile", plays: 9 },
     { franja: 4, macro: "Indie y alternativa", plays: 20 }, { franja: 4, macro: "Pop", plays: 26 }, { franja: 4, macro: "Electrónica y baile", plays: 26 },
   ];
-  it("tu día en géneros", () => {
+  it("tu día en géneros: géneros distintos, todas las franjas con datos nombradas", () => {
     expect(dayHeadline(franjaShares(rows))).toBe(
-      "Por la mañana manda el indie; por la noche, el pop. Por la noche, la electrónica pesa el triple que en el resto del día.",
+      "Por la mañana y por la tarde manda el indie; por la noche, el pop. " +
+      "Por la noche, la electrónica es el 36 % de lo que suena, frente al 9,2 % en el resto del día.",
     );
     expect(dayHeadline(franjaShares([]))).toBe("Pocas escuchas para repartirlas por franjas.");
   });
-  it("ficha de un género", () => {
+
+  // Cada franja con indie/pop; "mad" = escuchas de indie de madrugada (0 = ninguna)
+  const even = (mad: number): GenreFranjaRow[] => [
+    ...(mad ? [{ franja: 1 as const, macro: "Indie y alternativa", plays: mad }] : []),
+    ...([2, 3, 4] as const).flatMap((f) => [
+      { franja: f, macro: "Indie y alternativa", plays: 30 }, { franja: f, macro: "Pop", plays: 10 },
+    ]),
+  ];
+  it("«a todas horas» solo si las cuatro franjas tienen 30 escuchas o más", () => {
+    expect(dayHeadline(franjaShares(even(30)))).toBe("El indie manda a todas horas.");
+    expect(dayHeadline(franjaShares(even(8))))
+      .toBe("El indie manda por la mañana, por la tarde y por la noche; de madrugada solo hubo 8 escuchas.");
+    const sept: GenreFranjaRow[] = [
+      { franja: 2, macro: "Pop", plays: 40 }, { franja: 2, macro: "Indie y alternativa", plays: 10 },
+      { franja: 3, macro: "Pop", plays: 40 }, { franja: 3, macro: "Indie y alternativa", plays: 10 },
+      { franja: 4, macro: "Indie y alternativa", plays: 6 },
+    ];
+    expect(dayHeadline(franjaShares(sept)))
+      .toBe("El pop manda por la mañana y por la tarde; por la noche solo hubo 6 escuchas y de madrugada ninguna.");
+  });
+  it("«el resto del día» cuenta las cuatro franjas, aunque alguna tenga menos de 30 escuchas", () => {
+    const withNight = [...rows, { franja: 1 as const, macro: "Electrónica y baile", plays: 10 }];
+    // Madrugada (10 escuchas) no se destaca, pero sí entra en el resto: (13 + 10) / (142 + 10) = 15 %
+    expect(dayHeadline(franjaShares(withNight))).toBe(
+      "Por la mañana y por la tarde manda el indie; por la noche, el pop. " +
+      "Por la noche, la electrónica es el 36 % de lo que suena, frente al 15 % en el resto del día.",
+    );
+  });
+
+  const base = { topArtist: null, groupPlays: 93, periodLabel: "de octubre" };
+  it("ficha: llegar al nº 1", () => {
     const fr = franjaShares(rows);
     expect(groupInsight({
-      group: "indie", curPct: 33, prevPct: 27, isTop: true, wasTop: false, topArtist: { name: "Nora Kai", plays: 40 },
-      groupPlays: 93, franjas: fr, periodLabel: "de octubre",
-    })).toBe("Sube 6 puntos y vuelve a ser tu género nº 1. Nora Kai pone el 43 % de octubre.");
+      ...base, group: "indie", curPct: 33, prevPct: 27, isTop: true, prevTop: "pop",
+      topArtist: { name: "Nora Kai", plays: 40 }, franjas: fr,
+    })).toBe("Sube 6 puntos y le quita el nº 1 al pop. Nora Kai pone el 43 % de octubre.");
+    expect(groupInsight({ ...base, group: "indie", curPct: 33, prevPct: 27, isTop: true, prevTop: "electronica", franjas: fr }))
+      .toBe("Sube 6 puntos y le quita el nº 1 a la electrónica.");
+    // Sin nº 1 en el periodo anterior (no hubo escuchas)
+    expect(groupInsight({ ...base, group: "indie", curPct: 33, prevPct: 0, isTop: true, prevTop: null, franjas: fr }))
+      .toBe("Sube 33 puntos y se coloca en el nº 1.");
+    // Llega al nº 1 aunque baje (los demás bajan más)
+    expect(groupInsight({ ...base, group: "indie", curPct: 30, prevPct: 31, isTop: true, prevTop: "pop", franjas: fr }))
+      .toBe("Le quita el nº 1 al pop.");
+    // Ya era el nº 1: solo el cambio
+    expect(groupInsight({ ...base, group: "indie", curPct: 36, prevPct: 33, isTop: true, prevTop: "indie", franjas: fr }))
+      .toBe("Sube 3 puntos frente al periodo anterior.");
+  });
+  it("ficha: hora a la que suena y «Resto»", () => {
+    const fr = franjaShares(rows);
     expect(groupInsight({
-      group: "electronica", curPct: 12, prevPct: 12, isTop: false, wasTop: false, topArtist: { name: "A", plays: 5 },
+      group: "electronica", curPct: 12, prevPct: 12, isTop: false, prevTop: "indie", topArtist: { name: "A", plays: 5 },
       groupPlays: 39, franjas: fr, periodLabel: "de octubre",
     })).toBe("Suena sobre todo por la noche: el 67 % de sus escuchas.");
     expect(groupInsight({
-      group: "resto", curPct: 9, prevPct: null, isTop: false, wasTop: false, topArtist: null,
+      group: "resto", curPct: 9, prevPct: null, isTop: false, prevTop: null, topArtist: null,
       groupPlays: 0, franjas: fr, periodLabel: "de siempre",
     })).toBe("Hip hop, R&B, ambient y todo lo que no encaja en los seis grandes.");
   });

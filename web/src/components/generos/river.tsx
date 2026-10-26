@@ -8,6 +8,7 @@
 import { area, curveBasis, stack, stackOffsetExpand, stackOffsetSilhouette, stackOrderNone } from "d3-shape";
 import Link from "next/link";
 
+import { ScrollRow } from "@/components/scroll-row";
 import { Bone, Loading } from "@/components/skeleton";
 import { getEras, getGenreRiver } from "@/lib/data";
 import { GROUPS, groupInfo, type GenreGroup } from "@/lib/genres";
@@ -127,7 +128,7 @@ export async function River({ today, mode, selected, hrefWith }: {
         </div>
       </div>
 
-      <div tabIndex={0} role="region" aria-label="Río de géneros (se desplaza en horizontal)" className="sin-scrollbar -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+      <ScrollRow label="Río de géneros (se desplaza en horizontal)" className="-mx-4 px-4 md:mx-0 md:px-0">
         <div className="relative min-w-[760px] pt-11">
           {/* Eras: nombre y fechas encima de cada tramo */}
           {marks.map((m, i) => (
@@ -172,7 +173,7 @@ export async function River({ today, mode, selected, hrefWith }: {
             ))}
           </div>
         </div>
-      </div>
+      </ScrollRow>
 
       <ul aria-hidden="true" className="m-0 flex list-none flex-wrap gap-x-[18px] gap-y-1.5 p-0">
         {GROUPS.map((g) => (

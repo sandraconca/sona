@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { Artwork } from "@/components/artwork";
+import { ScrollRow } from "@/components/scroll-row";
 import { Bone, Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
 import { artistAlt } from "@/lib/images";
@@ -55,7 +56,7 @@ export async function ObsessionHistory({ kind, by, today, hrefWith }: {
         </div>
       </div>
       {/* Fila deslizable (tabIndex: también con el teclado) */}
-      <div tabIndex={0} role="region" aria-label="Obsesiones anteriores (se desplaza en horizontal)" className="sin-scrollbar -mx-4 overflow-x-auto px-4 pb-1.5 md:mx-0 md:px-0">
+      <ScrollRow label="Obsesiones anteriores (se desplaza en horizontal)" className="-mx-4 px-4 pb-1.5 md:mx-0 md:px-0">
         <ol className="m-0 flex w-max list-none gap-3 p-0 md:gap-3.5">
           {items.map((h) => {
             const st = STATUS[h.status];
@@ -85,7 +86,7 @@ export async function ObsessionHistory({ kind, by, today, hrefWith }: {
             );
           })}
         </ol>
-      </div>
+      </ScrollRow>
     </section>
   );
 }

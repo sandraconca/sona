@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { Artwork } from "@/components/artwork";
+import { ScrollRow } from "@/components/scroll-row";
 import { Bone, Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
 import { getOnThisDay } from "@/lib/data";
@@ -49,7 +50,7 @@ export async function OnThisDay({ scope, today, hrefWith }: {
       {items.length === 0 ? (
         <p className="text-sm text-texto-2">Aún no tienes un año entero de datos: vuelve dentro de unos meses.</p>
       ) : (
-        <div tabIndex={0} role="region" aria-label="Tus años, del más reciente al más antiguo (se desplaza en horizontal)" className="sin-scrollbar -mx-4 overflow-x-auto px-4 pb-1.5 md:mx-0 md:px-0">
+        <ScrollRow label="Tus años, del más reciente al más antiguo (se desplaza en horizontal)" className="-mx-4 px-4 pb-1.5 md:mx-0 md:px-0">
           <ol className="m-0 flex w-max list-none gap-3 p-0 md:gap-3.5">
             {items.map((d) => (
               <li key={d.year} className="flex w-[132px] flex-none flex-col gap-2 md:w-40">
@@ -83,7 +84,7 @@ export async function OnThisDay({ scope, today, hrefWith }: {
               </li>
             ))}
           </ol>
-        </div>
+        </ScrollRow>
       )}
     </section>
   );

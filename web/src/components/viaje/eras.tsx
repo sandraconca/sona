@@ -9,6 +9,7 @@
 // En móvil, los discos (y su línea de tiempo) forman una fila que se desliza.
 // Después va "Tu canción nº 1 de cada año".
 import { Artwork } from "@/components/artwork";
+import { ScrollRow } from "@/components/scroll-row";
 import { Bone, Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
 import { getEras, getYearsOverview } from "@/lib/data";
@@ -118,7 +119,7 @@ export async function Eras({ today }: { today: string }) {
 
       <section aria-labelledby="numero1-h" className="flex flex-col gap-3">
         <h2 id="numero1-h" className="text-xs font-semibold uppercase tracking-[0.06em] text-texto-2">Tu canción nº 1 de cada año</h2>
-        <div tabIndex={0} role="region" aria-label="Tu canción nº 1 de cada año (se desplaza en horizontal)" className="sin-scrollbar -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <ScrollRow label="Tu canción nº 1 de cada año (se desplaza en horizontal)" className="-mx-4 px-4 md:mx-0 md:px-0">
           <ol className="m-0 grid min-w-[720px] list-none gap-2.5 p-0" style={{ gridTemplateColumns: `repeat(${years.length}, minmax(0, 1fr))` }}>
             {years.map((y) => (
               <li key={y.year} className="flex min-w-0 flex-col gap-1.5" title={`${y.year}: «${y.top_track.name}» · ${y.top_track.artist_name}`}>
@@ -135,7 +136,7 @@ export async function Eras({ today }: { today: string }) {
               </li>
             ))}
           </ol>
-        </div>
+        </ScrollRow>
       </section>
     </>
   );

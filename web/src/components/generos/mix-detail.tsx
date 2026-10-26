@@ -42,8 +42,9 @@ export async function MixAndDetail({ period, anchor, selected, curLabel, prevLab
   const everPct = o.ever_total ? (100 * g.ever) / o.ever_total : 0;
   const groupPlays = cur.find((x) => x.key === selected)!.plays;
   const insight = groupInsight({
-    group: selected, curPct, prevPct: hasPrev ? prevPct : null,
-    isTop: topGroup(o.mix_cur) === selected, wasTop: hasPrev && topGroup(o.mix_prev) === selected,
+    // Con periodo anterior se compara aunque no tuviera escuchas (así sale «se coloca en el nº 1»)
+    group: selected, curPct, prevPct: all ? null : prevPct,
+    isTop: topGroup(o.mix_cur) === selected, prevTop: topGroup(o.mix_prev),
     topArtist: g.artists[0] ?? null, groupPlays, franjas: franjaShares(franjas), periodLabel,
   });
   // En «Resto», qué macrogéneros hay dentro

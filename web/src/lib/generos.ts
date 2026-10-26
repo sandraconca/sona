@@ -151,8 +151,8 @@ export function groupInsight(opts: {
   group: GenreGroup;
   curPct: number;
   prevPct: number | null;           // nulo en "siempre"
-  isTop: boolean;
-  wasTop: boolean;
+  isTop: boolean;                   // es el nº 1 del periodo
+  prevTop: GenreGroup | null;       // el nº 1 del periodo anterior (nulo si no lo hubo)
   topArtist: { name: string; plays: number } | null;
   groupPlays: number;
   franjas: ReturnType<typeof franjaShares>;
@@ -166,8 +166,13 @@ export function groupInsight(opts: {
     const d = Math.round(curPct) - Math.round(prevPct);
     const n = Math.abs(d);
     const pts = `${n} ${n === 1 ? "punto" : "puntos"}`;
-    if (opts.isTop && !opts.wasTop && d > 0) out.push(`Sube ${pts} y vuelve a ser tu género nº 1.`);
-    else if (n >= 2) out.push(`${d > 0 ? "Sube" : "Baja"} ${pts} frente al periodo anterior.`);
+    if (opts.isTop && opts.prevTop !== group) {
+      // Llega al nº 1: a quién se lo quita (o, si antes no había nº 1, que se coloca ahí)
+      const what = opts.prevTop ? `le quita el nº 1 ${toArticle(opts.prevTop)}` : "se coloca en el nº 1";
+      out.push(d > 0 ? `Sube ${pts} y ${what}.` : `${cap(what)}.`);
+    } else if (n >= 2) {
+      out.push(`${d > 0 ? "Sube" : "Baja"} ${pts} frente al periodo anterior.`);
+    }
   }
 
   // Un artista que pone él solo buena parte del grupo
@@ -186,39 +191,77 @@ export function groupInsight(opts: {
   return out.slice(0, 2).join(" ");
 }
 
-/** Titular de "Tu día en géneros". */
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** "por la mañana, por la tarde y por la noche" */
+function joinY(items: string[]): string {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+}
+
+/** % para las frases: entero desde el 10 %, con un decimal por debajo ("7,1 %", "0,7 %"). */
+export function pctText(v: number): string {
+  return v >= 10 ? `${Math.round(v)} %` : `${v.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+}
+
+const MIN_FRANJA = 30;   // escuchas mínimas para hablar de una franja
+
+/** Titular de "Tu día en géneros" (decisiones del 26/10):
+ *  1. Quién manda: solo con las franjas de 30 escuchas o más. «A todas horas»
+ *     solo si las cuatro llegan a 30 y manda el mismo género en todas; si manda
+ *     el mismo pero falta alguna franja, se nombran las franjas y se dice cuántas
+ *     escuchas tuvo la que falta. Si mandan géneros distintos, se nombran todas.
+ *  2. La franja que destaca (con 30 escuchas o más) para un género que pesa ahí
+ *     al menos 1,5 veces más que en el resto del día y es ≥ 5 % de la franja.
+ *     «El resto del día» = las otras tres franjas, tengan las escuchas que tengan.
+ *     Se dan los dos porcentajes, sin multiplicadores. */
 export function dayHeadline(franjas: ReturnType<typeof franjaShares>): string {
-  const withData = franjas.filter((f) => f.total >= 30);
+  const withData = franjas.filter((f) => f.total >= MIN_FRANJA);
   if (withData.length === 0) return "Pocas escuchas para repartirlas por franjas.";
-  const tops = withData.map((f) => ({
-    f,
-    top: f.shares.filter((s) => s.key !== "resto").sort((a, b) => b.plays - a.plays)[0].key,
-  }));
-  const same = tops.every((t) => t.top === tops[0].top);
+  const topOf = (f: (typeof franjas)[number]) =>
+    f.shares.filter((s) => s.key !== "resto").sort((a, b) => b.plays - a.plays)[0].key;
+  const tops = withData.map((f) => ({ f, top: topOf(f) }));
+
   let first: string;
-  if (same) first = `${withArticle(tops[0].top, true)} manda a todas horas`;
-  else {
-    const a = tops[0];
-    const b = tops.find((t) => t.top !== a.top)!;
-    first = `${a.f.when.charAt(0).toUpperCase()}${a.f.when.slice(1)} manda ${withArticle(a.top)}; ${b.f.when}, ${withArticle(b.top)}`;
+  if (tops.every((t) => t.top === tops[0].top)) {
+    const g = withArticle(tops[0].top, true);
+    if (withData.length === franjas.length) {
+      first = `${g} manda a todas horas`;
+    } else {
+      // Las que no llegan: primero las que tuvieron alguna escucha, luego las vacías
+      const missing = franjas.filter((f) => f.total < MIN_FRANJA).sort((a, b) => (a.total > 0 ? 0 : 1) - (b.total > 0 ? 0 : 1) || a.n - b.n);
+      const notes = missing.map((f, i) =>
+        f.total > 0 ? `${f.when} solo hubo ${fmtInt(f.total)} ${f.total === 1 ? "escucha" : "escuchas"}`
+          : i === 0 ? `${f.when} no hubo escuchas` : `${f.when} ninguna`,
+      );
+      first = `${g} manda ${joinY(withData.map((f) => f.when))}; ${joinY(notes)}`;
+    }
+  } else {
+    // Géneros distintos: se agrupan las franjas de cada uno, en orden del día
+    const order: GenreGroup[] = [];
+    for (const t of tops) if (!order.includes(t.top)) order.push(t.top);
+    const parts = order.map((g, i) => {
+      const when = joinY(tops.filter((t) => t.top === g).map((t) => t.f.when));
+      return i === 0 ? `${cap(when)} manda ${withArticle(g)}` : `${when}, ${withArticle(g)}`;
+    });
+    first = parts.join("; ");
   }
 
-  // El grupo que más pesa en una franja frente al resto del día (≥ 1,5 veces)
-  let best: { f: (typeof withData)[number]; key: GenreGroup; ratio: number } | null = null;
+  let best: { f: (typeof franjas)[number]; key: GenreGroup; pct: number; restPct: number; ratio: number } | null = null;
   for (const f of withData) {
+    const rest = franjas.filter((o) => o !== f);
+    const restTotal = rest.reduce((a, o) => a + o.total, 0);
+    if (!restTotal) continue;
     for (const s of f.shares) {
       if (s.key === "resto" || s.pct < 5) continue;
-      const rest = withData.filter((o) => o !== f);
       const restPlays = rest.reduce((a, o) => a + o.shares.find((x) => x.key === s.key)!.plays, 0);
-      const restTotal = rest.reduce((a, o) => a + o.total, 0);
-      if (!restTotal || !restPlays) continue;
-      const ratio = s.pct / ((100 * restPlays) / restTotal);
-      if (ratio >= 1.5 && (!best || ratio > best.ratio)) best = { f, key: s.key, ratio };
+      if (!restPlays) continue;
+      const restPct = (100 * restPlays) / restTotal;
+      const ratio = s.pct / restPct;
+      if (ratio >= 1.5 && (!best || ratio > best.ratio)) best = { f, key: s.key, pct: s.pct, restPct, ratio };
     }
   }
   if (!best) return `${first}.`;
-  const how = best.ratio >= 3 ? "el triple" : best.ratio >= 2 ? "el doble" : `un ${Math.round((best.ratio - 1) * 100)} % más`;
-  return `${first}. ${best.f.when.charAt(0).toUpperCase()}${best.f.when.slice(1)}, ${withArticle(best.key)} pesa ${how} que en el resto del día.`;
+  return `${first}. ${cap(best.f.when)}, ${withArticle(best.key)} es el ${pctText(best.pct)} de lo que suena, frente al ${pctText(best.restPct)} en el resto del día.`;
 }
 
 /** Movimiento de un microgénero frente al periodo anterior (símbolo + texto). */
