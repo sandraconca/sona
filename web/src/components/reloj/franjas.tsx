@@ -33,7 +33,7 @@ export async function Franjas({ today, filter }: { today: string; filter: DayFil
             {f.artist_name ? (
               <div className="flex items-center gap-3">
                 <Artwork
-                  src={f.artist_image_sm ?? f.artist_image}
+                  src={f.artist_image ?? f.artist_image_sm}
                   alt=""
                   name={f.artist_name}
                   width={48}

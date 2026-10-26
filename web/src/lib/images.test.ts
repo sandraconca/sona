@@ -15,6 +15,10 @@ describe("variante de imagen al doble del tamaño en CSS", () => {
     expect(sizedImage(`https://i.scdn.co/image/ab6761610000f178${ID}`, 56)).toBe(`https://i.scdn.co/image/ab67616100005174${ID}`);
     expect(sizedImage(`https://i.scdn.co/image/ab6761610000f178${ID}`, 260)).toBe(`https://i.scdn.co/image/ab6761610000e5eb${ID}`);
   });
+  it("fotos de artista con el formato antiguo de Spotify (sin variante de 300: la de 640)", () => {
+    expect(sizedImage(`https://i.scdn.co/image/ab6772690000c46c${ID}`, 56)).toBe(`https://i.scdn.co/image/ab6772690000dd22${ID}`);
+    expect(sizedImage(`https://i.scdn.co/image/ab67726900008f74${ID}`, 260)).toBe(`https://i.scdn.co/image/ab6772690000dd22${ID}`);
+  });
   it("Last.fm: 300x300 o 770x0, en jpg", () => {
     const h = "19da7d92a5b2425bc281df74b7fe91a7";
     expect(sizedImage(`https://lastfm-img.freetls.fastly.net/i/u/64s/${h}.png`, 160))

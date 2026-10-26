@@ -50,7 +50,7 @@ export async function Gems({ period, anchor, label }: { period: PeriodKey; ancho
             const share = shareText(g.my_plays, g.global_plays);
             return (
               <li key={g.artist_key} className="flex min-w-0 items-center gap-3.5 rounded-kpi bg-elevado p-3.5">
-                <Artwork src={g.image_sm ?? g.image} alt={`Imagen de ${g.name}`} name={g.name} width={60} height={60} className="size-[60px] flex-none rounded-full" />
+                <Artwork src={g.image ?? g.image_sm} alt={`Imagen de ${g.name}`} name={g.name} width={60} height={60} className="size-[60px] flex-none rounded-full" />
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <TruncText text={g.name} className="text-[15px] font-bold md:text-base" />
                   <span className="text-[13px] text-texto-2">{fmtInt(g.listeners)} oyentes en el mundo</span>

@@ -25,7 +25,7 @@ export async function Missed({ today }: { today: string }) {
         <ol className="m-0 flex list-none flex-col p-0">
           {items.map((m) => (
             <li key={m.artist_key} className="flex items-center gap-3 border-t border-divisor py-3 md:gap-3.5">
-              <Artwork src={m.image_sm ?? m.image} alt={`Imagen de ${m.name}`} name={m.name} width={56} height={56} className="size-12 flex-none rounded-full md:size-14" />
+              <Artwork src={m.image ?? m.image_sm} alt={`Imagen de ${m.name}`} name={m.name} width={56} height={56} className="size-12 flex-none rounded-full md:size-14" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <TruncText text={m.name} className="text-[15px] font-semibold md:text-base" />
                 <span className="text-[13px] text-texto-2">
@@ -63,7 +63,7 @@ export async function Returned({ period, anchor, label }: { period: PeriodKey; a
         <ol className="m-0 flex list-none flex-col p-0">
           {items.map((b) => (
             <li key={b.artist_key} className="flex items-center gap-3 border-t border-divisor py-3 md:gap-3.5">
-              <Artwork src={b.image_sm ?? b.image} alt={`Imagen de ${b.name}`} name={b.name} width={56} height={56} className="size-12 flex-none rounded-full md:size-14" />
+              <Artwork src={b.image ?? b.image_sm} alt={`Imagen de ${b.name}`} name={b.name} width={56} height={56} className="size-12 flex-none rounded-full md:size-14" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <TruncText text={b.name} className="text-[15px] font-semibold md:text-base" />
                 <span className="text-[13px] text-texto-2">↺ {gapText(b.gap_days)} sin sonar · volvió el {shortDay(b.back_day)}</span>

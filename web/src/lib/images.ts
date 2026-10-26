@@ -8,13 +8,19 @@
 //   (el mismo patrón que verifica la ingesta en derive-image-sizes).
 //     portadas: 64 ab67616d00004851 · 300 ab67616d00001e02 · 640 ab67616d0000b273
 //     artistas: 160 ab6761610000f178 · 320 ab67616100005174 · 640 ab6761610000e5eb
+//     artistas (formato antiguo, ~5 %): 64 ab67726900008f74 · 200 …bac3 · 640 …dd22 · 1000 …c46c
+//   Las URL con otro formato (ids antiguos sin prefijo) se dejan como vienen:
+//   por eso los componentes pasan siempre la URL MÁS GRANDE que tengan.
 // * Last.fm: el tamaño va en la ruta (/i/u/64s/, /i/u/300x300/…). Solo sirve
 //   300x300 y 770x0 (770 de ancho); se pide en .jpg, que pesa ~7 veces menos
 //   que el .png con el mismo aspecto.
 
+// Cada familia: todos sus prefijos y cuál usar hasta 150 px (md) y por encima (lg)
 const SPOTIFY = [
-  { small: "ab67616d00004851", md: "ab67616d00001e02", lg: "ab67616d0000b273" },   // portadas
-  { small: "ab6761610000f178", md: "ab67616100005174", lg: "ab6761610000e5eb" },   // artistas
+  { all: ["ab67616d00004851", "ab67616d00001e02", "ab67616d0000b273"], md: "ab67616d00001e02", lg: "ab67616d0000b273" },
+  { all: ["ab6761610000f178", "ab67616100005174", "ab6761610000e5eb"], md: "ab67616100005174", lg: "ab6761610000e5eb" },
+  // aquí no hay ~300: la de 200 no llega al doble, se usa la de 640
+  { all: ["ab67726900008f74", "ab6772690000bac3", "ab6772690000dd22", "ab6772690000c46c"], md: "ab6772690000dd22", lg: "ab6772690000dd22" },
 ];
 const LASTFM = /^(https:\/\/lastfm[^/]*\/i\/u\/)(?:[^/]+\/)?([0-9a-f]{32})\.\w+$/;
 
@@ -25,7 +31,7 @@ export function sizedImage(url: string | null | undefined, cssPx: number): strin
 
   const m = url.match(/^(https:\/\/i\.scdn\.co\/image\/)([0-9a-f]{16})([0-9a-f]+)$/);
   if (m) {
-    const fam = SPOTIFY.find((f) => [f.small, f.md, f.lg].includes(m[2]));
+    const fam = SPOTIFY.find((f) => f.all.includes(m[2]));
     return fam ? `${m[1]}${big ? fam.lg : fam.md}${m[3]}` : url;
   }
 
