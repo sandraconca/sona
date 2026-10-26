@@ -6,12 +6,15 @@ Flujo "Authorization Code" de OAuth, explicado:
 2. Al aceptar, Spotify redirige a http://127.0.0.1:8888/callback con un
    código de un solo uso. Este script levanta un mini servidor web en tu
    propio PC, solo durante unos segundos, para recibir ese código.
-3. Cambiamos el código por un "refresh token", que no caduca mientras no
-   revoques el acceso, y lo escribimos directamente en tu .env. Nunca se
-   muestra por pantalla.
+3. Cambiamos el código por un "refresh token" y lo escribimos en tu .env y en
+   la base (tabla spotify_token, con la fecha de autorización y los permisos
+   concedidos). Nunca se muestra por pantalla.
 
 Con ese refresh token, la ingesta pide "access tokens" de 1 hora cada vez
-que se ejecuta, sin que tengas que volver a autorizar nada.
+que se ejecuta. CADUCA A LOS 6 MESES de autorizar (regla de Spotify desde
+2026; renovar el access token no lo alarga): la página Playlists avisa 30
+días antes y, si caduca, hay que repetir este comando. Si Spotify devuelve un
+refresh token nuevo al renovar, se guarda en la base y se usa ese.
 """
 
 from __future__ import annotations
@@ -35,10 +38,13 @@ REDIRECT_URI = "http://127.0.0.1:8888/callback"  # debe coincidir EXACTAMENTE co
 AUTHORIZE_URL = "https://accounts.spotify.com/authorize"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
 
-# Permisos de solo lectura. El catálogo (buscar pistas, artistas, álbumes)
-# no necesita ninguno; estos se piden ya para no tener que reautorizar si
-# más adelante usamos tus tops o lo que suena ahora en Spotify.
-SCOPES = "user-read-currently-playing user-read-recently-played user-top-read"
+# Permisos. El catálogo (buscar pistas, artistas, álbumes) no necesita
+# ninguno. Lectura: lo que suena, lo reciente y tus tops. Fase 6 (26/10):
+# crear y rellenar playlists PRIVADAS (playlist-modify-private) y leer tus
+# playlists privadas (playlist-read-private), para no duplicar una que se
+# creó y no se llegó a registrar.
+SCOPES = ("user-read-currently-playing user-read-recently-played user-top-read "
+          "playlist-modify-private playlist-read-private")
 
 
 class _CallbackHandler(BaseHTTPRequestHandler):
@@ -130,7 +136,12 @@ def run_spotify_auth() -> None:
         with connect(db_url()) as conn:
             if conn.execute("select to_regclass('spotify_token')").fetchone()[0]:
                 save_refresh_token(conn, tokens["refresh_token"])
-                log.info("Refresh token guardado también en la base (tabla spotify_token).")
+                # Fecha de autorización (caduca a los 6 meses) y permisos concedidos
+                conn.execute("update spotify_token set authorized_at = now(), scopes = %s where id = 1",
+                             (tokens.get("scope") or SCOPES,))
+                conn.execute("delete from ingest_state where key = 'spotify_auth_error'")
+                log.info("Refresh token guardado también en la base (tabla spotify_token), "
+                         "con la fecha de autorización y los permisos: %s", tokens.get("scope") or SCOPES)
     except Exception as exc:  # no es crítico: el .env basta
         log.warning("No se pudo guardar el token en la base (%s). Basta con el .env y el secret.", type(exc).__name__)
 

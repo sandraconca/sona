@@ -370,6 +370,52 @@ class SpotifyClient:
             self._sleep(delay)
         raise SpotifyError(-1, "reintentos agotados")
 
+    def send(self, method: str, path: str, body: dict[str, Any], *, retry: bool = True) -> dict[str, Any]:
+        """Escritura (POST / PUT) con el mismo trato de errores que ``get``.
+
+        ``retry=False`` para lo que NO es idempotente (crear una playlist): ante
+        un fallo de red o un 5xx no se repite, porque Spotify podría haberla
+        creado ya; quien llama lo resuelve en el siguiente intento.
+        """
+        if self._access_token is None:
+            self.refresh_access_token()
+        refreshed = False
+        attempts = self.max_retries if retry else 1
+        for attempt in range(1, attempts + 1):
+            self._throttle()
+            self.requests_made += 1
+            family = "/" + path.strip("/").split("/")[0]
+            self.requests_by_path[family] = self.requests_by_path.get(family, 0) + 1
+            try:
+                resp = self.session.request(
+                    method, f"{API}{path}", json=body, timeout=self.timeout,
+                    headers={"Authorization": f"Bearer {self._access_token}"},
+                )
+            except (requests.ConnectionError, requests.Timeout) as exc:
+                error: Exception = SpotifyError(-1, type(exc).__name__)
+            else:
+                if resp.status_code in (200, 201):
+                    return resp.json() if resp.content else {}
+                if resp.status_code == 401 and not refreshed:   # access token caducado: se renueva y se repite
+                    self.refresh_access_token()
+                    refreshed = True
+                    continue
+                if resp.status_code == 429:
+                    retry_after = int(resp.headers.get("Retry-After") or DEFAULT_BLOCK_S)
+                    raise SpotifyBlocked(datetime.now(UTC) + timedelta(seconds=retry_after), retry_after, path)
+                if resp.status_code in (401, 403):
+                    raise SpotifyFatalError(f"Spotify {resp.status_code} en {path}: {resp.text[:200]}")
+                if resp.status_code < 500:
+                    raise SpotifyError(resp.status_code, resp.text[:300])
+                error = SpotifyError(resp.status_code, "error del servidor")
+            if attempt == attempts:
+                raise error
+            delay = min(2.0 * 2 ** (attempt - 1), 30.0) * random.uniform(0.8, 1.2)
+            log.warning("Spotify %s %s falló (intento %d/%d): %s. Reintento en %.0f s",
+                        method, path, attempt, attempts, error, delay)
+            self._sleep(delay)
+        raise SpotifyError(-1, "reintentos agotados")
+
     # -- métodos de alto nivel ------------------------------------------
 
     def search_tracks(self, track_match: str, artist_match: str) -> list[SpTrack]:

@@ -1,5 +1,6 @@
 """Sincronización frecuente: Last.fm y estadísticas, sin depender de Spotify."""
 
+import logging
 from datetime import UTC, datetime
 
 import psycopg
@@ -8,6 +9,24 @@ from .analytics import refresh
 from .db import get_state, ingest_lock, set_state
 from .jobs import BACKFILL_KEY, run_incremental
 from .lastfm import LastfmClient
+
+log = logging.getLogger(__name__)
+
+
+def freeze_months(conn: psycopg.Connection) -> int:
+    """Congela las «Obsesiones mensuales» de los meses que cumplen 72 h cerrados.
+
+    Es barato (solo mira los meses aún sin congelar) y nunca debe tumbar la
+    sincronización: si falla, se registra y se reintenta en el siguiente ciclo.
+    """
+    try:
+        n = conn.execute("select analytics.freeze_monthly_obsessions(now())").fetchone()[0]
+        if n:
+            log.info("Obsesiones mensuales congeladas: %d mes(es).", n)
+        return n
+    except psycopg.Error as exc:
+        log.error("No se pudieron congelar las obsesiones mensuales (%s).", type(exc).__name__)
+        return 0
 
 
 def run_sync(conn: psycopg.Connection, client: LastfmClient) -> dict:
@@ -34,6 +53,7 @@ def run_sync(conn: psycopg.Connection, client: LastfmClient) -> dict:
         )
         if needs_refresh:
             refresh(conn)
+        freeze_months(conn)
 
         at = datetime.now(UTC).isoformat()
         set_state(conn, "sync_succeeded_at", {"at": at})

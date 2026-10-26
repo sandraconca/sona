@@ -348,3 +348,79 @@ export type Microgenre = { name: string; plays: number; rank: number; prev_rank:
 export type GenreFranjaRow = { franja: 1 | 2 | 3 | 4; macro: string; plays: number };
 
 export type RiverRow = { quarter: string; grp: GenreGroup; plays: number };
+
+// ---------------------------------------------------------------------
+// Fase 6 · Playlists
+// ---------------------------------------------------------------------
+
+export type PlaylistStatus = "creating" | "created" | "complete" | "failed";
+
+export type PlaylistMonth = {
+  month: string;                     // "AAAA-MM-01"
+  frozen: boolean;
+  playlist_status: PlaylistStatus | null;
+  playlist_url: string | null;
+};
+
+export type SongProblem = {
+  rank: number;
+  track_key: number;
+  name: string;
+  artist: string;
+  reason: "sin_id" | "no_existe" | "no_disponible";
+};
+
+export type MonthlyObsession = {
+  month: string;
+  state: "congelado" | "en_curso" | "pendiente";
+  frozen_at: string | null;
+  freeze_at: string;                 // cuándo se congela (UTC)
+  tie: { cut_plays: number | null; tied_total: number | null; tied_in: number | null } | null;
+  tracks: {
+    rank: number;
+    track_key: number;
+    plays: number;
+    minutes: number;
+    last_played: string;
+    name: string;
+    artist_name: string;
+    album_name: string | null;
+    cover: string | null;
+    spotify_track_id: string | null;   // el de ahora (no se congela)
+  }[];
+  playlist: {
+    status: PlaylistStatus;
+    name: string;
+    playlist_id: string | null;
+    url: string | null;
+    tracks_expected: number;
+    tracks_added: number;
+    excluded: SongProblem[];
+    last_error: string | null;
+    created_at: string;
+    updated_at: string;
+  } | null;
+  last_check: { id: number; finished_at: string; result: { checked: number; problems: SongProblem[] } } | null;
+  active_job: { id: number; action: "check" | "create"; status: "queued" | "running" } | null;
+};
+
+export type PlaylistJob = {
+  id: number;
+  action: "check" | "create";
+  status: "queued" | "running" | "done" | "failed";
+  result:
+    | { checked: number; problems: SongProblem[] }
+    | { status: "complete"; url: string; tracks?: number; excluded?: SongProblem[]; already?: boolean }
+    | { status: "blocked"; problems: SongProblem[] }
+    | null;
+  error: string | null;
+  created_at: string;
+  finished_at: string | null;
+};
+
+export type SpotifyAuthStatus = {
+  authorized_at: string | null;
+  expires_at: string | null;
+  can_create_playlists: boolean;
+  auth_error: { at: string } | null;
+};

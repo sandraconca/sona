@@ -31,6 +31,8 @@ const SECTIONS: Section[] = [
   { label: "Obsesión", href: "/obsesion", keepPeriod: false, icon: ic(<><path d="M17 3 L20 6 L17 9" /><path d="M4 11 V10 a4 4 0 0 1 4 -4 H20" /><path d="M7 21 L4 18 L7 15" /><path d="M20 13 V14 a4 4 0 0 1 -4 4 H4" /></>) },
   { label: "Descubrir", href: "/descubrir", keepPeriod: false, icon: ic(<><circle cx="12" cy="12" r="8.5" /><path d="M15.5 8.5 L13.5 13.5 L8.5 15.5 L10.5 10.5 Z" /></>) },
   { label: "Viaje en el tiempo", href: "/viaje", keepPeriod: false, icon: ic(<><path d="M4 12 a8 8 0 1 0 2.4 -5.7" /><path d="M4 4 V8 H8" /><path d="M12 8 V12 L14.5 13.5" /></>) },
+  // Fase 6: listas para crear en Spotify (una lista con una nota)
+  { label: "Playlists", href: "/playlists", keepPeriod: false, icon: ic(<><path d="M4 6 H14" /><path d="M4 11 H14" /><path d="M4 16 H10" /><path d="M18 17 V6 L21 5" /><circle cx="16" cy="17" r="2" /></>) },
 ];
 
 /** Secciones con su enlace (conservando el periodo) y cuál está activa. */

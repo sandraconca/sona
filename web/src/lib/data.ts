@@ -49,6 +49,9 @@ import type {
   GenrePeriod,
   Microgenre,
   RiverRow,
+  MonthlyObsession,
+  PlaylistMonth,
+  SpotifyAuthStatus,
 } from "@/lib/types";
 
 // 5 minutos en el navegador; nunca más de 1 hora sin volver a pedirlo.
@@ -267,6 +270,24 @@ export async function getGenreRiver(today: string) {
   "use cache: private";
   cacheLife(LIFE);
   return rpc<RiverRow[]>("api_genre_river", { p_today: today });
+}
+
+// ---------------------------------------------------------------------
+// Fase 6 · Playlists
+// ---------------------------------------------------------------------
+// SIN caché: tras comprobar o crear una playlist, la página tiene que ver el
+// estado nuevo al instante (router.refresh()).
+
+export async function getPlaylistMonths(today: string) {
+  return rpc<PlaylistMonth[]>("api_playlist_months", { p_today: today });
+}
+
+export async function getMonthlyObsession(month: string, today: string) {
+  return rpc<MonthlyObsession>("api_monthly_obsession", { p_month: month, p_today: today });
+}
+
+export async function getSpotifyAuthStatus() {
+  return rpc<SpotifyAuthStatus>("api_spotify_auth_status");
 }
 
 /** "Hoy" en Madrid ("AAAA-MM-DD"), guardado en caché unos minutos.

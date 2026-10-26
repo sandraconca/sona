@@ -40,6 +40,12 @@ export function ScrollRow({ label, className, children }: {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Si dentro hay un elemento elegido (aria-current), la fila empieza con él a la vista
+    const current = el.querySelector<HTMLElement>('[aria-current="true"], [aria-current="page"]');
+    if (current) {
+      const left = current.offsetLeft - el.offsetLeft - (el.clientWidth - current.offsetWidth) / 2;
+      el.scrollLeft = Math.max(0, left);
+    }
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);

@@ -66,6 +66,15 @@ escucha: espera al scrobble confirmado de Last.fm. No necesita credenciales de S
 - Se conservan 14 días de logs de estos dos jobs de cron; `pg_net` limpia sus
   respuestas según su retención. Las escuchas y `ingest_run` no se borran.
 
+## Playlists (Fase 6)
+
+El mismo servicio atiende `POST /api/playlist`, con el mismo `CRON_SECRET`. No lo llama el cron:
+lo llama pg_net desde `api_playlist_request` cuando la propietaria pide comprobar o crear una
+playlist en la web. Solo procesa peticiones que estén en cola en `playlist_job`. Las claves de la
+app de Spotify las lee del Vault (`spotify_client_id`, `spotify_client_secret`) y el refresh token
+de `spotify_token`. Cada sincronización congela además las «Obsesiones mensuales» de los meses que
+cumplen 72 h cerrados. Ver `docs/spotify-autorizacion.md`.
+
 ## Operación y coste
 
 96 llamadas al día (2.880 en 30 días). La función pasa la mayor parte del tiempo

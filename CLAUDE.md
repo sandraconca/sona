@@ -62,6 +62,8 @@ sona/
   - Sin `popularity`, `followers` ni `label`. Search devuelve máximo 10 resultados.
   - Sin audio features, recommendations ni related artists.
   - Usar el flujo Authorization Code con refresh token de mi usuario (no client credentials). Redirect URI de loopback (`http://127.0.0.1:<puerto>/callback`).
+  - **El refresh token caduca a los 6 meses de autorizar** (regla de Spotify desde julio de 2026; refrescarlo no lo alarga). Si Spotify devuelve uno nuevo, se guarda en `spotify_token`. Avisos y pasos para reautorizar: `docs/spotify-autorizacion.md`.
+  - Playlists (Fase 6): `POST /me/playlists` y `/playlists/{id}/items` (las rutas `/users/{id}/playlists` y `/tracks` ya no existen). Permisos `playlist-modify-private` y `playlist-read-private`. Nunca se crean solas: solo por una acción de la propietaria.
   - Cuota compartida por cuenta: ante 429 (`QUOTA_EXCEEDED`), backoff y dejar el resto para la siguiente ejecución.
 - **Spotify Extended Streaming History** (JSON exportado): opcional, fase 6, solo para skips, minutos reales y plataforma.
 
@@ -78,7 +80,8 @@ sona/
 
 - Local: `.env` (en `.gitignore`), con un `.env.example` sin valores.
 - GitHub Actions secrets: `LASTFM_API_KEY`, `LASTFM_USER`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`, `SUPABASE_DB_URL`.
-- Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase ya la llama «publishable key», antes «anon»), `LASTFM_API_KEY`, `LASTFM_USER`. La secret key (antes «service_role») nunca en el cliente.
+- Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase ya la llama «publishable key», antes «anon»), `LASTFM_API_KEY`, `LASTFM_USER`. La secret key (antes «service_role») nunca en el cliente. **El proyecto web no tiene claves de Spotify.**
+- Vault de Supabase: URL y secreto del servicio de ingesta (`sona_sync_url`, `sona_sync_token`) y claves de la app de Spotify (`spotify_client_id`, `spotify_client_secret`) para crear playlists desde el servicio de ingesta.
 
 ## Precauciones de las capas gratuitas
 

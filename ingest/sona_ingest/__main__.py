@@ -30,6 +30,9 @@ Comandos:
   compact-analytics  compactación MANUAL de vistas de analytics (docs/compactacion.md): sin
                   --apply solo estima; con --apply --backup-checked compacta las de --views
   compact-baseline   guarda el tamaño actual de cada vista como referencia compacta (tras compactar)
+  configure-spotify-vault  guarda en el Vault de Supabase las claves de la app de Spotify del .env
+                  (las usa el servicio de ingesta para crear playlists; no se muestran)
+  freeze-obsessions  congela las «Obsesiones mensuales» de los meses cerrados hace ≥ 72 h
   derive-image-sizes  verifica el patrón de URLs de imagen y deriva los tamaños que falten
   recent-played   captura recently-played de Spotify, calibra, empareja y asigna IDs (1 GET;
                   el cron lo hace dentro de enrich)
@@ -55,7 +58,7 @@ log = logging.getLogger("sona_ingest")
 COMMANDS = ["migrate", "backfill", "incremental", "sync", "check", "spotify-auth",
             "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
             "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history", "apply-history",
-            "refresh-analytics", "bench-analytics", "maintenance", "compact-analytics", "compact-baseline",
+            "refresh-analytics", "bench-analytics", "maintenance", "compact-analytics", "compact-baseline", "configure-spotify-vault", "freeze-obsessions",
             "derive-image-sizes", "recent-played", "report-recent"]
 
 
@@ -291,6 +294,24 @@ def main(argv: list[str] | None = None) -> int:
                     fh.write(summary_markdown(db_bytes, over, bloat))
             # Un error hace que GitHub envíe el aviso por correo
             return 1 if over or bloat.significant else 0
+
+        if args.command == "configure-spotify-vault":
+            env = require("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET")
+            with conn.transaction():
+                for name, value in (("spotify_client_id", env["SPOTIFY_CLIENT_ID"]),
+                                    ("spotify_client_secret", env["SPOTIFY_CLIENT_SECRET"])):
+                    row = conn.execute("select id from vault.secrets where name = %s", (name,)).fetchone()
+                    if row:
+                        conn.execute("select vault.update_secret(%s, %s)", (row[0], value))
+                    else:
+                        conn.execute("select vault.create_secret(%s, %s)", (value, name))
+            log.info("Claves de la app de Spotify guardadas en el Vault (no se muestran).")
+            return 0
+
+        if args.command == "freeze-obsessions":
+            from .sync import freeze_months
+            log.info("Meses congelados: %d", freeze_months(conn))
+            return 0
 
         if args.command == "compact-baseline":
             from .maintenance import record_baseline

@@ -464,7 +464,16 @@ def make_spotify_client(conn: psycopg.Connection, client_id: str, client_secret:
             continue
         if not row or row[0] != client.refresh_token:
             save_refresh_token(conn, client.refresh_token)
+        # Si antes había fallado, ya no: la web deja de avisar
+        conn.execute("delete from ingest_state where key = 'spotify_auth_error'")
         return client
+    # El refresh token caducó (6 meses desde que se autorizó) o se retiró el
+    # acceso: la web (Playlists) avisa de que hay que volver a autorizar.
+    conn.execute(
+        """
+        insert into ingest_state (key, value) values ('spotify_auth_error', jsonb_build_object('at', now()))
+        on conflict (key) do update set value = excluded.value, updated_at = now()
+        """)
     raise SpotifyAuthError(
         f"{last_error}. Vuelve a ejecutar 'python -m sona_ingest spotify-auth' y actualiza el secret."
     )
