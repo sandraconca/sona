@@ -179,6 +179,16 @@ def test_el_mas_de_los_nombres_se_codifica_dos_veces():
     assert client.session.calls[0]["artist"] == "Florence %2B the Machine"
 
 
+def test_limite_total_de_tiempo_impide_empezar_otra_pagina():
+    now = [0.0]
+    session = FakeSession([])
+    client = LastfmClient("secreto", "u", session=session, clock=lambda: now[0], deadline_seconds=5)
+    now[0] = 6.0
+    with pytest.raises(LastfmError, match="tiempo máximo"):
+        client.recent_tracks_page()
+    assert session.calls == []
+
+
 @pytest.mark.parametrize("name, sent", [
     ("Simon & Garfunkel", "Simon & Garfunkel"),         # & / # ? comillas y acentos: tal cual
     ("AC/DC", "AC/DC"),

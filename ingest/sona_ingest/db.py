@@ -22,6 +22,7 @@ log = logging.getLogger(__name__)
 INGEST_LOCK_ID = 7_301_986          # backfill / incremental
 ENRICH_SPOTIFY_LOCK_ID = 7_301_987  # enrich --source spotify
 ENRICH_LASTFM_LOCK_ID = 7_301_988   # enrich --source lastfm
+ANALYTICS_LOCK_ID = 7_301_989      # refrescos desde Vercel, GitHub y CLI
 
 
 def connect(url: str) -> psycopg.Connection:

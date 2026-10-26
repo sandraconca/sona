@@ -184,6 +184,7 @@ class LastfmClient:
         max_retries: int = 6,
         base_delay: float = 2.0,      # 2, 4, 8, 16, 32 s… (+/- 20 % aleatorio)
         timeout: float = 30.0,
+        deadline_seconds: float | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
     ):
@@ -198,6 +199,7 @@ class LastfmClient:
         self._sleep = sleep
         self._clock = clock
         self._last_request = float("-inf")
+        self._deadline = clock() + deadline_seconds if deadline_seconds is not None else None
 
     # -- utilidades internas ------------------------------------------
 
@@ -226,8 +228,11 @@ class LastfmClient:
 
         for attempt in range(1, self.max_retries + 1):
             self._throttle()
+            remaining = self._deadline - self._clock() if self._deadline is not None else self.timeout
+            if remaining <= 0:
+                raise LastfmError(-1, "tiempo máximo de sincronización agotado; se reintentará el rango")
             try:
-                resp = self.session.get(API_URL, params=query, timeout=self.timeout)
+                resp = self.session.get(API_URL, params=query, timeout=min(self.timeout, remaining))
             except (requests.ConnectionError, requests.Timeout) as exc:
                 last_error = LastfmError(-1, f"{type(exc).__name__}: {self._redact(str(exc))}")
             else:

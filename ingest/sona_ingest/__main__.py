@@ -5,6 +5,7 @@ Comandos:
   backfill        carga todo el historial de Last.fm (reanudable); al acabar
                   ejecuta un incremental y compara totales con Last.fm
   incremental     carga lo nuevo desde el último scrobble guardado
+  sync            carga escuchas y actualiza estadísticas, sin Spotify
   check           compara el total cargado con el playcount de Last.fm
   spotify-auth    obtiene el refresh token de Spotify y lo guarda en .env (una vez, en local)
   enrich          enriquecimiento progresivo (Spotify y/o tags de Last.fm)
@@ -47,7 +48,7 @@ from .lastfm import LastfmClient
 
 log = logging.getLogger("sona_ingest")
 
-COMMANDS = ["migrate", "backfill", "incremental", "check", "spotify-auth",
+COMMANDS = ["migrate", "backfill", "incremental", "sync", "check", "spotify-auth",
             "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
             "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history", "apply-history",
             "refresh-analytics", "bench-analytics", "maintenance",
@@ -187,6 +188,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     with connect(db_url()) as conn:
+        if args.command == "sync":
+            from .sync import run_sync
+            result = run_sync(conn, _lastfm_client())
+            log.info("Sincronización: %s", result)
+            return 0 if result["status"] == "ok" else 1
+
         if args.command == "migrate":
             applied = migrate(conn)
             log.info("Migraciones aplicadas: %s", ", ".join(applied) if applied else "ninguna (todo al día)")

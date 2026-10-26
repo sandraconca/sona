@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["dub1"],
+  "routes": [
+    { "src": "^/api/sync$", "dest": "/api/sync.py" },
+    { "src": "/.*", "status": 404 }
+  ],
+  "functions": {
+    "api/sync.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{.venv/**,.pytest_cache/**,tests/**,**/__pycache__/**,*.csv,*.txt}"
+    }
+  }
+}

@@ -1,11 +1,6 @@
-# Cada hora: carga incremental desde Last.fm y, en el mismo job, un lote
-# pequeño de enriquecimiento (Spotify + tags de Last.fm).
-# Mientras el backfill no esté completo, el incremental no hace nada.
-# Cada ejecución también mantiene "despierto" el proyecto de Supabase Free.
-#
-# Minutos: GitHub factura cada job redondeando al minuto. Para no pasar de
-# los 2.000 min/mes, el enriquecimiento aquí va con límites pequeños; la
-# carga inicial grande se hace en local (ver docs/proyecto.md, Fase 2).
+# Respaldo y ejecución manual. La ingesta habitual pasa a Supabase Cron →
+# Vercel (ingest/api/sync.py), cada 15 min. Mantener el respaldo horario hasta
+# verificar el nuevo cron; después reducirlo a una ejecución diaria.
 name: Ingesta incremental
 
 on:
@@ -26,10 +21,6 @@ jobs:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_USER: ${{ secrets.LASTFM_USER }}
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-      SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
-      SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
-      # Solo el valor inicial: si Spotify lo rota, el vigente vive en la tabla spotify_token.
-      SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -40,19 +31,5 @@ jobs:
       - name: Instalar
         run: pip install -e ingest
 
-      - name: Incremental
-        run: python -m sona_ingest incremental
-
-      # Spotify: hasta 150 búsquedas por ejecución (GitHub lanza el cron cada 3-6 h, no cada hora), descontadas del presupuesto
-      # diario compartido (690 por ventana de 24 h, ver docs/proyecto.md). Con
-      # GET: hasta 130 por ejecución del presupuesto diario de 590 (/tracks + /artists).
-      # Si Spotify está en pausa o bloqueado, ni se le llama.
-      # Un lock impide que corra a la vez que una tanda manual.
-      - name: Enriquecimiento
-        run: python -m sona_ingest enrich --max-searches 150 --max-gets 130 --max-requests 400 --max-minutes 5
-
-      # Tamaños de imagen derivados de la URL (solo si el patrón de i.scdn.co
-      # se ha verificado con imágenes reales; si no, no toca nada) y refresco
-      # de las vistas de la capa analítica para que la web lea datos al día.
-      - name: Imágenes y analítica
-        run: python -m sona_ingest derive-image-sizes
+      - name: Escuchas y estadísticas
+        run: python -m sona_ingest sync

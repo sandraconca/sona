@@ -20,7 +20,7 @@ from pathlib import Path
 
 import psycopg
 
-from .db import set_state
+from .db import ANALYTICS_LOCK_ID, set_state
 from .lastfm import LastfmClient
 from .normalize import norm_album_group
 
@@ -81,7 +81,20 @@ def compute_album_groups(conn: psycopg.Connection) -> int:
 
 def refresh(conn: psycopg.Connection) -> float:
     """Recalcula grupos de álbum y refresca todas las vistas. Devuelve segundos."""
+    # El enriquecimiento y la ingesta tienen relojes independientes. Serializar
+    # TODOS los refrescos evita mezclar versiones de las vistas entre ambos.
+    conn.execute("select pg_advisory_lock(%s)", (ANALYTICS_LOCK_ID,))
+    try:
+        return _refresh_locked(conn)
+    finally:
+        conn.execute("select pg_advisory_unlock(%s)", (ANALYTICS_LOCK_ID,))
+
+
+def _refresh_locked(conn: psycopg.Connection) -> float:
     start = time.monotonic()
+    # Marca de los datos al empezar, no al acabar: una ingesta que llegue
+    # durante el refresco debe provocar otro en la siguiente sincronización.
+    loaded_at = conn.execute("select max(loaded_at) from fact_scrobble").fetchone()[0]
     changed = compute_album_groups(conn)
     if changed:
         log.info("Grupos de álbum actualizados: %d", changed)
@@ -93,7 +106,10 @@ def refresh(conn: psycopg.Connection) -> float:
         conn.execute(f"refresh materialized view {'concurrently ' if populated else ''}analytics.{mv}")
     elapsed = time.monotonic() - start
     # Para el "actualizado hace X" de la web
-    set_state(conn, "analytics_refreshed_at", {"at": datetime.now(UTC).isoformat(), "seconds": round(elapsed, 1)})
+    set_state(conn, "analytics_refreshed_at", {
+        "at": datetime.now(UTC).isoformat(), "seconds": round(elapsed, 1),
+        "source_loaded_at": loaded_at.isoformat() if loaded_at else None,
+    })
     log.info("Analítica refrescada en %.1f s.", elapsed)
     return elapsed
 

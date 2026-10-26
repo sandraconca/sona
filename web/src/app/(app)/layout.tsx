@@ -46,14 +46,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         <div className="mx-auto flex max-w-[1220px] flex-col gap-4 px-4 pb-28 pt-[18px] md:gap-8 md:px-8 md:pt-10 min-[1180px]:pb-12">
           <main id="contenido" className="flex flex-col gap-4 md:gap-8">
+            <Suspense fallback={null}>
+              <UpdatedAt />
+            </Suspense>
             {children}
           </main>
 
           <footer className="flex flex-wrap justify-between gap-2 border-t border-divisor pt-4 text-xs leading-normal text-texto-2">
             <span>Sona · tu escucha en Last.fm y Spotify</span>
-            <Suspense fallback={<span>Last.fm + Spotify</span>}>
-              <UpdatedAt />
-            </Suspense>
           </footer>
         </div>
 

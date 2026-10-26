@@ -1,0 +1,92 @@
+# Sincronización de escuchas
+
+Last.fm → Supabase Cron (cada 15 min) → función Python en Vercel → tablas y estadísticas.
+Spotify y los tags siguen en GitHub Actions, en un workflow independiente cada 4 horas.
+El cron de GitHub puede retrasarse sin detener la llegada de escuchas.
+
+La función reutiliza el código Python existente, su normalización, deduplicación,
+paginación y ventana de recuperación de 48 horas. No guarda «Ahora suena» como
+escucha: espera al scrobble confirmado de Last.fm. No necesita credenciales de Spotify.
+
+## Despliegue
+
+1. Crear un segundo proyecto en la cuenta existente de Vercel, conectado al mismo
+   repositorio, con **Root Directory `ingest`**, framework **Other** y sin build de
+   Next.js. El proyecto de la web conserva `web` como raíz. Vercel instala las
+   dependencias de `pyproject.toml`; `api/sync.py` es la función Python.
+2. Variables de producción del proyecto de ingesta: `LASTFM_API_KEY`, `LASTFM_USER`,
+   `SUPABASE_DB_URL` (Session pooler 5432) y `CRON_SECRET`. Generar este último con
+   `secrets.token_urlsafe(32)` y guardarlo también en `.env` local, nunca en Git.
+   El endpoint solo admite POST con ese bearer; GET devuelve 405. No copiar las
+   claves de Spotify ni las credenciales de acceso de la propietaria.
+3. Aplicar la migración `20261026000006_estado_sincronizacion.sql` con
+   `python -m sona_ingest migrate`. Es compatible con la web anterior.
+4. Desplegar la ingesta y la web. La URL de producción del endpoint debe poder
+   recibir llamadas sin sesión de Vercel, pero sigue protegida por `CRON_SECRET`.
+   Los despliegues preview pueden conservar la protección de Vercel.
+5. Desde `ingest/`, ejecutar:
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m sona_ingest.configure_cron --url https://TU-PROYECTO.vercel.app/api/sync
+   ```
+
+   El comando prueba primero una sincronización completa. Solo si recibe éxito,
+   habilita `pg_cron` y `pg_net`, guarda URL/token en Vault y programa `sona-sync`.
+   Repetirlo actualiza el mismo job. No expone Vault ni las colas a los usuarios web.
+6. Verificar al menos una llamada PROGRAMADA: `cron.job_run_details` confirma
+   que se envió la petición; `net._http_response` confirma el resultado HTTP; y
+   `ingest_state.sync_succeeded_at` confirma que llegó a importar y publicar.
+   Un cron SQL «succeeded» por sí solo no significa que la función HTTP funcionó.
+7. Tras verificarlo, reducir el respaldo de `.github/workflows/ingest.yml` a
+   `17 5 * * *`. Mantener `workflow_dispatch` para recuperaciones manuales.
+
+## Comportamiento y fallos
+
+- La web consulta `/api/sync-status` cada minuto, solo con la pestaña visible.
+  Cuando cambia la versión de la analítica, `router.refresh()` recupera los datos
+  conservando filtros y scroll. También se actualiza al cambiar de día en Madrid.
+- Tras 30 minutos sin sincronización correcta aparece un aviso sobre las métricas.
+  No se usa la fecha de la última canción como indicador de salud: no escuchar
+  música no es un fallo. Un error de red de la web tiene un mensaje diferente.
+- Sin nuevas escuchas, se comprueba Last.fm y se actualiza la marca de éxito sin
+  recalcular todas las vistas. Si un refresco quedó incompleto, `source_loaded_at`
+  obliga a repetirlo incluso cuando las escuchas ya estaban guardadas.
+- Los bloqueos de Postgres evitan ingestas duplicadas y serializan los refrescos
+  analíticos de Vercel, GitHub y CLI. Un endpoint ocupado devuelve 409; un fallo,
+  503. El próximo ciclo recupera el rango pendiente sin duplicados.
+- Last.fm tiene un presupuesto de tiempo de 100 s por petición al endpoint y la
+  función un máximo de 300 s. Ante una caída prolongada, ejecutar
+  `python -m sona_ingest sync` localmente o el workflow manual para recuperar.
+- Se conservan 14 días de logs de estos dos jobs de cron; `pg_net` limpia sus
+  respuestas según su retención. Las escuchas y `ingest_run` no se borran.
+
+## Operación y coste
+
+96 llamadas al día (2.880 en 30 días). La función pasa la mayor parte del tiempo
+esperando a Last.fm/Postgres y evita refrescos cuando no hay cambios. Revisar
+CPU, memoria y transferencia en Vercel y carga/tamaño en Supabase después de
+activar; estar dentro de los planes gratuitos depende también del resto de uso.
+No se habilitan planes de pago. El cron de Vercel Hobby no sirve para esta
+frecuencia (solo diario), por eso el reloj reside en Supabase.
+
+Diagnóstico de solo lectura:
+
+```sql
+select jobid, jobname, schedule, active from cron.job where jobname like 'sona-sync%';
+select key, value, updated_at from public.ingest_state
+where key in ('sync_succeeded_at', 'incremental', 'analytics_refreshed_at');
+select jobid, status, start_time, end_time, return_message
+from cron.job_run_details
+where jobid in (select jobid from cron.job where jobname = 'sona-sync')
+order by start_time desc limit 5;
+select id, status_code, timed_out, error_msg, created
+from net._http_response order by created desc limit 5;
+```
+
+Para pausar sin borrar configuración:
+`select cron.alter_job((select jobid from cron.job where jobname = 'sona-sync'), active := false);`
+Reactivar con `active := true`. El workflow de respaldo y el comando `sync` siguen disponibles.
+
+Referencias: [Supabase Cron](https://supabase.com/docs/guides/cron),
+[Python en Vercel](https://vercel.com/docs/functions/runtimes/python),
+[límites del cron de Vercel](https://vercel.com/docs/cron-jobs/usage-and-pricing).

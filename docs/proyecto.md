@@ -58,7 +58,7 @@ Criterio: gratis, ligero, pocas piezas, y que el análisis se haga en SQL (mi te
 
 | Capa | Herramienta | Por qué |
 |---|---|---|
-| Ingesta y enriquecimiento | **Python** en **GitHub Actions** (repositorio privado, cron cada 30–60 min) | Lenguaje que domino; gratis (2.000 min/mes en repos privados); sin servidor que mantener |
+| Ingesta y enriquecimiento | **Python** en **Vercel**, cada 15 min desde **Supabase Cron**; enriquecimiento aparte en **GitHub Actions**, cada 4 h | Reutiliza la ingesta existente y evita los retrasos de Actions para las escuchas |
 | Base de datos | **Supabase** (Postgres gestionado, plan Free) | SQL estándar; 500 MB de base de datos, sobrado para cientos de miles de escuchas; API y autenticación incluidas |
 | Capa analítica | **Vistas SQL / vistas materializadas** en Postgres | La lógica de métricas vive en SQL; la web solo pinta |
 | Web app | **Next.js + TypeScript + Tailwind CSS + shadcn/ui** | Estándar moderno, rápido, responsive, buen soporte de accesibilidad |
@@ -71,10 +71,16 @@ Descartados: Power BI (limitaciones visuales), Streamlit (rápido de hacer pero 
 
 Precauciones de las capas gratuitas:
 - Supabase Free pausa los proyectos tras 7 días sin actividad → la ingesta periódica lo mantiene activo; aun así, hacer copia de seguridad periódica (dump a fichero).
-- GitHub Actions en repo privado: 2.000 min/mes → cron cada 30–60 min queda dentro; los cron de GitHub pueden retrasarse unos minutos (irrelevante aquí).
+- GitHub Actions en repo privado: 2.000 min/mes. Sus cron han dejado huecos de varias horas: desde el 26/10 las escuchas se programan en Supabase y Actions queda para enriquecimiento y respaldo. Vigilar también el consumo de funciones en Vercel.
 - Vigilar el límite de 500 MB si se carga el historial ampliado completo.
 
 ## 5. Arquitectura
+
+**Actualización del 26/10/2026:** el reloj de la ingesta pasa a Supabase Cron
+(cada 15 min), que llama al endpoint Python privado de `sona-ingest` en Vercel.
+GitHub conserva enriquecimiento y respaldo. La web comprueba una marca de versión
+y refresca sus métricas sin perder filtros. Detalle operativo, límites y reversión:
+[Sincronización](sincronizacion.md). El diagrama siguiente refleja la arquitectura inicial.
 
 ```
 [Spotify] ──scrobble──> [Last.fm] ──user.getRecentTracks──> [GitHub Actions: Python, cada 30–60 min]
@@ -185,7 +191,7 @@ Decisiones de implementación (Fase 2, 21/10/2026):
 ## 11. Decisiones abiertas
 
 - ~~Validar la identidad visual.~~ Decidido: sistema v3 y logo «Onda» (§10).
-- ~~Frecuencia exacta del cron (30 vs. 60 min).~~ Decidido: cada hora.
+- ~~Frecuencia exacta del cron (30 vs. 60 min).~~ Actualizado el 26/10: ingesta cada 15 min desde Supabase; enriquecimiento independiente cada 4 h en GitHub.
 - Agrupar versiones de una misma canción ("Remastered", "Live"…) en los tops.
 - Álbumes recopilatorios (partidos por artista en Fase 1): revisar en Fase 2.
 - Si se carga el historial ampliado y en qué fase.

@@ -18,7 +18,7 @@ El documento completo del proyecto (fuentes de datos, restricciones de APIs, mod
 
 | Capa | Herramienta |
 |---|---|
-| Ingesta y enriquecimiento | Python 3.12 en GitHub Actions (repo privado, cron cada 30–60 min) |
+| Ingesta y enriquecimiento | Python: ingesta en Vercel disparada por Supabase Cron cada 15 min; enriquecimiento separado en GitHub Actions cada 4 h |
 | Base de datos | Supabase (Postgres, plan Free) |
 | Lógica de métricas | Vistas SQL / vistas materializadas en Postgres (la web solo pinta) |
 | Web | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui |
@@ -28,6 +28,13 @@ El documento completo del proyecto (fuentes de datos, restricciones de APIs, mod
 | "Ahora suena" | Ruta de la web que consulta Last.fm `user.getRecentTracks` (nowplaying) en vivo |
 
 Todo debe caber en capas gratuitas. Si algo implica coste, avísame antes.
+
+**Sincronización (26/10/2026):** configuración y recuperación en
+`docs/sincronizacion.md`. La web comprueba el estado cada minuto mientras está
+visible, refresca las métricas cuando cambian y avisa tras 30 min sin sincronizar.
+El endpoint de ingesta está en un segundo proyecto Vercel (`sona-ingest`, raíz
+`ingest`); la web sigue en `sona` (raíz `web`). Secretos del endpoint:
+`LASTFM_API_KEY`, `LASTFM_USER`, `SUPABASE_DB_URL`, `CRON_SECRET`; sin Spotify.
 
 ## Estructura del repo (propuesta)
 

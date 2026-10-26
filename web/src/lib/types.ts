@@ -104,6 +104,7 @@ export type Franja = {
 
 export type UpdatedAt = {
   analytics_refreshed_at: string | null;
+  sync_checked_at?: string | null;
   last_scrobble_at: string | null;
   today: string;
 };

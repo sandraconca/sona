@@ -1,0 +1,37 @@
+# Spotify y los tags pueden retrasarse sin bloquear las escuchas.
+# Cada 4 horas, respetando los presupuestos diarios compartidos con la CLI.
+name: Enriquecimiento
+
+on:
+  schedule:
+    - cron: "43 */4 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: enrich
+  cancel-in-progress: false
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+      LASTFM_USER: ${{ secrets.LASTFM_USER }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+      SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+      SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Instalar
+        id: install
+        run: pip install -e ingest
+      - name: Enriquecimiento
+        run: python -m sona_ingest enrich --max-searches 150 --max-gets 130 --max-requests 400 --max-minutes 3
+      - name: Publicar metadatos e imágenes
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python -m sona_ingest derive-image-sizes
