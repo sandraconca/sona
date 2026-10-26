@@ -8,6 +8,7 @@ import { Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
 import { getObsession } from "@/lib/data";
 import { fmtDec1, fmtInt } from "@/lib/format";
+import { sizedImage } from "@/lib/images";
 import { WEEKDAY_INITIALS, dayLong } from "@/lib/period";
 
 const WEEKDAY_NAMES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
@@ -59,7 +60,7 @@ export async function ObsessionPanel({ anchor }: { anchor: string }) {
       <div className="relative flex flex-wrap items-center gap-3.5 p-3.5 text-heroe-texto md:gap-8 md:p-8">
         {cover && (
           <img
-            src={cover}
+            src={sizedImage(cover, 220)!}
             alt={`Portada de ${o.name}`}
             width={220}
             height={220}

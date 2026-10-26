@@ -13,7 +13,7 @@ import { Bone, Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
 import { getTop } from "@/lib/data";
 import { fmtInt, movementLabel } from "@/lib/format";
-import { largeImage, smallImage } from "@/lib/images";
+import { anyImage } from "@/lib/images";
 import { monthYearLong } from "@/lib/period";
 import { sparkValues, type TopsView } from "@/lib/tops";
 import type { PeriodKey, TopEntity, TopItem } from "@/lib/types";
@@ -51,7 +51,7 @@ function First({ entity, period, item }: { entity: TopEntity; period: PeriodKey;
       <div className="relative flex flex-wrap gap-5 p-4 text-heroe-texto md:gap-[26px] md:p-6">
         <div className="relative min-w-0 flex-[1_1_260px]">
           <Artwork
-            src={largeImage(item)}
+            src={anyImage(item)}
             alt={altOf(entity, item)}
             name={item.name}
             height={340}
@@ -115,7 +115,7 @@ function Podium({ entity, item }: { entity: TopEntity; item: TopItem }) {
     >
       <div className="relative flex-none">
         <Artwork
-          src={largeImage(item)}
+          src={anyImage(item)}
           alt={altOf(entity, item)}
           name={item.name}
           width={150}
@@ -158,7 +158,7 @@ function Rest({ entity, items, top }: { entity: TopEntity; items: TopItem[]; top
             <li key={i.key} className="flex items-center gap-2.5 border-b border-divisor py-3 last:border-0 md:gap-[18px]">
               <span className="w-5 flex-none text-right text-lg font-semibold tracking-[-0.03em] text-texto-2 md:w-[34px] md:text-[26px]">{i.rank}</span>
               <Artwork
-                src={smallImage(i)}
+                src={anyImage(i)}
                 alt=""
                 name={i.name}
                 width={56}
@@ -200,7 +200,7 @@ function Mosaic({ entity, items }: { entity: TopEntity; items: TopItem[] }) {
         <li key={i.key} className="flex min-w-0 flex-col gap-2.5">
           <div className="relative">
             <Artwork
-              src={largeImage(i)}
+              src={anyImage(i)}
               alt={altOf(entity, i)}
               name={i.name}
               height={200}

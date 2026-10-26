@@ -164,7 +164,7 @@ export function MobileMenu() {
             role="dialog"
             aria-modal="true"
             aria-label="Menú"
-            className="cajon-entra absolute inset-y-0 left-0 flex w-[300px] max-w-[85vw] flex-col gap-[18px] border-r border-divisor bg-cajon px-3 pb-[18px] pt-3.5 shadow-[12px_0_40px_rgba(0,0,0,0.35)]"
+            className="cajon-entra absolute inset-y-0 left-0 flex w-[300px] max-w-[85vw] flex-col gap-[18px] border-r border-divisor bg-cajon px-3 pb-[calc(18px+env(safe-area-inset-bottom))] pt-[calc(14px+env(safe-area-inset-top))] shadow-[12px_0_40px_rgba(0,0,0,0.35)]"
           >
             <div className="flex items-center justify-between pl-2">
               <Logo small />

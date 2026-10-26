@@ -289,6 +289,8 @@ export type Era = {
   semesters: number;
   plays: number;
   artists: { artist_key: number; name: string; image: string | null; has_photo: boolean; share: number }[];
+  albums: { album_group: string; name: string; artist_name: string; cover: string | null }[];   // hasta 4: la «portada»
+  tracks: { track_key: number; name: string; artist_name: string; plays: number }[];           // sus 3 canciones
 };
 
 export type ReleaseYears = {

@@ -66,6 +66,27 @@ export function sinceText(fromIso: string, today: string): string {
   return m === 0 ? yt : `${yt} y ${mt}`;
 }
 
+/** Duración de una era: "2 años", "3 años y 6 meses". Una era cerrada acaba el
+ *  último día de un mes (cuenta entero); la actual, hasta hoy. */
+export function eraDuration(from: string, to: string | null, today: string): string {
+  if (!to) return sinceText(from, today);
+  const [y1, m1] = from.split("-").map(Number);
+  const [y2, m2] = to.split("-").map(Number);
+  const months = (y2 - y1) * 12 + (m2 - m1) + 1;
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  const yt = y === 1 ? "1 año" : `${y} años`;
+  const mt = m === 1 ? "1 mes" : `${m} meses`;
+  return y === 0 ? mt : m === 0 ? yt : `${yt} y ${mt}`;
+}
+
+/** Meses que dura una era (para el ancho de su tramo en la línea de tiempo). */
+export function eraMonths(from: string, to: string | null, today: string): number {
+  const [y1, m1, d1] = from.split("-").map(Number);
+  const [y2, m2, d2] = (to ?? today).split("-").map(Number);
+  return Math.max(1, (y2 - y1) * 12 + (m2 - m1) + (d2 - d1 + 1) / 31);
+}
+
 /** "hace 1 año", "hace 3 años" */
 export function agoText(year: number, current: number): string {
   const n = current - year;

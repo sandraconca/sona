@@ -7,8 +7,12 @@ import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 
-export type LoginState = { status: "idle" | "sent" | "error"; message?: string };
+export type LoginState = { status: "idle" | "sent" | "error"; message?: string; email?: string };
 
+/** Envía el correo de acceso, que trae a la vez un CÓDIGO de 6 dígitos y un
+ *  enlace (los dos los pone la plantilla «Magic Link» de Supabase). El código
+ *  sirve en cualquier sitio, también en la app instalada del iPhone, que no
+ *  comparte sesión con Safari (donde se abriría el enlace). */
 export async function sendMagicLink(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -36,11 +40,34 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
     return {
       status: "error",
       message: error.status === 429
-        ? "Has pedido demasiados enlaces. Espera unos minutos y vuelve a intentarlo."
-        : "No se ha podido enviar el enlace. Revisa el correo y vuelve a intentarlo.",
+        ? "Has pedido demasiados correos. Espera unos minutos y vuelve a intentarlo."
+        : "No se ha podido enviar el correo. Revisa la dirección y vuelve a intentarlo.",
     };
   }
-  return { status: "sent" };
+  return { status: "sent", email };
+}
+
+/** Entrar con el código del correo (OTP de Supabase). */
+export async function verifyCode(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const token = String(formData.get("code") ?? "").replace(/\s/g, "");
+  // 6 dígitos (por si algún día se cambia la longitud en Supabase, se aceptan hasta 10)
+  if (!/^\d{6,10}$/.test(token)) {
+    return { status: "sent", email, message: "Escribe los 6 dígitos del código." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+  if (error) {
+    console.error("[sona] verifyOtp:", error.message);
+    return {
+      status: "sent",
+      email,
+      message: error.status === 429
+        ? "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
+        : "El código no es válido o ha caducado. Usa el del último correo o pide otro.",
+    };
+  }
+  redirect("/");
 }
 
 /** Entrar con correo y contraseña (forma principal desde el 25/10/2026). */

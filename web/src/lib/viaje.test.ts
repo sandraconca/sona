@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { YearSummary } from "./types";
 import {
-  ageBars, ageLine, agoText, joinNames, longDate, onThisDayIntro, parseViajeParams, sinceText, survivorsText, yearLine,
+  ageBars, ageLine, agoText, eraDuration, eraMonths, joinNames, longDate, onThisDayIntro, parseViajeParams, sinceText, survivorsText, yearLine,
 } from "./viaje";
 
 const TODAY = "2026-10-26";
@@ -125,5 +125,15 @@ describe("¿De qué año es tu música?", () => {
       .toBe("En 2019 la mitad de lo que escuchabas había salido en 2017 o después: escuchabas música más reciente que hoy.");
     expect(ageLine(2019, 2026, 2013, null, 2022))
       .toBe("En 2019 la mitad de lo que escuchabas había salido en 2013 o después: hoy escuchas música más reciente que entonces.");
+  });
+});
+
+describe("eras", () => {
+  it("duración en palabras y meses de cada tramo", () => {
+    expect(eraDuration("2017-07-01", "2019-06-30", TODAY)).toBe("2 años");
+    expect(eraDuration("2019-07-01", "2022-12-31", TODAY)).toBe("3 años y 6 meses");
+    expect(eraDuration("2024-07-01", null, TODAY)).toBe("2 años y 3 meses");
+    expect(Math.round(eraMonths("2017-07-01", "2019-06-30", TODAY))).toBe(24);
+    expect(Math.round(eraMonths("2024-07-01", null, TODAY))).toBe(28);
   });
 });

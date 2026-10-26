@@ -10,6 +10,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 
 import { TruncText } from "@/components/trunc-text";
 import { relativeTime } from "@/lib/format";
+import { sizedImage } from "@/lib/images";
 import type { NowPlaying as NP } from "@/lib/lastfm";
 
 const POLL_MS = 30_000;
@@ -70,7 +71,7 @@ function Equalizer({ height }: { height: number }) {
 
 function Cover({ src, size }: { src: string | null; size: number }) {
   return src ? (
-    <img src={src} alt="" width={size} height={size} className="flex-none rounded-miniatura object-cover" style={{ width: size, height: size }} />
+    <img src={sizedImage(src, size)!} alt="" width={size} height={size} className="flex-none rounded-miniatura object-cover" style={{ width: size, height: size }} />
   ) : (
     <span aria-hidden="true" className="flex-none rounded-miniatura bg-divisor" style={{ width: size, height: size }} />
   );
@@ -109,7 +110,7 @@ export function NowPlayingFloating() {
     <div
       role="status"
       aria-label={sr}
-      className="cristal fixed inset-x-2.5 bottom-4 z-20 flex md:left-auto md:right-6 md:w-[360px] items-center gap-2.5 rounded-2xl border border-divisor py-2 pl-2 pr-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.3)] min-[1180px]:hidden"
+      className="cristal fixed inset-x-2.5 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex md:left-auto md:right-6 md:w-[360px] items-center gap-2.5 rounded-2xl border border-divisor py-2 pl-2 pr-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.3)] min-[1180px]:hidden"
     >
       <Cover src={np.image} size={40} />
       <span className="flex min-w-0 flex-1 flex-col leading-[1.3]" aria-hidden="true">

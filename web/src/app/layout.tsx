@@ -15,9 +15,16 @@ export const metadata: Metadata = {
   title: { default: "Sona", template: "%s · Sona" },
   description: "Tu escucha musical, día a día.",
   robots: { index: false, follow: false }, // web privada: que no la indexen
+  // iPhone: al añadirla a la pantalla de inicio se abre a pantalla completa,
+  // con la barra de estado transparente sobre la cabecera (ver safe-area en
+  // la barra superior). El icono es app/apple-icon.png.
+  appleWebApp: { capable: true, title: "Sona", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
+  // "cover": la web ocupa también la zona de la muesca y de la barra de inicio;
+  // cada elemento fijo deja su margen con env(safe-area-inset-*).
+  viewportFit: "cover",
   // Color de la barra del navegador en móvil, según el tema del sistema
   themeColor: [
     { media: "(prefers-color-scheme: dark)", color: "#0B0B0D" },

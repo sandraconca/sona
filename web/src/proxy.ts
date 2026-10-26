@@ -50,6 +50,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Todo menos los ficheros estáticos
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
+  // Todo menos los ficheros estáticos (y el manifest de la app instalable,
+  // que el iPhone pide sin sesión)
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
 };

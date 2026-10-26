@@ -1,5 +1,6 @@
 // Cabecera de Viaje en el tiempo: desde cuándo tienes datos y tres cifras de
-// todo tu historial (escuchas, artistas y tu racha más larga de días seguidos).
+// todo tu historial (escuchas, artistas y tu racha más larga de días seguidos
+// con alguna escucha).
 import { Bone, Loading } from "@/components/skeleton";
 import { getHistoryTotals } from "@/lib/data";
 import { fmtInt } from "@/lib/format";
@@ -31,9 +32,9 @@ export async function HistoryHeader({ today }: { today: string }) {
         <Figure v={fmtInt(t.plays)} l="escuchas" />
         <Figure v={fmtInt(t.artists)} l="artistas" />
         <Figure
-          v={`${fmtInt(t.best_streak)} días`}
-          l="de música seguida, tu récord"
-          title={t.best_from && t.best_to ? `Del ${longDate(t.best_from)} al ${longDate(t.best_to)}` : undefined}
+          v={fmtInt(t.best_streak)}
+          l="días seguidos escuchando música"
+          title={t.best_from && t.best_to ? `Tu racha más larga: del ${longDate(t.best_from)} al ${longDate(t.best_to)}` : undefined}
         />
       </div>
     </section>

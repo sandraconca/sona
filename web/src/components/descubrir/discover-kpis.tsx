@@ -30,6 +30,12 @@ export async function DiscoverKpis({ period, anchor, today }: { period: PeriodKe
   const ms = k.mainstream_cur;
   const msDelta = ms !== null && k.mainstream_prev_year !== null ? ms - k.mainstream_prev_year : null;
   const month = monthYearLong(k.cohort_month).split(" de ")[0];
+  // «Se quedaron»: con menos de 10 descubrimientos un % engaña (1 de 5 = 20 %):
+  // se muestra la fracción. El nº que se quedó sale del % redondeado; con
+  // n < 10 el error es < 0,05, así que el redondeo da el número exacto.
+  const stayed = k.cohort_stayed_pct === null ? null : Math.round((k.cohort_stayed_pct * k.cohort_n) / 100);
+  const stayedValue =
+    k.cohort_stayed_pct === null ? "—" : k.cohort_n < 10 ? `${stayed} de ${k.cohort_n}` : `${fmtInt(k.cohort_stayed_pct)} %`;
 
   return (
     <section aria-label="Indicadores de descubrimiento" className="grid grid-cols-2 gap-2.5 md:grid-cols-[repeat(auto-fit,minmax(210px,1fr))] md:gap-4">
@@ -60,10 +66,12 @@ export async function DiscoverKpis({ period, anchor, today }: { period: PeriodKe
       />
       <Card
         label="Se quedaron"
-        value={k.cohort_stayed_pct === null ? "—" : `${fmtInt(k.cohort_stayed_pct)} %`}
+        value={stayedValue}
         note={
           k.cohort_n
-            ? `de los ${fmtInt(k.cohort_n)} de ${month} que volviste a poner siguen sonando`
+            ? k.cohort_n < 10
+              ? `descubiertos en ${month} y repetidos ${stayed === 1 ? "sigue" : "siguen"} sonando`
+              : `de los ${fmtInt(k.cohort_n)} de ${month} que volviste a poner siguen sonando`
             : k.cohort_all ? `en ${month} no repetiste ningún descubrimiento` : `no descubriste nada en ${month}`
         }
       />

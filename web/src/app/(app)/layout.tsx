@@ -17,7 +17,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <NowPlayingProvider>
       <div className="relative isolate min-h-dvh">
         {/* Barra superior a todo el ancho, fija arriba y con efecto cristal */}
-        <header className="cristal sticky top-0 z-30 border-b border-divisor">
+        {/* pt/px safe-area: en la app instalada del iPhone, bajo la barra de estado y la muesca */}
+        <header className="cristal sticky top-0 z-30 border-b border-divisor pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
           {/* Escritorio: logo · secciones · Ahora suena · cuenta */}
           <div className="mx-auto hidden max-w-[1220px] items-center justify-between gap-5 px-8 py-2.5 lg:flex">
             <Logo />

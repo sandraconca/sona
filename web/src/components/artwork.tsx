@@ -1,6 +1,11 @@
 // Imagen de artista, álbum o canción. Si no hay ninguna (ni foto ni portada
 // de su álbum más escuchado, que ya rellena la base de datos), muestra la
 // inicial sobre un fondo neutro, en vez de un hueco.
+//
+// `width` = tamaño MÁXIMO en CSS (el de escritorio): con él se elige la
+// variante de la imagen (al menos el doble, para pantallas retina; ver
+// lib/images.ts). Sin `width`, la grande.
+import { sizedImage } from "@/lib/images";
 
 export function Artwork({
   src, alt, name, className, width, height, eager = false,
@@ -9,14 +14,14 @@ export function Artwork({
   alt: string;           // "" si es decorativa (el nombre ya está escrito al lado)
   name: string;          // para la inicial de respaldo
   className: string;     // tamaño y forma (redondo / esquinas)
-  width?: number;
+  width?: number;        // tamaño máximo en CSS (px)
   height?: number;
   eager?: boolean;       // la imagen principal no se retrasa
 }) {
   if (src) {
     return (
       <img
-        src={src}
+        src={sizedImage(src, width ?? 640)!}
         alt={alt}
         width={width}
         height={height}

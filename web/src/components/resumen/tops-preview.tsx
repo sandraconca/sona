@@ -9,7 +9,7 @@ import { Bone, Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
 import { getTop } from "@/lib/data";
 import { fmtInt } from "@/lib/format";
-import { largeImage, smallImage } from "@/lib/images";
+import { anyImage } from "@/lib/images";
 import type { PeriodKey, TopEntity, TopItem } from "@/lib/types";
 
 const COLUMNS: { entity: TopEntity; title: string }[] = [
@@ -45,7 +45,7 @@ function Column({ entity, title, items }: { entity: TopEntity; title: string; it
         <>
           <div className="relative">
             <Artwork
-              src={largeImage(first)}
+              src={anyImage(first)}
               alt={alt(entity, first)}
               name={first.name}
               height={240}
@@ -72,7 +72,7 @@ function Column({ entity, title, items }: { entity: TopEntity; title: string; it
             {rest.map((i) => (
               <li key={i.key} className="flex items-center gap-3 border-t border-divisor py-[9px]">
                 <span className="w-3.5 flex-none text-sm font-semibold text-texto-2">{i.rank}</span>
-                <Artwork src={smallImage(i)} alt="" name={i.name} width={46} height={46} className={`size-[46px] flex-none ${round}`} />
+                <Artwork src={anyImage(i)} alt="" name={i.name} width={46} height={46} className={`size-[46px] flex-none ${round}`} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <TruncText text={i.name} className="text-[15px] font-semibold" />
                   <TruncText text={rowSub(i)} className="text-[13px] text-texto-2" />
