@@ -115,7 +115,7 @@ sona/
 - [x] **Fase 2 — Enriquecimiento**: Spotify + tags de Last.fm, con caché y cola progresiva.
 - [x] **Fase 3 — Capa analítica**: vistas SQL de KPIs, tops con movimiento, reloj, comparativas.
 - [x] **Fase 4 — MVP web**: login, Resumen, Tops, Reloj, Ahora suena. En producción: https://sona-one-dusky.vercel.app
-- [ ] **Fase 5 — Analítica avanzada**: obsesión, descubrimientos, rachas, géneros en el tiempo, viaje en el tiempo.
+- [x] **Fase 5 — Analítica avanzada**: obsesión, descubrimientos, rachas, géneros en el tiempo, viaje en el tiempo. Pantallas Obsesión, Descubrir, Viaje en el tiempo y Géneros (26/10/2026).
 - [ ] **Fase 6 — Extras**: historial ampliado, informes tipo Wrapped, PWA.
 
 Al terminar cada fase: marca la casilla, resume en `docs/proyecto.md` lo que cambió y dime qué toca hacer a mí.
