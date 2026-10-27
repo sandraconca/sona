@@ -70,7 +70,7 @@ export function Obsesiones({ o, months, today, blocked }: {
         </div>
         <div className="flex w-full flex-wrap items-center gap-2.5 md:w-auto md:max-w-full md:justify-end">
           <MonthPicker months={months} selected={o.month} today={today} />
-          <div className="min-w-0 flex-[1_0_auto] md:flex-none"><PlaylistActions key={o.month} o={o} blocked={blocked} /></div>
+          <div className="w-full min-w-0 md:w-auto"><PlaylistActions key={o.month} o={o} blocked={blocked} /></div>
         </div>
       </>
     }>

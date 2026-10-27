@@ -25,13 +25,13 @@ describe("guardar playlists antes y después del congelado", () => {
   it("permite guardar el mes actual, sin esperar a la fecha de congelado", () => {
     const html = render();
     expect(html.match(/<button[^>]*>Guardar en Spotify<\/button>/)?.[0]).toBeDefined();
-    expect(html.match(/<button[^>]*>Guardar en Spotify<\/button>/)?.[0]).not.toContain('disabled=""' );
+    expect(html.match(/<button[^>]*>Guardar en Spotify<\/button>/)?.[0]).not.toContain('disabled=""');
     expect(html).not.toContain("Se podrá crear");
   });
 
   it("permite guardar durante las 72 h de llegada de escuchas tardías", () => {
     expect(render({ ...current, state: "pendiente" }).match(/<button[^>]*>Guardar en Spotify<\/button>/)?.[0])
-      .not.toContain('disabled=""' );
+      .not.toContain('disabled=""');
   });
 
   it("una playlist ya guardada ofrece guardar cambios y abrir su mismo enlace", () => {
@@ -40,14 +40,14 @@ describe("guardar playlists antes y después del congelado", () => {
       name: "Sona · Obsesiones de octubre 2026", tracks_expected: 1, tracks_added: 1, excluded: [],
       last_error: null, created_at: "2026-10-26T10:00:00Z", updated_at: "2026-10-27T10:00:00Z",
     } });
-    expect(html.match(/<button[^>]*>Guardar cambios<\/button>/)?.[0]).not.toContain('disabled=""' );
+    expect(html.match(/<button[^>]*>Guardar cambios<\/button>/)?.[0]).not.toContain('disabled=""');
     expect(html).toContain('href="https://open.spotify.com/playlist/same-list"');
     expect(html).toContain("Último guardado:");
   });
 
   it("sigue impidiendo guardar sin autorización o sin canciones", () => {
     for (const html of [render(current, true), render({ ...current, tracks: [] })]) {
-      expect(html.match(/<button[^>]*>Guardar en Spotify<\/button>/)?.[0]).toContain('disabled=""' );
+      expect(html.match(/<button[^>]*>Guardar en Spotify<\/button>/)?.[0]).toContain('disabled=""');
     }
   });
 });
