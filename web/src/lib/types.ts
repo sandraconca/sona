@@ -410,7 +410,7 @@ export type PlaylistJob = {
   status: "queued" | "running" | "done" | "failed";
   result:
     | { checked: number; problems: SongProblem[] }
-    | { status: "complete"; url: string; tracks?: number; excluded?: SongProblem[]; already?: boolean }
+    | { status: "complete"; url: string; tracks?: number; excluded?: SongProblem[]; updated?: boolean }
     | { status: "blocked"; problems: SongProblem[] }
     | null;
   error: string | null;

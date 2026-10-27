@@ -42,7 +42,7 @@ async function Playlists({ searchParams }: { searchParams: SearchParams }) {
   const created = [...details.values()].filter((o) => o.playlist?.status === "complete" && o.playlist.url)
     .sort((a, b) => b.playlist!.updated_at.localeCompare(a.playlist!.updated_at));
   const completeCount = months.filter((month) => month.playlist_status === "complete").length;
-  const readyCount = months.filter((month) => month.frozen && month.playlist_status !== "complete").length;
+  const readyCount = calendar.filter((month) => month.hasData && month.playlist_status !== "complete").length;
 
   return (
     <>
@@ -66,7 +66,8 @@ async function Playlists({ searchParams }: { searchParams: SearchParams }) {
       <PlaylistSelections />
       <CreatedPlaylists playlists={created} />
       <p className="border-t border-divisor pt-4 text-xs leading-relaxed text-texto-2">
-        Las playlists se crean privadas en tu cuenta. Un mes se congela 72 horas después de terminar, para que entren las últimas escuchas.
+        Puedes guardar el mes en curso y actualizar la misma playlist con «Guardar cambios». Solo cambia en Spotify cuando tú la guardas.
+        La selección definitiva se congela 72 horas después de terminar el mes, para que entren las últimas escuchas.
         Orden: escuchas; si empatan, minutos y escucha más reciente, como en Tops.
       </p>
     </>

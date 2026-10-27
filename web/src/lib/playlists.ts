@@ -1,7 +1,7 @@
 // Sección Playlists: parámetros de la URL y textos. Funciones puras, probadas
 // en playlists.test.ts.
 //
-// URL: /playlists?m=2026-09   (mes elegido; por defecto, el último congelado)
+// URL: /playlists?m=2026-09   (mes elegido; por defecto, el más reciente)
 //
 // Tipos de playlist: de momento solo «Obsesiones mensuales». La sección está
 // pensada para añadir más (las de estaciones) como otra entrada de KINDS.
@@ -34,12 +34,11 @@ export function playlistName(month: string): string {
   return `Sona · Obsesiones de ${MONTHS[m - 1]} ${y}`;
 }
 
-/** Mes elegido (?m=AAAA-MM) si existe; si no, el último congelado (o el último). */
+/** Mes elegido (?m=AAAA-MM) si existe; si no, el más reciente, incluido el actual. */
 export function pickMonth(m: string | undefined, months: PlaylistMonth[]): string | null {
   const wanted = m && /^\d{4}-\d{2}$/.test(m) ? `${m}-01` : null;
   if (wanted && months.some((x) => x.month === wanted)) return wanted;
-  const frozen = months.filter((x) => x.frozen);
-  return (frozen.at(-1) ?? months.at(-1))?.month ?? null;
+  return months.at(-1)?.month ?? null;
 }
 
 /** Fecha y hora de Madrid en palabras: "4 de noviembre a las 00:00". */
@@ -71,9 +70,9 @@ export function playlistDuration(tracks: Pick<MonthlyObsession["tracks"][number]
 
 /** Línea de estado del mes. */
 export function stateLine(o: Pick<MonthlyObsession, "state" | "freeze_at" | "frozen_at">): string {
-  if (o.state === "en_curso") return `Vista previa: el mes aún no ha terminado. Se congelará el ${madridDateTime(o.freeze_at)}.`;
+  if (o.state === "en_curso") return `Puedes guardarla ya y volver a guardar sus cambios. La selección definitiva se congelará el ${madridDateTime(o.freeze_at)}.`;
   if (o.state === "pendiente") {
-    return `Mes cerrado. Se congelará el ${madridDateTime(o.freeze_at)}, tras 72 horas de margen para escuchas que lleguen tarde.`;
+    return `Puedes guardarla mientras entran las últimas escuchas. La selección definitiva se congelará el ${madridDateTime(o.freeze_at)}.`;
   }
   return `Selección congelada el ${madridDate(o.frozen_at!)}: así quedó el mes.`;
 }

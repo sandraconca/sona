@@ -5,7 +5,7 @@ deja una petición en ``playlist_job`` (función ``api_playlist_request``, que
 comprueba que es ella) y pg_net avisa a este servicio (``/api/playlist``,
 protegido con el mismo secreto que el cron). Aquí se atiende:
 
-* ``check``: comprueba en Spotify las 30 canciones congeladas del mes (una
+* ``check``: comprueba en Spotify las 30 canciones seleccionadas del mes (una
   petición por canción: en Development Mode no hay consultas por lotes) y
   dice cuáles no tienen ID de Spotify, no existen o no se pueden reproducir en
   España.
@@ -18,6 +18,9 @@ protegido con el mismo secreto que el cron). Aquí se atiende:
   Si el paso 3 falla, el siguiente intento reutiliza la MISMA playlist. Si
   falló entre 2 y el guardado del ID, se busca por nombre entre tus playlists
   antes de crear otra.
+  Si ya está completa, otro guardado sustituye sus canciones por la selección
+  actual del mes. Antes del congelado la selección puede cambiar; después,
+  se usa siempre la definitiva. Cada actualización exige una acción de la usuaria.
 
 Los IDs de Spotify se leen de ``dim_track`` al crear (no se congelan): un ID
 que llegue más tarde se usa.
@@ -67,14 +70,13 @@ class Song:
 
 
 def load_selection(conn: psycopg.Connection, month: date) -> list[Song]:
-    """Las canciones congeladas del mes, con su ID de Spotify de AHORA."""
+    """Selección congelada si existe; si no, la actual. IDs de Spotify de AHORA."""
     rows = conn.execute(
         """
         select o.rank, o.track_key, d.name, a.name, d.spotify_track_id
-          from monthly_obsession o
+          from analytics.monthly_playlist_selection(%s) o
           join dim_track d using (track_key)
           join dim_artist a on a.artist_key = d.artist_key
-         where o.month = %s
          order by o.rank
         """, (month,)).fetchall()
     return [Song(*r) for r in rows]
@@ -128,10 +130,8 @@ def create_playlist(conn: psycopg.Connection, client: SpotifyClient, month: date
                     allow_incomplete: bool) -> dict[str, Any]:
     songs = load_selection(conn, month)
     if not songs:
-        raise ValueError("Ese mes no tiene una selección congelada.")
+        raise ValueError("Ese mes no tiene canciones para guardar.")
     rec = _record(conn, month)
-    if rec and rec["status"] == "complete":
-        return {"status": "complete", "url": rec["url"], "already": True}
 
     # Siempre se comprueba justo antes: nada de crear una lista incompleta sin saberlo
     problems = check_songs(client, songs)
@@ -168,17 +168,18 @@ def create_playlist(conn: psycopg.Connection, client: SpotifyClient, month: date
         result = client.send("PUT", f"/playlists/{playlist_id}/items", {"uris": uris})
     except Exception as exc:
         conn.execute(
-            "update spotify_playlist_created set last_error = %s, updated_at = now() where kind = %s and period = %s",
+            "update spotify_playlist_created set last_error = %s where kind = %s and period = %s",
             (f"No se pudieron añadir las canciones ({type(exc).__name__})", KIND, month))
         raise
     conn.execute(
         """
         update spotify_playlist_created
-           set status = 'complete', tracks_added = %s, excluded = %s, snapshot_id = %s, last_error = null,
+           set status = 'complete', tracks_expected = %s, tracks_added = %s, excluded = %s, snapshot_id = %s, last_error = null,
                updated_at = now()
          where kind = %s and period = %s
-        """, (len(uris), Jsonb(problems), result.get("snapshot_id"), KIND, month))
-    return {"status": "complete", "url": url, "tracks": len(uris), "excluded": problems}
+        """, (len(songs), len(uris), Jsonb(problems), result.get("snapshot_id"), KIND, month))
+    return {"status": "complete", "url": url, "tracks": len(uris), "excluded": problems,
+            "updated": bool(rec and rec.get("playlist_id"))}
 
 
 def run_job(conn: psycopg.Connection, job_id: int,
@@ -211,7 +212,7 @@ def run_job(conn: psycopg.Connection, job_id: int,
         error = "Spotify no ha dado permiso para crear playlists. ¿Falta autorizar el permiso nuevo?"
     except Exception as exc:   # el detalle va al log; a la web, un mensaje sin datos internos
         log.error("Petición de playlist %s fallida: %s", job_id, exc)
-        error = ("La playlist existe pero no se pudieron añadir las canciones: vuelve a intentarlo y se completará la misma."
+        error = ("No se pudo guardar el contenido en Spotify: vuelve a intentarlo y se usará la misma playlist."
                  if action == "create" and (_record(conn, month) or {}).get("playlist_id")
                  else "No se pudo completar la petición. Vuelve a intentarlo en unos minutos.")
     conn.execute(

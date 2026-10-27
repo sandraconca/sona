@@ -23,16 +23,18 @@ describe("playlists", () => {
 
   it("nombre en Spotify y mes elegido", () => {
     expect(playlistName("2026-10-01")).toBe("Sona · Obsesiones de octubre 2026");
-    expect(pickMonth(undefined, months)).toBe("2026-09-01");      // el último congelado
+    expect(pickMonth(undefined, months)).toBe("2026-10-01");      // incluido el mes en curso
     expect(pickMonth("2026-10", months)).toBe("2026-10-01");
-    expect(pickMonth("2030-01", months)).toBe("2026-09-01");
+    expect(pickMonth("2030-01", months)).toBe("2026-10-01");
     expect(pickMonth("nada", [])).toBeNull();
   });
 
   it("estado del mes (hora de Madrid)", () => {
     expect(madridDateTime("2026-11-03T23:00:00Z")).toBe("4 de noviembre a las 00:00");
     expect(stateLine({ state: "en_curso", freeze_at: "2026-11-03T23:00:00Z", frozen_at: null }))
-      .toBe("Vista previa: el mes aún no ha terminado. Se congelará el 4 de noviembre a las 00:00.");
+      .toBe("Puedes guardarla ya y volver a guardar sus cambios. La selección definitiva se congelará el 4 de noviembre a las 00:00.");
+    expect(stateLine({ state: "pendiente", freeze_at: "2026-11-03T23:00:00Z", frozen_at: null }))
+      .toBe("Puedes guardarla mientras entran las últimas escuchas. La selección definitiva se congelará el 4 de noviembre a las 00:00.");
     expect(stateLine({ state: "congelado", freeze_at: "x", frozen_at: "2026-10-26T15:37:15Z" }))
       .toBe("Selección congelada el 26 oct 2026: así quedó el mes.");
   });

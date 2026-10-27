@@ -491,6 +491,7 @@ class _FakeSpotify:
         self.fail_put = fail_put
         self.calls = []
         self.existing = existing or []
+        self.saved_items = []
 
     def get(self, path, **params):
         self.calls.append(("GET", path))
@@ -504,6 +505,7 @@ class _FakeSpotify:
             return {"id": "pl1", "external_urls": {"spotify": "https://open.spotify.com/playlist/pl1"}}
         if self.fail_put:
             raise RuntimeError("Spotify caído")
+        self.saved_items.append(body["uris"][:])
         return {"snapshot_id": "s1"}
 
 
@@ -553,9 +555,11 @@ def test_playlist_falla_al_anadir_y_se_completa_la_misma(db):
     assert r["status"] == "complete" and r["tracks"] == 30
     assert ("POST", "/me/playlists") not in sp2.calls and ("PUT", "/playlists/pl1/items") in sp2.calls
     assert one(db, "select status, tracks_added from spotify_playlist_created") == ("complete", 30)
-    # Ya completa: otro intento no toca Spotify
+    # Otro guardado sustituye las canciones de la misma lista, sin duplicarla.
     sp3 = _FakeSpotify()
-    assert create_playlist(db, sp3, month, False)["already"] is True and sp3.calls == []
+    assert create_playlist(db, sp3, month, False)["updated"] is True
+    assert ("POST", "/me/playlists") not in sp3.calls
+    assert sp3.saved_items == sp2.saved_items
 
 
 def test_playlist_sin_id_no_se_crea_salvo_que_se_acepte(db):
@@ -588,3 +592,77 @@ def test_playlist_creada_sin_registrar_se_reutiliza(db):
     assert create_playlist(db, sp, month, False)["status"] == "complete"
     assert ("POST", "/me/playlists") not in sp.calls
     assert one(db, "select playlist_id from spotify_playlist_created")[0] == "huerfana"
+
+
+def test_playlist_sin_congelar_se_guarda_y_actualiza_la_misma(db):
+    from sona_ingest.playlists import create_playlist, load_selection
+
+    _obsession_data(db)
+    month = date(2026, 9, 1)
+    first = _FakeSpotify()
+    create_playlist(db, first, month, False)
+    assert one(db, "select count(*) from monthly_obsession_month")[0] == 0
+
+    # Entra una canción nueva en el nº 1 y sale la anterior del puesto 30.
+    load(db, [(f"2026-09-21 13:{i:02d}", "Nueva artista", "Nueva canción", None) for i in range(10)])
+    db.execute("update dim_track set spotify_track_id = 'sp' || track_key where name = 'Nueva canción'")
+    songs = load_selection(db, month)
+    expected = [f"spotify:track:{s.spotify_id}" for s in songs]
+    assert songs[0].name == "Nueva canción"
+    assert set(first.saved_items[0]) - set(expected)  # sale una canción
+    updated = _FakeSpotify()
+    result = create_playlist(db, updated, month, False)
+    assert result["updated"] is True and result["url"] == "https://open.spotify.com/playlist/pl1"
+    assert ("POST", "/me/playlists") not in updated.calls
+    assert updated.saved_items == [expected]         # entradas, salidas y orden nuevos
+    assert one(db, "select count(*) from spotify_playlist_created")[0] == 1
+
+
+def test_playlist_abierta_pasa_a_la_seleccion_congelada_sin_cambiar_id(db):
+    from sona_ingest.playlists import create_playlist, load_selection
+
+    _obsession_data(db)
+    month = date(2026, 9, 1)
+    create_playlist(db, _FakeSpotify(), month, False)
+    db.execute("select analytics.freeze_monthly_obsessions(%s)", (local("2026-10-05 10:00"),))
+    frozen = [f"spotify:track:{s.spotify_id}" for s in load_selection(db, month)]
+
+    # Tras congelar, una corrección histórica no cambia la selección definitiva.
+    load(db, [(f"2026-09-22 13:{i:02d}", "Tardía", "Fuera de la foto", None) for i in range(12)])
+    db.execute("update dim_track set spotify_track_id = 'tardia' where name = 'Fuera de la foto'")
+    sp = _FakeSpotify()
+    create_playlist(db, sp, month, False)
+    assert sp.saved_items == [frozen]
+    assert ("POST", "/me/playlists") not in sp.calls
+
+
+def test_actualizacion_fallida_conserva_id_y_fecha_del_ultimo_guardado(db):
+    from sona_ingest.playlists import create_playlist, run_job
+
+    _obsession_data(db)
+    month = date(2026, 9, 1)
+    create_playlist(db, _FakeSpotify(), month, False)
+    saved_at = one(db, "select updated_at from spotify_playlist_created")[0]
+    job = one(db, "insert into playlist_job (kind, period, action) values ('obsesiones_mensuales', %s, 'create') returning id", month)[0]
+    assert run_job(db, job, lambda _: _FakeSpotify(fail_put=True))["status"] == "failed"
+    assert one(db, "select playlist_id, status, updated_at from spotify_playlist_created") == ("pl1", "complete", saved_at)
+    retry = _FakeSpotify()
+    assert create_playlist(db, retry, month, False)["updated"] is True
+    assert ("POST", "/me/playlists") not in retry.calls
+
+
+def test_actualizacion_incompleta_exige_ok_y_conserva_la_playlist(db):
+    from sona_ingest.playlists import create_playlist
+
+    _obsession_data(db)
+    month = date(2026, 9, 1)
+    create_playlist(db, _FakeSpotify(), month, False)
+    db.execute("update dim_track set spotify_track_id = null where name = 'dos'")
+    blocked = _FakeSpotify()
+    assert create_playlist(db, blocked, month, False)["status"] == "blocked"
+    assert not any(method in ("POST", "PUT") for method, _ in blocked.calls)
+    accepted = _FakeSpotify()
+    assert create_playlist(db, accepted, month, True)["tracks"] == 29
+    assert ("POST", "/me/playlists") not in accepted.calls
+    assert len(accepted.saved_items[0]) == 29
+    assert one(db, "select playlist_id, tracks_expected, tracks_added from spotify_playlist_created") == ("pl1", 30, 29)

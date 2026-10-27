@@ -74,11 +74,11 @@ export function MonthPicker({ months, selected, today }: {
             const disabled = !item?.hasData;
             return (
               <button key={month} type="button" disabled={disabled} aria-pressed={chosen}
-                aria-label={`${monthLabel(month)}${created ? ", ya en tu Spotify" : current ? ", en curso" : disabled ? ", sin datos" : ""}`}
+                aria-label={`${monthLabel(month)}${created ? ", ya en tu Spotify" : ""}${current ? ", en curso" : ""}${disabled ? ", sin datos" : ""}`}
                 onClick={() => { close(); router.push(`${pathname}?m=${month.slice(0, 7)}`, { scroll: false }); }}
                 className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-sm disabled:opacity-35 ${chosen ? "bg-texto font-bold text-fondo" : "bg-elevado font-medium hover:bg-divisor"}`}>
                 <span className="capitalize">{monthShort(month)}</span>
-                <span className="min-h-3 text-[10px] leading-3">{created ? "✓" : current ? "en curso" : ""}</span>
+                <span className="min-h-3 text-[10px] leading-3">{created ? current ? "✓ · en curso" : "✓" : current ? "en curso" : ""}</span>
               </button>
             );
           })}

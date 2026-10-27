@@ -19,7 +19,7 @@ export async function requestPlaylistJob(
   });
   if (error) {
     console.error("[sona] api_playlist_request:", error.message);
-    // Los mensajes de la base para casos previstos (mes sin congelar, servicio
+    // Los mensajes de la base para casos previstos (mes vacío o futuro, servicio
     // sin configurar) son textos para la usuaria; el resto, genérico.
     return { error: error.code === "22023" || error.code === "55000" ? error.message : "No se ha podido enviar la petición." };
   }

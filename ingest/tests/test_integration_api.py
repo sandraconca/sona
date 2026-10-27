@@ -117,3 +117,41 @@ def test_permisos_de_ejecucion(auth):
     assert auth.execute(q, ("anon",)).fetchone()[0] is False
     assert auth.execute(q, ("authenticated",)).fetchone()[0] is True
     assert auth.execute("select has_function_privilege('anon', 'public._sona_require_owner()', 'execute')").fetchone()[0] is False
+
+
+def test_guardar_playlist_del_mes_actual_sin_congelar_y_reutilizar_peticion(auth):
+    # Solo en el Postgres desechable: sustituye Vault y pg_net, sin red ni claves reales.
+    auth.execute("""
+        create schema if not exists vault;
+        create table if not exists vault.decrypted_secrets (name text primary key, decrypted_secret text);
+        insert into vault.decrypted_secrets values ('sona_sync_url', 'https://example.invalid/api/sync'), ('sona_sync_token', 'prueba')
+        on conflict (name) do update set decrypted_secret = excluded.decrypted_secret;
+        create schema if not exists net;
+        create or replace function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int)
+        returns bigint language sql as $$ select 1::bigint $$;
+    """)
+    today = auth.execute("select (now() at time zone 'Europe/Madrid')::date").fetchone()[0]
+    month = today.replace(day=1)
+    load(auth, [(f"{month} 10:00", "Actual", "Canción actual", None)])
+    as_user(auth, OWNER)
+    assert auth.execute("select count(*) from monthly_obsession_month where month = %s", (month,)).fetchone()[0] == 0
+    job = auth.execute("select public.api_playlist_request(%s, 'create')", (month,)).fetchone()[0]
+    again = auth.execute("select public.api_playlist_request(%s, 'create')", (month,)).fetchone()[0]
+    assert again == {"job_id": job["job_id"], "reused": True}
+    preview = auth.execute("select public.api_monthly_obsession(%s, %s)", (month, today)).fetchone()[0]
+    actual = auth.execute("select track_key from analytics.monthly_playlist_selection(%s) order by rank", (month,)).fetchall()
+    assert [track["track_key"] for track in preview["tracks"]] == [row[0] for row in actual]
+
+
+@pytest.mark.parametrize("month", [date(2099, 1, 1), date(2010, 1, 1), None])
+def test_no_se_guarda_un_mes_futuro_vacio_o_nulo(auth, month):
+    as_user(auth, OWNER)
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        auth.execute("select public.api_playlist_request(%s, 'create')", (month,))
+
+
+@pytest.mark.parametrize("user", [OTHER, None])
+def test_guardar_playlist_sigue_exigiendo_la_propietaria(auth, user):
+    as_user(auth, user)
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        auth.execute("select public.api_playlist_request('2026-10-01', 'create')")
