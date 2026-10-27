@@ -1,5 +1,5 @@
 "use client";
-// Panel de acciones de un mes en «Obsesiones mensuales»:
+// Botón compacto y diálogo de acciones de «Obsesiones mensuales»:
 // * Mes congelado sin playlist: «Comprobar en Spotify» y «Crear playlist
 //   privada» (con un paso de confirmación). Si falta algún ID de Spotify o
 //   Spotify rechaza alguna canción, se enseña la lista y la única forma de
@@ -11,13 +11,13 @@
 // estado cada segundo hasta que termina y luego se recarga la página.
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { readPlaylistJob, requestPlaylistJob } from "@/app/(app)/playlists/actions";
-import { madridDate, playlistName, reasonText } from "@/lib/playlists";
+import { madridDate, playlistAvailableDate, playlistName, reasonText } from "@/lib/playlists";
 import type { MonthlyObsession, PlaylistJob, SongProblem } from "@/lib/types";
 
-const BTN = "flex min-h-11 w-full items-center justify-center rounded-full px-5 text-[15px] font-semibold no-underline disabled:opacity-50";
+const BTN = "flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold no-underline disabled:opacity-50";
 const PRIMARY = `${BTN} bg-boton text-white`;
 const SECONDARY = `${BTN} bg-elevado text-texto`;
 const POLL_MS = 1000;
@@ -50,6 +50,7 @@ export function PlaylistActions({ o, blocked }: {
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<null | { allowIncomplete: boolean; count: number }>(null);
   const [pending, startTransition] = useTransition();
+  const dialog = useRef<HTMLDialogElement>(null);
 
   // Mientras hay una petición en marcha, se pregunta su estado cada segundo
   useEffect(() => {
@@ -103,28 +104,22 @@ export function PlaylistActions({ o, blocked }: {
   // ---- Estados que no permiten crear -------------------------------------
   if (o.state !== "congelado") {
     return (
-      <p className="text-sm leading-normal text-texto-2">
-        {o.state === "en_curso"
-          ? "Cuando el mes termine y pasen 72 horas, la selección quedará congelada y podrás crear la playlist."
-          : "En cuanto se congele la selección podrás crear la playlist."}
-      </p>
+      <button type="button" disabled className={`${SECONDARY} w-full whitespace-nowrap border border-dashed border-eje`}>
+        Se podrá crear el {playlistAvailableDate(o.freeze_at)}
+      </button>
     );
   }
 
   const p = o.playlist;
   if (p?.status === "complete") {
     return (
-      <div className="flex flex-col gap-3">
-        <p className="text-[15px]">
-          <span className="font-semibold">✓ Playlist creada</span>
-          <span className="text-texto-2"> el {madridDate(p.updated_at)} · {p.tracks_added} canciones · privada</span>
-        </p>
-        {p.excluded.length > 0 && <Problems items={p.excluded} title={`Se creó sin ${p.excluded.length} ${p.excluded.length === 1 ? "canción" : "canciones"}:`} />}
+      <div className="flex flex-col gap-2">
         {p.url && (
-          <a href={p.url} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
-            Abrir en Spotify <span className="sr-only">(se abre en otra pestaña)</span>
+          <a href={p.url} target="_blank" rel="noopener noreferrer" className={`${SECONDARY} whitespace-nowrap`}>
+            <span aria-hidden="true" className="mr-2">▶</span> Abrir en Spotify <span className="sr-only">(se abre en otra pestaña)</span>
           </a>
         )}
+        {p.excluded.length > 0 && <details className="text-[13px]"><summary className="flex min-h-11 cursor-pointer items-center">Creada con {p.tracks_added} canciones</summary><Problems items={p.excluded} title="Se creó sin estas canciones:" /></details>}
       </div>
     );
   }
@@ -133,7 +128,25 @@ export function PlaylistActions({ o, blocked }: {
   const usable = total - problems.length;
 
   return (
-    <div className="flex flex-col gap-3" aria-busy={busy}>
+    <div aria-busy={busy}>
+      <button type="button" disabled={busy || blocked} className={`${PRIMARY} w-full whitespace-nowrap`}
+        onClick={() => {
+          if (problems.length === 0) setConfirm({ allowIncomplete: false, count: total });
+          dialog.current?.showModal();
+        }}>
+        {busy ? "Hablando con Spotify…" : partial ? "Completar la playlist" : problems.length > 0 ? `Revisar ${problems.length} ${problems.length === 1 ? "canción" : "canciones"}` : "Crear en Spotify"}
+      </button>
+      <dialog ref={dialog} aria-label={partial ? "Completar la playlist" : "Crear playlist privada en Spotify"}
+        onClick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) event.currentTarget.close();
+        }}
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-32px)] w-[440px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-panel border border-divisor bg-superficie p-5 text-texto shadow-[0_24px_60px_rgba(0,0,0,0.4)] backdrop:bg-black/45 md:p-6">
+      <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h4 className="text-lg font-bold">{partial ? "Completar la playlist" : "Crear en Spotify"}</h4>
+        <button type="button" aria-label="Cerrar confirmación" onClick={() => dialog.current?.close()} className="flex size-11 flex-none items-center justify-center rounded-full bg-elevado text-xl">×</button>
+      </div>
       {partial && (
         <p role="alert" className="text-sm leading-normal">
           <span className="font-semibold">La playlist ya existe en tu Spotify, pero no se pudieron añadir las canciones.</span>{" "}
@@ -159,30 +172,28 @@ export function PlaylistActions({ o, blocked }: {
           <p className="text-sm leading-normal">
             Se {partial ? "completará" : "creará"} <span className="font-semibold">«{playlistName(o.month)}»</span> como
             playlist <span className="font-semibold">privada</span> en tu Spotify con {confirm.count} canciones
-            {confirm.allowIncomplete ? `, sin las ${total - confirm.count} de la lista` : ""}.
+            {confirm.allowIncomplete ? total - confirm.count === 1 ? ", sin la canción indicada" : `, sin las ${total - confirm.count} canciones indicadas` : ""}.
           </p>
-          <button type="button" disabled={busy || blocked} onClick={() => send("create", confirm.allowIncomplete)} className={PRIMARY}>
+          <button type="button" disabled={busy || blocked} onClick={() => send("create", confirm.allowIncomplete)} className={`${PRIMARY} w-full`}>
             {partial ? "Completar ahora" : "Crear ahora"}
           </button>
-          <button type="button" onClick={() => setConfirm(null)} className={SECONDARY}>Cancelar</button>
+          <button type="button" onClick={() => { setConfirm(null); dialog.current?.close(); }} className={`${SECONDARY} w-full`}>Cancelar</button>
         </div>
       ) : problems.length === 0 ? (
-        <button type="button" disabled={busy || blocked} onClick={() => setConfirm({ allowIncomplete: false, count: total })} className={PRIMARY}>
+        <button type="button" disabled={busy || blocked} onClick={() => setConfirm({ allowIncomplete: false, count: total })} className={`${PRIMARY} w-full`}>
           {partial ? "Completar la playlist" : "Crear playlist privada en Spotify"}
         </button>
       ) : (
         usable > 0 && (
-          <button type="button" disabled={busy || blocked} onClick={() => setConfirm({ allowIncomplete: true, count: usable })} className={SECONDARY}>
+          <button type="button" disabled={busy || blocked} onClick={() => setConfirm({ allowIncomplete: true, count: usable })} className={`${SECONDARY} w-full`}>
             {partial ? "Completar" : "Crear"} sin {problems.length === 1 ? "ella" : "ellas"} ({usable} canciones)
           </button>
         )
       )}
 
-      {!confirm && (
-        <button type="button" disabled={busy || blocked} onClick={() => send("check")} className={SECONDARY}>
-          {checked === null ? "Comprobar en Spotify" : "Volver a comprobar en Spotify"}
-        </button>
-      )}
+      <button type="button" disabled={busy || blocked} onClick={() => send("check")} className={`${SECONDARY} w-full`}>
+        {checked === null ? "Comprobar en Spotify" : "Volver a comprobar en Spotify"}
+      </button>
 
       <p aria-live="polite" className="min-h-5 text-[13px] text-texto-2">
         {busy
@@ -193,6 +204,8 @@ export function PlaylistActions({ o, blocked }: {
             ? `Última comprobación: ${madridDate(o.last_check.finished_at)}.`
             : "Antes de crearla se comprueban otra vez las canciones en Spotify."}
       </p>
+      </div>
+      </dialog>
     </div>
   );
 }

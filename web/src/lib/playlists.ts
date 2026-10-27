@@ -9,7 +9,9 @@
 import type { MonthlyObsession, PlaylistMonth, SongProblem, SpotifyAuthStatus } from "@/lib/types";
 
 export const KINDS = [
-  { key: "obsesiones_mensuales", title: "Obsesiones mensuales", blurb: "Tus 30 canciones más escuchadas de cada mes." },
+  { key: "obsesiones_mensuales", period: "month", limit: 30, available: true, title: "Obsesiones mensuales", blurb: "Tus 30 canciones más escuchadas de cada mes." },
+  // Preparada para una futura lista anual; aún no se ofrece ni se calcula.
+  { key: "obsesiones_anuales", period: "year", limit: 50, available: false, title: "Tu año en 50 canciones", blurb: "Tus 50 canciones más escuchadas de cada año." },
 ] as const;
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
@@ -52,6 +54,19 @@ export function madridDateTime(iso: string): string {
 export function madridDate(iso: string): string {
   return new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "short", year: "numeric" })
     .format(new Date(iso)).replace(".", "");
+}
+
+/** Fecha del botón desactivado: "4 nov" (mantiene la zona horaria de Madrid). */
+export function playlistAvailableDate(iso: string): string {
+  return new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "short" })
+    .format(new Date(iso)).replace(".", "");
+}
+
+/** Duración de la lista, una vez cada canción; `minutes` son minutos acumulados de escuchas. */
+export function playlistDuration(tracks: Pick<MonthlyObsession["tracks"][number], "minutes" | "plays">[]): string {
+  const minutes = Math.round(tracks.reduce((sum, t) => sum + (t.plays > 0 ? t.minutes / t.plays : 0), 0));
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
 }
 
 /** Línea de estado del mes. */

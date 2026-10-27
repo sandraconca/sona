@@ -190,6 +190,8 @@ Decisiones de implementación (Fase 2, 21/10/2026):
 
 ## 9. Forma de trabajo
 
+- **Decisión del 27/10/2026:** rediseño de Playlists aprobado para publicar: tarjeta mensual compacta, canciones plegadas, selector mensual en diálogo, secciones por periodo/selecciones/listas creadas y cifras de estado. La estructura anual queda preparada. Referencia y validación en `docs/informes/playlists-diseno-2026-10-27.md`. Antes de iniciar cualquier nuevo trabajo de 04 Géneros, consultar a la propietaria.
+
 - **Este Project (claude.ai)**: dirección del proyecto, decisiones, diseño y mockups. Este documento es la fuente de verdad.
 - **Claude Code**: implementación (repo, esquema SQL, scripts Python, web). Al empezar, copiar este documento al repo como `CLAUDE.md` (o `docs/proyecto.md` referenciado desde `CLAUDE.md`) y mantenerlo sincronizado cuando cambien decisiones.
 - Los mockups del canvas de diseño son la referencia visual para la web.

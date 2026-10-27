@@ -7,9 +7,9 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { Obsesiones, ObsesionesSkeleton } from "@/components/playlists/obsesiones";
-import { getPlaylistMonths, getSpotifyAuthStatus, getToday } from "@/lib/data";
-import { authNotice, KINDS, pickMonth } from "@/lib/playlists";
+import { CreatedPlaylists, Obsesiones, ObsesionesSkeleton, PlaylistSelections, PlaylistsHeader } from "@/components/playlists/obsesiones";
+import { getMonthlyObsession, getPlaylistMonths, getSpotifyAuthStatus, getToday } from "@/lib/data";
+import { authNotice, pickMonth } from "@/lib/playlists";
 
 export const metadata: Metadata = { title: "Playlists" };
 
@@ -17,17 +17,9 @@ type SearchParams = Promise<{ m?: string }>;
 
 export default function PlaylistsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <>
-      <div>
-        <h1 className="text-[30px] font-bold leading-[1.1] tracking-[-0.025em] md:text-4xl">Playlists</h1>
-        <p className="mt-2 max-w-[640px] text-[15px] text-texto-2 md:text-base">
-          Listas que Sona prepara con tus escuchas. Tú decides cuáles crear en tu Spotify: nunca se crean solas.
-        </p>
-      </div>
-      <Suspense fallback={<ObsesionesSkeleton />}>
-        <Playlists searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense fallback={<ObsesionesSkeleton />}>
+      <Playlists searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -39,32 +31,44 @@ async function Playlists({ searchParams }: { searchParams: SearchParams }) {
   const [months, auth] = await Promise.all([getPlaylistMonths(today), getSpotifyAuthStatus()]);
   const selected = pickMonth(m, months);
   const notice = authNotice(auth);
-  const kind = KINDS[0];
+  // API existente: detalles de las creadas para portadas y fecha; de los
+  // meses sin congelar para desactivar los que no tienen escuchas.
+  const needed = [...new Set([
+    ...(selected ? [selected] : []),
+    ...months.filter((month) => month.playlist_status === "complete" || !month.frozen).map((month) => month.month),
+  ])];
+  const details = new Map(await Promise.all(needed.map(async (month) => [month, await getMonthlyObsession(month, today)] as const)));
+  const calendar = months.map((month) => ({ ...month, hasData: month.frozen || !!details.get(month.month)?.tracks.length }));
+  const created = [...details.values()].filter((o) => o.playlist?.status === "complete" && o.playlist.url)
+    .sort((a, b) => b.playlist!.updated_at.localeCompare(a.playlist!.updated_at));
+  const completeCount = months.filter((month) => month.playlist_status === "complete").length;
+  const readyCount = months.filter((month) => month.frozen && month.playlist_status !== "complete").length;
 
   return (
     <>
+      <PlaylistsHeader created={completeCount} ready={readyCount} />
       {notice && (
         <section role={notice.level === "error" ? "alert" : "status"} aria-label="Autorización de Spotify" className="flex flex-col gap-1.5 rounded-kpi bg-superficie p-4 md:px-[22px]">
           <p className="text-[15px] font-semibold">{notice.level === "error" ? "✕ " : "⚠ "}{notice.text}</p>
-          <p className="text-[13px] leading-normal text-texto-2">
-            Se hace desde tu ordenador: en la carpeta <code>ingest</code>, ejecuta{" "}
-            <code>python -m sona_ingest spotify-auth</code> y acepta en Spotify. Pasos en <code>docs/spotify-autorizacion.md</code>.
-          </p>
+          <details><summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-semibold">Cómo renovar la autorización</summary>
+            <p className="text-[13px] leading-normal text-texto-2">Desde tu ordenador, en la carpeta <code>ingest</code>, ejecuta <code>python -m sona_ingest spotify-auth</code> y acepta en Spotify. Pasos en <code>docs/spotify-autorizacion.md</code>.</p>
+          </details>
         </section>
       )}
       <section aria-labelledby="kind-h" className="flex flex-col gap-3 md:gap-4">
-        <div>
-          <h2 id="kind-h" className="text-xl font-bold tracking-[-0.02em] md:text-[28px] md:tracking-[-0.025em]">{kind.title}</h2>
-          <p className="mt-1 text-[13px] text-texto-2 md:text-sm">
-            {kind.blurb} Ordenadas por escuchas; si empatan, por minutos y por la escucha más reciente, como en Tops.
-          </p>
-        </div>
+        <h2 id="kind-h" className="text-[13px] font-semibold uppercase tracking-[0.06em] text-texto-2">Por periodo</h2>
         {selected ? (
-          <Obsesiones selected={selected} months={months} today={today} blocked={notice?.level === "error"} />
+          <Obsesiones o={details.get(selected)!} months={calendar} today={today} blocked={notice?.level === "error"} />
         ) : (
           <p className="text-sm text-texto-2">Aún no hay meses con escuchas.</p>
         )}
       </section>
+      <PlaylistSelections />
+      <CreatedPlaylists playlists={created} />
+      <p className="border-t border-divisor pt-4 text-xs leading-relaxed text-texto-2">
+        Las playlists se crean privadas en tu cuenta. Un mes se congela 72 horas después de terminar, para que entren las últimas escuchas.
+        Orden: escuchas; si empatan, minutos y escucha más reciente, como en Tops.
+      </p>
     </>
   );
 }

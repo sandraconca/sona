@@ -13,6 +13,7 @@ El documento completo del proyecto (fuentes de datos, restricciones de APIs, mod
 - Commits pequeños y descriptivos. No subas nunca secretos.
 - Cuando algo requiera que yo haga un paso manual (crear una cuenta, copiar una clave, autorizar en Spotify), dímelo con instrucciones paso a paso.
 - Las decisiones de producto y diseño se toman fuera de aquí (en mi Project de Claude). Si una decisión no está en este fichero ni en `docs/proyecto.md`, pregúntame en vez de suponer.
+- **04 Géneros (27/10/2026):** consultar a la propietaria antes de iniciar cualquier nuevo trabajo en esa pantalla. El OK y la publicación del rediseño de Playlists no autorizan continuar con Géneros.
 
 ## Stack (decidido)
 

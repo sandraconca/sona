@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { authNotice, madridDateTime, pickMonth, playlistName, stateLine, tieText } from "./playlists";
+import { authNotice, madridDateTime, pickMonth, playlistAvailableDate, playlistDuration, playlistName, stateLine, tieText } from "./playlists";
 import type { PlaylistMonth } from "./types";
 
 const months: PlaylistMonth[] = [
@@ -10,6 +10,17 @@ const months: PlaylistMonth[] = [
 ];
 
 describe("playlists", () => {
+  it("la duración cuenta una vez cada canción, no todas sus escuchas", () => {
+    expect(playlistDuration([{ plays: 10, minutes: 40 }, { plays: 2, minutes: 6 }])).toBe("7 min");
+    expect(playlistDuration([{ plays: 5, minutes: 300 }])).toBe("1 h");
+    expect(playlistDuration([{ plays: 2, minutes: 150 }])).toBe("1 h 15 min");
+    expect(playlistDuration([{ plays: 0, minutes: 0 }])).toBe("0 min");
+  });
+
+  it("el botón muestra la fecha de disponibilidad en Madrid", () => {
+    expect(playlistAvailableDate("2026-11-03T23:00:00Z")).toBe("4 nov");
+  });
+
   it("nombre en Spotify y mes elegido", () => {
     expect(playlistName("2026-10-01")).toBe("Sona · Obsesiones de octubre 2026");
     expect(pickMonth(undefined, months)).toBe("2026-09-01");      // el último congelado
