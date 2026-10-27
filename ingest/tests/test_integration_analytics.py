@@ -545,7 +545,7 @@ def test_playlist_falla_al_anadir_y_se_completa_la_misma(db):
                   "returning id", month)[0]
     assert run_job(db, job, lambda c: sp) == {"status": "failed"}
     assert one(db, "select status, playlist_id from spotify_playlist_created") == ("created", "pl1")
-    assert "se completará la misma" in one(db, "select error from playlist_job where id = %s", job)[0]
+    assert "se usará la misma playlist" in one(db, "select error from playlist_job where id = %s", job)[0]
     # Un aviso repetido de la misma petición no la vuelve a ejecutar
     assert run_job(db, job, lambda c: sp) == {"status": "ignored"}
 
