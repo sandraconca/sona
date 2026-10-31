@@ -42,9 +42,11 @@ TOKEN_URL = "https://accounts.spotify.com/api/token"
 # ninguno. Lectura: lo que suena, lo reciente y tus tops. Fase 6 (26/10):
 # crear y rellenar playlists PRIVADAS (playlist-modify-private) y leer tus
 # playlists privadas (playlist-read-private), para no duplicar una que se
-# creó y no se llegó a registrar.
+# creó y no se llegó a registrar. 31/10: también playlist-modify-public, para
+# poder actualizar una playlist de Sona aunque la hayas hecho pública en
+# Spotify (Sona las sigue creando privadas).
 SCOPES = ("user-read-currently-playing user-read-recently-played user-top-read "
-          "playlist-modify-private playlist-read-private")
+          "playlist-modify-private playlist-read-private playlist-modify-public")
 
 
 class _CallbackHandler(BaseHTTPRequestHandler):

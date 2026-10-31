@@ -21,7 +21,11 @@ Sona usa tu cuenta de Spotify con el flujo *Authorization Code*: autorizas una v
   - las canciones se añaden o sustituyen en `/playlists/{id}/items` (antes `/tracks`, eliminado);
   - una playlist privada exige el permiso `playlist-modify-private`;
   - Sona también pide `playlist-read-private`, para encontrar una playlist que se creara sin llegar
-    a registrarse y no duplicarla.
+    a registrarse y no duplicarla;
+  - cambiar una playlist **pública** exige `playlist-modify-public`. Sona las crea privadas, pero
+    desde el 31/10/2026 pide también este permiso para poder guardar cambios en una que hayas hecho
+    pública en Spotify. Sin él, Spotify responde 403 y Sona dice «Esta playlist es pública en
+    Spotify…».
 
 ## Dónde está cada cosa
 
@@ -44,6 +48,9 @@ la base que comprueba que eres tú. La base avisa al servicio de ingesta con el 
   ve afectada**.
 - **Si la autorización no incluye el permiso de playlists**: «Falta autorizar en Spotify el permiso
   para crear playlists privadas».
+- **Si falta el permiso de playlists públicas** (autorizaciones anteriores al 31/10/2026): un aviso
+  «Para guardar cambios en una playlist que hayas hecho pública en Spotify, vuelve a autorizar…».
+  No bloquea nada: las privadas se siguen guardando.
 
 ## Pasos para autorizar o renovar
 

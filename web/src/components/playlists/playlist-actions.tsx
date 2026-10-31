@@ -160,7 +160,8 @@ export function PlaylistActions({ o, blocked }: {
         <div className="flex flex-col gap-2.5 rounded-kpi bg-elevado p-3.5">
           <p className="text-sm leading-normal">
             Se {updating ? "actualizará" : "guardará"} <span className="font-semibold">«{playlistName(o.month)}»</span>,
-            playlist <span className="font-semibold">privada</span>, con {confirm.count} canciones
+            {/* una ya creada puede haberse hecho pública en Spotify: «privada» solo al crearla */}
+            {updating ? " " : <> playlist <span className="font-semibold">privada</span>, </>}con {confirm.count} canciones
             {confirm.allowIncomplete ? total - confirm.count === 1 ? ", sin la canción indicada" : `, sin las ${total - confirm.count} canciones indicadas` : ""}.
           </p>
           {updating && <p className="text-sm leading-normal text-texto-2">Se sustituirán las canciones y su orden en la misma playlist. Conservará su enlace de Spotify.</p>}

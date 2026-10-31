@@ -48,7 +48,7 @@ describe("playlists", () => {
 
   it("avisos de la autorización de Spotify", () => {
     const now = new Date("2026-10-26T12:00:00Z");
-    const ok = { authorized_at: "2026-10-26T00:00:00Z", expires_at: "2027-04-26T00:00:00Z", can_create_playlists: true, auth_error: null };
+    const ok = { authorized_at: "2026-10-26T00:00:00Z", expires_at: "2027-04-26T00:00:00Z", can_create_playlists: true, can_modify_public: true, auth_error: null };
     expect(authNotice(ok, now)).toBeNull();
     expect(authNotice({ ...ok, can_create_playlists: false }, now)?.text).toMatch(/Falta autorizar/);
     expect(authNotice({ ...ok, expires_at: "2026-11-05T00:00:00Z" }, now)).toEqual({
@@ -56,5 +56,10 @@ describe("playlists", () => {
       text: "La autorización de Spotify caduca en 10 días (el 5 nov 2026). Renuévala antes para no interrumpir nada.",
     });
     expect(authNotice({ ...ok, auth_error: { at: "x" } }, now)?.level).toBe("error");
+    // Sin permiso para playlists públicas: aviso que no bloquea
+    expect(authNotice({ ...ok, can_modify_public: false }, now)).toEqual({
+      level: "aviso",
+      text: "Para guardar cambios en una playlist que hayas hecho pública en Spotify, vuelve a autorizar Spotify en Sona.",
+    });
   });
 });

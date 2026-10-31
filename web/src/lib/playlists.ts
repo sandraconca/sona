@@ -114,5 +114,9 @@ export function authNotice(a: SpotifyAuthStatus, now: Date = new Date()): { leve
       };
     }
   }
+  // No bloquea: las privadas se siguen guardando; solo falla al cambiar una que hayas hecho pública
+  if (a.can_modify_public === false) {
+    return { level: "aviso", text: "Para guardar cambios en una playlist que hayas hecho pública en Spotify, vuelve a autorizar Spotify en Sona." };
+  }
   return null;
 }

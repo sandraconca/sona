@@ -4,8 +4,9 @@ from datetime import date
 
 import pytest
 
-from sona_ingest.playlists import Song, check_songs, playlist_description, playlist_name
-from sona_ingest.spotify import SpotifyError
+from sona_ingest.playlists import (PlaylistIsPublic, Song, check_songs, playlist_description, playlist_name,
+                                   replace_items)
+from sona_ingest.spotify import SpotifyError, SpotifyFatalError
 
 
 class FakeSpotify:
@@ -42,3 +43,30 @@ def test_comprobacion_dice_que_falla_y_por_que():
 def test_un_error_de_spotify_no_se_confunde_con_cancion_rechazada():
     with pytest.raises(SpotifyError):
         check_songs(FakeSpotify(), [Song(1, 10, "X", "A", "boom")])
+
+
+class PlaylistSpotify:
+    """Spotify de mentira para el PUT: rechaza con 403 y dice si la playlist es pública."""
+
+    def __init__(self, public, reject=True):
+        self.public, self.reject = public, reject
+
+    def send(self, method, path, body, retry=True):
+        if self.reject:
+            raise SpotifyFatalError(f"Spotify 403 en {path}: Forbidden")
+        return {"snapshot_id": "s1"}
+
+    def get(self, path, **params):
+        assert params == {"fields": "public"}
+        return {"public": self.public}
+
+
+def test_playlist_publica_sin_permiso_da_un_error_claro():
+    with pytest.raises(PlaylistIsPublic):
+        replace_items(PlaylistSpotify(public=True), "p1", ["spotify:track:a"])
+
+
+def test_playlist_privada_rechazada_mantiene_el_error_original():
+    with pytest.raises(SpotifyFatalError):
+        replace_items(PlaylistSpotify(public=False), "p1", ["spotify:track:a"])
+    assert replace_items(PlaylistSpotify(public=True, reject=False), "p1", [])["snapshot_id"] == "s1"

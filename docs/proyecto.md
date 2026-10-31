@@ -46,7 +46,7 @@ Inspiración: Last.fm (Last.week, Listening Clock, informes mensuales/anuales), 
 - `recently-played` solo devuelve las últimas 50 → no se usa como histórico.
 - Disponibles y útiles: búsqueda de pista (→ ID, portada, fecha de lanzamiento, duración, explicit, artistas), `GET /artists/{id}` (imagen y géneros), `currently-playing`, `me/top/*`.
 - **Refresh token: caduca a los 6 meses de autorizar** (desde el 20/07/2026 para apps existentes; renovar el access token no lo alarga; al caducar, `invalid_grant` y reautorizar). Puede rotar: si llega uno nuevo se guarda en `spotify_token`. Ver `docs/spotify-autorizacion.md`.
-- **Playlists** (cambios de febrero de 2026): `POST /me/playlists` (no `/users/{id}/playlists`), `POST`/`PUT /playlists/{id}/items` (no `/tracks`), hasta 100 URIs por petición; `GET /playlists/{id}/items` solo para playlists propias. Permisos: `playlist-modify-private` y `playlist-read-private`.
+- **Playlists** (cambios de febrero de 2026): `POST /me/playlists` (no `/users/{id}/playlists`), `POST`/`PUT /playlists/{id}/items` (no `/tracks`), hasta 100 URIs por petición; `GET /playlists/{id}/items` solo para playlists propias. Permisos: `playlist-modify-private`, `playlist-read-private` y `playlist-modify-public` (este último, desde el 31/10/2026, para guardar cambios en una playlist que la propietaria haya hecho pública).
 - Géneros a nivel de artista, a menudo vacíos en artistas pequeños → complementar con tags de Last.fm.
 
 ### 3.3 Spotify Extended Streaming History — complemento opcional

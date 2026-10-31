@@ -61,7 +61,9 @@ export function Obsesiones({ o, months, today, blocked }: {
             Obsesiones de {monthLabel(o.month)}
           </h3>
           <p className="mt-1.5 text-[13px] text-texto-2">
-            {o.tracks.length} canciones · <span title="Duración aproximada, escuchando cada canción una sola vez">≈ {playlistDuration(o.tracks)}</span> · privada
+            {o.tracks.length} canciones · <span title="Duración aproximada, escuchando cada canción una sola vez">≈ {playlistDuration(o.tracks)}</span>
+            {/* Sona la crea privada; una vez creada puedes hacerla pública en Spotify */}
+            {!o.playlist?.playlist_id && " · privada"}
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <span className="rounded-full bg-elevado px-2.5 py-[5px] text-xs font-bold">{status}</span>

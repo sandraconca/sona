@@ -422,5 +422,6 @@ export type SpotifyAuthStatus = {
   authorized_at: string | null;
   expires_at: string | null;
   can_create_playlists: boolean;
+  can_modify_public: boolean;    // permiso para actualizar playlists que se han hecho públicas en Spotify
   auth_error: { at: string } | null;
 };

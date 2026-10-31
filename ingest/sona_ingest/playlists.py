@@ -47,6 +47,11 @@ KIND = "obsesiones_mensuales"
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
           "octubre", "noviembre", "diciembre"]
 REQUIRED_SCOPE = "playlist-modify-private"
+PUBLIC_SCOPE = "playlist-modify-public"     # para actualizar una playlist que se ha hecho pública
+
+
+class PlaylistIsPublic(Exception):
+    """La playlist es pública en Spotify y la autorización no permite cambiar públicas."""
 AUTH_ERROR_KEY = "spotify_auth_error"
 MADRID = ZoneInfo("Europe/Madrid")
 
@@ -126,6 +131,25 @@ def _find_by_name(client: SpotifyClient, name: str) -> dict[str, Any] | None:
     return None
 
 
+def replace_items(client: SpotifyClient, playlist_id: str, uris: list[str]) -> dict[str, Any]:
+    """Sustituye canciones y orden de la playlist (PUT): repetirlo nunca duplica.
+
+    Si Spotify lo rechaza (403) y la playlist es pública, lanza PlaylistIsPublic:
+    lo normal es que la propietaria la hiciera pública y la autorización solo
+    permita cambiar privadas (falta playlist-modify-public).
+    """
+    try:
+        return client.send("PUT", f"/playlists/{playlist_id}/items", {"uris": uris})
+    except SpotifyFatalError:
+        try:
+            is_public = bool(client.get(f"/playlists/{playlist_id}", fields="public").get("public"))
+        except (SpotifyError, SpotifyFatalError):
+            is_public = False          # no se sabe: se deja el error original
+        if is_public:
+            raise PlaylistIsPublic() from None
+        raise
+
+
 def create_playlist(conn: psycopg.Connection, client: SpotifyClient, month: date,
                     allow_incomplete: bool) -> dict[str, Any]:
     songs = load_selection(conn, month)
@@ -164,8 +188,12 @@ def create_playlist(conn: psycopg.Connection, client: SpotifyClient, month: date
         log.info("Playlist %s creada en Spotify (%s).", name, "reutilizada" if found else "nueva")
 
     try:
-        # PUT sustituye todo el contenido en este orden: repetirlo nunca duplica canciones
-        result = client.send("PUT", f"/playlists/{playlist_id}/items", {"uris": uris})
+        result = replace_items(client, playlist_id, uris)
+    except PlaylistIsPublic:
+        conn.execute(
+            "update spotify_playlist_created set last_error = %s where kind = %s and period = %s",
+            ("Es pública en Spotify y falta el permiso para cambiar playlists públicas", KIND, month))
+        raise
     except Exception as exc:
         conn.execute(
             "update spotify_playlist_created set last_error = %s where kind = %s and period = %s",
@@ -208,6 +236,9 @@ def run_job(conn: psycopg.Connection, job_id: int,
         error = "Spotify necesita que vuelvas a autorizar Sona: el permiso caducó o se retiró."
     except SpotifyBlocked as exc:
         error = f"Spotify pide esperar hasta las {exc.until.astimezone(MADRID).strftime('%H:%M')} (cuota de la cuenta)."
+    except PlaylistIsPublic:
+        error = ("Esta playlist es pública en Spotify y la autorización de Sona solo permite cambiar las privadas. "
+                 "Vuelve a autorizar Spotify (permiso para playlists públicas) o hazla privada en Spotify.")
     except SpotifyFatalError:
         error = "Spotify no ha dado permiso para crear playlists. ¿Falta autorizar el permiso nuevo?"
     except Exception as exc:   # el detalle va al log; a la web, un mensaje sin datos internos
