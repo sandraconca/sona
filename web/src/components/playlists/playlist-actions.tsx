@@ -1,8 +1,9 @@
 "use client";
-// Botón compacto y diálogo de acciones de «Obsesiones mensuales»:
+// Botón compacto y diálogo de acciones de una playlist (mensual o de una era):
 // * Cualquier mes con canciones: «Guardar en Spotify»; si ya existe,
 //   «Guardar cambios» sustituye el contenido de ESA playlist (con confirmación).
 //   El mes actual usa la selección actual; tras el congelado usa la definitiva.
+//   Las eras nunca se congelan: siempre se guarda su selección de ahora.
 //   Si falta algún ID de Spotify o
 //   Spotify rechaza alguna canción, se enseña la lista y la única forma de
 //   seguir es crearla SIN esas canciones, a sabiendas (otro botón explícito).
@@ -16,8 +17,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { readPlaylistJob, requestPlaylistJob } from "@/app/(app)/playlists/actions";
-import { madridDate, madridDateTime, playlistName, reasonText } from "@/lib/playlists";
-import type { MonthlyObsession, PlaylistJob, SongProblem } from "@/lib/types";
+import { madridDate, madridDateTime, reasonText } from "@/lib/playlists";
+import type { PlaylistJob, PlaylistKind, PlaylistSelection, SongProblem } from "@/lib/types";
+
+/** Qué playlist es: tipo, periodo (mes o inicio de la era), nombre y si su selección aún puede cambiar. */
+export type PlaylistTarget = { kind: PlaylistKind; period: string; name: string; changing: boolean };
 
 const BTN = "flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold no-underline disabled:opacity-50";
 const PRIMARY = `${BTN} bg-boton text-white`;
@@ -42,8 +46,9 @@ function Problems({ items, title }: { items: SongProblem[]; title: string }) {
   );
 }
 
-export function PlaylistActions({ o, blocked }: {
-  o: MonthlyObsession;
+export function PlaylistActions({ o, target, blocked }: {
+  o: PlaylistSelection;
+  target: PlaylistTarget;
   blocked: boolean;              // falta la autorización de Spotify: no se puede pedir nada
 }) {
   const router = useRouter();
@@ -85,7 +90,7 @@ export function PlaylistActions({ o, blocked }: {
     setJob(null);
     setConfirm(null);
     startTransition(async () => {
-      const r = await requestPlaylistJob(o.month, action, allowIncomplete);
+      const r = await requestPlaylistJob(target.kind, target.period, action, allowIncomplete);
       if (r.error) setError(r.error);
       else if (r.jobId) setJobId(r.jobId);
     });
@@ -159,13 +164,13 @@ export function PlaylistActions({ o, blocked }: {
       {confirm ? (
         <div className="flex flex-col gap-2.5 rounded-kpi bg-elevado p-3.5">
           <p className="text-sm leading-normal">
-            Se {updating ? "actualizará" : "guardará"} <span className="font-semibold">«{playlistName(o.month)}»</span>,
+            Se {updating ? "actualizará" : "guardará"} <span className="font-semibold">«{target.name}»</span>,
             {/* una ya creada puede haberse hecho pública en Spotify: «privada» solo al crearla */}
             {updating ? " " : <> playlist <span className="font-semibold">privada</span>, </>}con {confirm.count} canciones
             {confirm.allowIncomplete ? total - confirm.count === 1 ? ", sin la canción indicada" : `, sin las ${total - confirm.count} canciones indicadas` : ""}.
           </p>
           {updating && <p className="text-sm leading-normal text-texto-2">Se sustituirán las canciones y su orden en la misma playlist. Conservará su enlace de Spotify.</p>}
-          {o.state !== "congelado" && <p className="text-sm leading-normal text-texto-2">La selección aún puede cambiar. Vuelve a pulsar «Guardar cambios» cuando quieras actualizarla; no se actualiza sola.</p>}
+          {target.changing && <p className="text-sm leading-normal text-texto-2">La selección aún puede cambiar. Vuelve a pulsar «Guardar cambios» cuando quieras actualizarla; no se actualiza sola.</p>}
           <button type="button" disabled={busy || blocked} onClick={() => send("create", confirm.allowIncomplete)} className={`${PRIMARY} w-full`}>
             {updating ? "Guardar cambios ahora" : "Guardar ahora"}
           </button>

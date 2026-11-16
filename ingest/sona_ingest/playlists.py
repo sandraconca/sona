@@ -1,4 +1,4 @@
-"""Fase 6 · Playlists creadas desde Sona: «Obsesiones mensuales».
+"""Fase 6 · Playlists creadas desde Sona: «Obsesiones mensuales» y «Tus eras».
 
 La web NO llama a Spotify ni tiene sus claves. Una acción de la propietaria
 deja una petición en ``playlist_job`` (función ``api_playlist_request``, que
@@ -24,6 +24,11 @@ protegido con el mismo secreto que el cron). Aquí se atiende:
 
 Los IDs de Spotify se leen de ``dim_track`` al crear (no se congelan): un ID
 que llegue más tarde se usa.
+
+Tipos (``kind``): ``obsesiones_mensuales`` (30 canciones del mes; ``period`` =
+día 1 del mes) y ``eras`` (16/11/2026: 50 canciones de una era de Viaje en el
+tiempo; ``period`` = inicio de la era; nombre con sus años, «2017-2019»; nunca
+se congela). El flujo de comprobar y guardar es el mismo para los dos.
 """
 
 from __future__ import annotations
@@ -44,6 +49,7 @@ from .spotify import MARKET, SpotifyAuthError, SpotifyBlocked, SpotifyClient, Sp
 log = logging.getLogger(__name__)
 
 KIND = "obsesiones_mensuales"
+ERAS = "eras"
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
           "octubre", "noviembre", "diciembre"]
 REQUIRED_SCOPE = "playlist-modify-private"
@@ -91,6 +97,45 @@ def load_selection(conn: psycopg.Connection, month: date) -> list[Song]:
     return [Song(*r) for r in rows]
 
 
+def load_era_selection(conn: psycopg.Connection, era_from: date) -> list[Song]:
+    """Las 50 de la era que empieza en ``era_from``, calculadas ahora. IDs de Spotify de AHORA."""
+    rows = conn.execute(
+        """
+        select o.rank, o.track_key, d.name, a.name, d.spotify_track_id
+          from analytics.era_selection(%s) o
+          join dim_track d using (track_key)
+          join dim_artist a on a.artist_key = d.artist_key
+         order by o.rank
+        """, (era_from,)).fetchall()
+    return [Song(*r) for r in rows]
+
+
+def era_names(conn: psycopg.Connection, era_from: date) -> tuple[str, str]:
+    """(nombre de la playlist, descripción) de una era: «2017-2019» y su era de Viaje."""
+    row = conn.execute(
+        "select analytics.era_playlist_name(era_from, era_to), era_name from analytics.era_list() where era_from = %s",
+        (era_from,)).fetchone()
+    if not row:
+        raise ValueError("Esa era ha cambiado: recarga la página.")
+    name, era_name = row
+    return name, f"Tus 50 canciones más escuchadas de {name}, tu era «{era_name}» · creada por Sona"
+
+
+@dataclass(frozen=True)
+class Kind:
+    """Lo que cambia entre tipos de playlist: de dónde salen las canciones y cómo se llama."""
+    load: Callable[[psycopg.Connection, date], list[Song]]
+    names: Callable[[psycopg.Connection, date], tuple[str, str]]
+    empty: str
+
+
+KINDS: dict[str, Kind] = {
+    KIND: Kind(load_selection, lambda _conn, m: (playlist_name(m), playlist_description(m)),
+               "Ese mes no tiene canciones para guardar."),
+    ERAS: Kind(load_era_selection, era_names, "Esa era no tiene canciones para guardar."),
+}
+
+
 def check_songs(client: SpotifyClient, songs: list[Song]) -> list[dict[str, Any]]:
     """Problemas de cada canción: sin ID, no existe en Spotify o no disponible en España."""
     problems = []
@@ -114,10 +159,10 @@ def check_songs(client: SpotifyClient, songs: list[Song]) -> list[dict[str, Any]
     return problems
 
 
-def _record(conn: psycopg.Connection, month: date) -> dict[str, Any] | None:
+def _record(conn: psycopg.Connection, month: date, kind: str = KIND) -> dict[str, Any] | None:
     row = conn.execute(
         "select status, playlist_id, url from spotify_playlist_created where kind = %s and period = %s",
-        (KIND, month)).fetchone()
+        (kind, month)).fetchone()
     return {"status": row[0], "playlist_id": row[1], "url": row[2]} if row else None
 
 
@@ -155,11 +200,13 @@ def replace_items(client: SpotifyClient, playlist_id: str, uris: list[str]) -> d
 
 
 def create_playlist(conn: psycopg.Connection, client: SpotifyClient, month: date,
-                    allow_incomplete: bool) -> dict[str, Any]:
-    songs = load_selection(conn, month)
+                    allow_incomplete: bool, kind: str = KIND) -> dict[str, Any]:
+    """Crea o actualiza la playlist de ``kind`` para ``month`` (el periodo: mes o inicio de la era)."""
+    spec = KINDS[kind]
+    songs = spec.load(conn, month)
     if not songs:
-        raise ValueError("Ese mes no tiene canciones para guardar.")
-    rec = _record(conn, month)
+        raise ValueError(spec.empty)
+    rec = _record(conn, month, kind)
 
     # Siempre se comprueba justo antes: nada de crear una lista incompleta sin saberlo
     problems = check_songs(client, songs)
@@ -169,7 +216,7 @@ def create_playlist(conn: psycopg.Connection, client: SpotifyClient, month: date
     uris = [f"spotify:track:{s.spotify_id}" for s in songs if s.track_key not in bad]
     if not uris:
         return {"status": "blocked", "problems": problems}
-    name, description = playlist_name(month), playlist_description(month)
+    name, description = spec.names(conn, month)
 
     playlist_id, url = (rec or {}).get("playlist_id"), (rec or {}).get("url")
     if not playlist_id:
@@ -180,7 +227,7 @@ def create_playlist(conn: psycopg.Connection, client: SpotifyClient, month: date
             values (%s, %s, %s, %s, 'creating', %s, %s)
             on conflict (kind, period) do update set status = 'creating', tracks_expected = excluded.tracks_expected,
                    excluded = excluded.excluded, updated_at = now()
-            """, (KIND, month, name, description, len(songs), Jsonb(problems)))
+            """, (kind, month, name, description, len(songs), Jsonb(problems)))
         found = _find_by_name(client, name) if previous_attempt else None
         created = found or client.send("POST", "/me/playlists",
                                        {"name": name, "description": description, "public": False}, retry=False)
@@ -188,7 +235,7 @@ def create_playlist(conn: psycopg.Connection, client: SpotifyClient, month: date
         url = (created.get("external_urls") or {}).get("spotify") or f"https://open.spotify.com/playlist/{playlist_id}"
         conn.execute(
             "update spotify_playlist_created set playlist_id = %s, url = %s, status = 'created', updated_at = now() "
-            "where kind = %s and period = %s", (playlist_id, url, KIND, month))
+            "where kind = %s and period = %s", (playlist_id, url, kind, month))
         log.info("Playlist %s creada en Spotify (%s).", name, "reutilizada" if found else "nueva")
 
     try:
@@ -196,12 +243,12 @@ def create_playlist(conn: psycopg.Connection, client: SpotifyClient, month: date
     except PlaylistIsPublic:
         conn.execute(
             "update spotify_playlist_created set last_error = %s where kind = %s and period = %s",
-            ("Es pública en Spotify y falta el permiso para cambiar playlists públicas", KIND, month))
+            ("Es pública en Spotify y falta el permiso para cambiar playlists públicas", kind, month))
         raise
     except Exception as exc:
         conn.execute(
             "update spotify_playlist_created set last_error = %s where kind = %s and period = %s",
-            (f"No se pudieron añadir las canciones ({type(exc).__name__})", KIND, month))
+            (f"No se pudieron añadir las canciones ({type(exc).__name__})", kind, month))
         raise
     conn.execute(
         """
@@ -209,7 +256,7 @@ def create_playlist(conn: psycopg.Connection, client: SpotifyClient, month: date
            set status = 'complete', tracks_expected = %s, tracks_added = %s, excluded = %s, snapshot_id = %s, last_error = null,
                updated_at = now()
          where kind = %s and period = %s
-        """, (len(songs), len(uris), Jsonb(problems), result.get("snapshot_id"), KIND, month))
+        """, (len(songs), len(uris), Jsonb(problems), result.get("snapshot_id"), kind, month))
     return {"status": "complete", "url": url, "tracks": len(uris), "excluded": problems,
             "updated": bool(rec and rec.get("playlist_id"))}
 
@@ -221,21 +268,21 @@ def run_job(conn: psycopg.Connection, job_id: int,
         """
         update playlist_job set status = 'running', started_at = now()
          where id = %s and status = 'queued'
-        returning action, period, allow_incomplete
+        returning action, period, allow_incomplete, kind
         """, (job_id,)).fetchone()
     if not row:
         return {"status": "ignored"}
-    action, month, allow_incomplete = row
+    action, month, allow_incomplete, kind = row
     result: dict[str, Any] | None = None
     error: str | None = None
     try:
         client = spotify_factory(conn)
         if action == "check":
-            songs = load_selection(conn, month)
+            songs = KINDS[kind].load(conn, month)
             problems = check_songs(client, songs)
             result = {"checked": len(songs), "problems": problems}
         else:
-            result = create_playlist(conn, client, month, allow_incomplete)
+            result = create_playlist(conn, client, month, allow_incomplete, kind)
     except SpotifyAuthError:
         error = "Spotify necesita que vuelvas a autorizar Sona: el permiso caducó o se retiró."
     except SpotifyBlocked as exc:
@@ -248,7 +295,7 @@ def run_job(conn: psycopg.Connection, job_id: int,
     except Exception as exc:   # el detalle va al log; a la web, un mensaje sin datos internos
         log.error("Petición de playlist %s fallida: %s", job_id, exc)
         error = ("No se pudo guardar el contenido en Spotify: vuelve a intentarlo y se usará la misma playlist."
-                 if action == "create" and (_record(conn, month) or {}).get("playlist_id")
+                 if action == "create" and (_record(conn, month, kind) or {}).get("playlist_id")
                  else "No se pudo completar la petición. Vuelve a intentarlo en unos minutos.")
     conn.execute(
         "update playlist_job set status = %s, result = %s, error = %s, finished_at = now() where id = %s",

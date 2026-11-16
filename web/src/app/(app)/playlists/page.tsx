@@ -1,15 +1,15 @@
 // Sección Playlists (Fase 6): listas que Sona prepara con tus escuchas y que
 // tú decides crear en tu Spotify. Nunca se crean solas. De momento,
-// «Obsesiones mensuales»; la sección admite más tipos (las de estaciones)
-// como nuevas entradas de KINDS (lib/playlists.ts).
+// «Obsesiones mensuales» y, desde el 16/11/2026, las de tus eras.
 // URL: /playlists?m=2026-09
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { CreatedPlaylists, Obsesiones, ObsesionesSkeleton, PlaylistSelections, PlaylistsHeader } from "@/components/playlists/obsesiones";
-import { getMonthlyObsession, getPlaylistMonths, getSpotifyAuthStatus, getToday } from "@/lib/data";
-import { authNotice, pickMonth } from "@/lib/playlists";
+import { EraPlaylists } from "@/components/playlists/eras";
+import { type CreatedItem, CreatedPlaylists, Obsesiones, ObsesionesSkeleton, PlaylistSelections, PlaylistsHeader } from "@/components/playlists/obsesiones";
+import { getEraPlaylists, getMonthlyObsession, getPlaylistMonths, getSpotifyAuthStatus, getToday } from "@/lib/data";
+import { authNotice, pickMonth, playlistName } from "@/lib/playlists";
 
 export const metadata: Metadata = { title: "Playlists" };
 
@@ -28,7 +28,7 @@ async function Playlists({ searchParams }: { searchParams: SearchParams }) {
   // Datos sin caché (el estado de una playlist cambia al crearla): render en cada petición
   await connection();
   const today = await getToday();
-  const [months, auth] = await Promise.all([getPlaylistMonths(today), getSpotifyAuthStatus()]);
+  const [months, auth, eras] = await Promise.all([getPlaylistMonths(today), getSpotifyAuthStatus(), getEraPlaylists()]);
   const selected = pickMonth(m, months);
   const notice = authNotice(auth);
   // API existente: detalles de las creadas para portadas y fecha; de los
@@ -39,10 +39,17 @@ async function Playlists({ searchParams }: { searchParams: SearchParams }) {
   ])];
   const details = new Map(await Promise.all(needed.map(async (month) => [month, await getMonthlyObsession(month, today)] as const)));
   const calendar = months.map((month) => ({ ...month, hasData: month.frozen || !!details.get(month.month)?.tracks.length }));
-  const created = [...details.values()].filter((o) => o.playlist?.status === "complete" && o.playlist.url)
-    .sort((a, b) => b.playlist!.updated_at.localeCompare(a.playlist!.updated_at));
-  const completeCount = months.filter((month) => month.playlist_status === "complete").length;
-  const readyCount = calendar.filter((month) => month.hasData && month.playlist_status !== "complete").length;
+  // «Ya en tu Spotify»: mensuales y de eras juntas, la última guardada primero
+  const created: CreatedItem[] = [
+    ...[...details.values()].filter((o) => o.playlist?.status === "complete" && o.playlist.url)
+      .map((o) => ({ key: `m-${o.month}`, title: playlistName(o.month), tracks: o.tracks, url: o.playlist!.url!, updatedAt: o.playlist!.updated_at })),
+    ...eras.filter((e) => e.playlist?.status === "complete" && e.playlist.url)
+      .map((e) => ({ key: `e-${e.era_from}`, title: e.name, tracks: e.tracks, url: e.playlist!.url!, updatedAt: e.playlist!.updated_at })),
+  ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const completeCount = months.filter((month) => month.playlist_status === "complete").length
+    + eras.filter((e) => e.playlist?.status === "complete").length;
+  const readyCount = calendar.filter((month) => month.hasData && month.playlist_status !== "complete").length
+    + eras.filter((e) => e.tracks.length > 0 && e.playlist?.status !== "complete").length;
 
   return (
     <>
@@ -63,6 +70,7 @@ async function Playlists({ searchParams }: { searchParams: SearchParams }) {
           <p className="text-sm text-texto-2">Aún no hay meses con escuchas.</p>
         )}
       </section>
+      <EraPlaylists eras={eras} blocked={notice?.level === "error"} />
       <PlaylistSelections />
       <CreatedPlaylists playlists={created} />
       <p className="border-t border-divisor pt-4 text-xs leading-relaxed text-texto-2">

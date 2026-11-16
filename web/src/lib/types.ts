@@ -370,24 +370,25 @@ export type SongProblem = {
   reason: "sin_id" | "no_existe" | "no_disponible";
 };
 
-export type MonthlyObsession = {
-  month: string;
-  state: "congelado" | "en_curso" | "pendiente";
-  frozen_at: string | null;
-  freeze_at: string;                 // cuándo se congela (UTC)
-  tie: { cut_plays: number | null; tied_total: number | null; tied_in: number | null } | null;
-  tracks: {
-    rank: number;
-    track_key: number;
-    plays: number;
-    minutes: number;
-    last_played: string;
-    name: string;
-    artist_name: string;
-    album_name: string | null;
-    cover: string | null;
-    spotify_track_id: string | null;   // el de ahora (no se congela)
-  }[];
+/** Tipos de playlist que Sona sabe guardar (columna `kind` en la base). */
+export type PlaylistKind = "obsesiones_mensuales" | "eras";
+
+export type PlaylistTrack = {
+  rank: number;
+  track_key: number;
+  plays: number;
+  minutes: number;
+  last_played: string;
+  name: string;
+  artist_name: string;
+  album_name: string | null;
+  cover: string | null;
+  spotify_track_id: string | null;   // el de ahora (no se congela)
+};
+
+/** Lo común a cualquier playlist: su selección, lo guardado en Spotify y las peticiones. */
+export type PlaylistSelection = {
+  tracks: PlaylistTrack[];
   playlist: {
     status: PlaylistStatus;
     name: string;
@@ -402,6 +403,23 @@ export type MonthlyObsession = {
   } | null;
   last_check: { id: number; finished_at: string; result: { checked: number; problems: SongProblem[] } } | null;
   active_job: { id: number; action: "check" | "create"; status: "queued" | "running" } | null;
+};
+
+export type MonthlyObsession = PlaylistSelection & {
+  month: string;
+  state: "congelado" | "en_curso" | "pendiente";
+  frozen_at: string | null;
+  freeze_at: string;                 // cuándo se congela (UTC)
+  tie: { cut_plays: number | null; tied_total: number | null; tied_in: number | null } | null;
+};
+
+/** Playlist de una era de Viaje en el tiempo: sus 50 más escuchadas (nunca se congela). */
+export type EraPlaylist = PlaylistSelection & {
+  era_from: string;                  // "AAAA-MM-DD": identifica la era y su playlist
+  era_to: string | null;             // null: la era actual, aún abierta
+  era_name: string;                  // «Indie con Lorde» (el de Viaje en el tiempo)
+  is_open: boolean;
+  name: string;                      // nombre de la playlist: «2017-2019»
 };
 
 export type PlaylistJob = {

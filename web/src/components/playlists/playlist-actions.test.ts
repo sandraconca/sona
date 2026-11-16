@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import type { MonthlyObsession } from "@/lib/types";
-import { PlaylistActions } from "./playlist-actions";
+import { PlaylistActions, type PlaylistTarget } from "./playlist-actions";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/(app)/playlists/actions", () => ({
@@ -18,7 +18,8 @@ const current: MonthlyObsession = {
 };
 
 function render(o = current, blocked = false) {
-  return renderToStaticMarkup(createElement(PlaylistActions, { o, blocked }));
+  const target: PlaylistTarget = { kind: "obsesiones_mensuales", period: o.month, name: "octubre 2026", changing: o.state !== "congelado" };
+  return renderToStaticMarkup(createElement(PlaylistActions, { o, target, blocked }));
 }
 
 describe("guardar playlists antes y después del congelado", () => {

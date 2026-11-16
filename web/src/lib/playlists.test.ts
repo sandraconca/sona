@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { authNotice, madridDateTime, pickMonth, playlistAvailableDate, playlistDuration, playlistName, stateLine, tieText } from "./playlists";
+import { authNotice, eraSpan, madridDateTime, pickMonth, playlistAvailableDate, playlistDuration, playlistName, stateLine, tieText } from "./playlists";
 import type { PlaylistMonth } from "./types";
 
 const months: PlaylistMonth[] = [
@@ -15,6 +15,11 @@ describe("playlists", () => {
     expect(playlistDuration([{ plays: 5, minutes: 300 }])).toBe("1 h");
     expect(playlistDuration([{ plays: 2, minutes: 150 }])).toBe("1 h 15 min");
     expect(playlistDuration([{ plays: 0, minutes: 0 }])).toBe("0 min");
+  });
+
+  it("fechas de una era", () => {
+    expect(eraSpan("2017-07-01", "2019-06-30")).toBe("jul 2017 – jun 2019");
+    expect(eraSpan("2024-07-01", null)).toBe("jul 2024 – hoy");
   });
 
   it("el botón muestra la fecha de disponibilidad en Madrid", () => {

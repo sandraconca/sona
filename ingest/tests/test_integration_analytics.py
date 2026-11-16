@@ -492,6 +492,7 @@ class _FakeSpotify:
         self.calls = []
         self.existing = existing or []
         self.saved_items = []
+        self.created = []           # cuerpos de POST /me/playlists (nombre, descripción, privada)
 
     def get(self, path, **params):
         self.calls.append(("GET", path))
@@ -502,6 +503,7 @@ class _FakeSpotify:
     def send(self, method, path, body, retry=True):
         self.calls.append((method, path))
         if method == "POST":
+            self.created.append(body)
             return {"id": "pl1", "external_urls": {"spotify": "https://open.spotify.com/playlist/pl1"}}
         if self.fail_put:
             raise RuntimeError("Spotify caído")
@@ -666,3 +668,63 @@ def test_actualizacion_incompleta_exige_ok_y_conserva_la_playlist(db):
     assert ("POST", "/me/playlists") not in accepted.calls
     assert len(accepted.saved_items[0]) == 29
     assert one(db, "select playlist_id, tracks_expected, tracks_added from spotify_playlist_created") == ("pl1", 30, 29)
+
+
+# ---------------------------------------------------------------------
+# Playlists de tus eras (16/11/2026)
+# ---------------------------------------------------------------------
+
+def test_nombre_de_las_playlists_de_eras(db):
+    assert one(db, "select analytics.era_playlist_name('2017-07-01', '2019-06-30')")[0] == "2017-2019"
+    assert one(db, "select analytics.era_playlist_name('2024-01-01', '2024-12-31')")[0] == "2024"
+    # La era abierta llega hasta el año en curso
+    assert one(db, "select analytics.era_playlist_name('2017-07-01', null)")[0] == f"2017-{datetime.now(MAD).year}"
+
+
+def test_playlist_de_era_seleccion_guardado_y_actualizacion(db):
+    from sona_ingest.playlists import ERAS, create_playlist, load_era_selection, run_job
+
+    def plays(day, artist, n):
+        return [(f"{day} {10 + i}:00", artist, artist.lower(), None) for i in range(n)]
+    data = plays("2022-03-01", "Lorde", 3) + plays("2022-09-01", "Lorde", 3)
+    data += plays("2023-03-01", "Taylor Swift", 4) + plays("2023-09-01", "Taylor Swift", 4)
+    for day in ("2024-03-01", "2024-10-25"):
+        data += plays(day, "Charli xcx", 3) + plays(day, "Taylor Swift", 2) + plays(day, "Fred again..", 2)
+    data += plays("2025-09-01", "Lorde", 5) + plays("2026-03-01", "Lorde", 5)
+    load(db, data)
+    db.execute("insert into artist_macro_genre (artist_key, macro, source) "
+               "select artist_key, case when name = 'Lorde' then 'Indie y alternativa' else 'Pop' end, 'manual' from dim_artist")
+    db.execute("update dim_track set spotify_track_id = 'sp' || track_key")
+    refresh(db)
+
+    eras = rows(db, "select era_from, era_to, is_open, analytics.era_playlist_name(era_from, era_to) "
+                    "from analytics.era_list() order by era_from")
+    assert len(eras) >= 2 and eras[-1][2] is True and not any(e[2] for e in eras[:-1])
+    for era_from, era_to, _, name in eras[:-1]:
+        assert name == (str(era_from.year) if era_from.year == era_to.year else f"{era_from.year}-{era_to.year}")
+
+    # Selección: solo escuchas dentro de la era, ordenadas por escuchas
+    era_from, era_to = eras[-2][0], eras[-2][1]
+    songs = load_era_selection(db, era_from)
+    expected = rows(db, "select track_key, sum(plays) from analytics.mv_daily_track where local_date between %s and %s "
+                        "group by track_key order by 2 desc", era_from, era_to)
+    assert [s.rank for s in songs] == list(range(1, len(expected) + 1))
+    assert {s.track_key for s in songs} == {k for k, _ in expected} and songs[0].track_key == expected[0][0]
+
+    # Guardar: crea una privada con el nombre de los años; volver a guardar actualiza la misma
+    first = _FakeSpotify()
+    result = create_playlist(db, first, era_from, False, ERAS)
+    assert result["status"] == "complete" and result["updated"] is False
+    assert first.created[0]["name"] == eras[-2][3] and first.created[0]["public"] is False
+    assert first.saved_items == [[f"spotify:track:{s.spotify_id}" for s in songs]]
+    again = _FakeSpotify()
+    assert create_playlist(db, again, era_from, False, ERAS)["updated"] is True
+    assert ("POST", "/me/playlists") not in again.calls
+    assert rows(db, "select kind, period, name, status from spotify_playlist_created") ==         [("eras", era_from, eras[-2][3], "complete")]
+
+    # La petición de la web lleva el tipo: comprobar la era abierta usa sus canciones
+    open_from = eras[-1][0]
+    job = one(db, "insert into playlist_job (kind, period, action) values ('eras', %s, 'check') returning id", open_from)[0]
+    assert run_job(db, job, lambda _: _FakeSpotify())["status"] == "done"
+    checked = one(db, "select result ->> 'checked' from playlist_job where id = %s", job)[0]
+    assert int(checked) == len(load_era_selection(db, open_from)) > 0

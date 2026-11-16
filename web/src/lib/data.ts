@@ -50,6 +50,7 @@ import type {
   Microgenre,
   RiverRow,
   MonthlyObsession,
+  EraPlaylist,
   PlaylistMonth,
   SpotifyAuthStatus,
 } from "@/lib/types";
@@ -284,6 +285,10 @@ export async function getPlaylistMonths(today: string) {
 
 export async function getMonthlyObsession(month: string, today: string) {
   return rpc<MonthlyObsession>("api_monthly_obsession", { p_month: month, p_today: today });
+}
+
+export async function getEraPlaylists() {
+  return rpc<EraPlaylist[]>("api_era_playlists");
 }
 
 export async function getSpotifyAuthStatus() {

@@ -35,6 +35,12 @@ export function playlistName(month: string): string {
   return `${MONTHS[m - 1]} ${y}`;
 }
 
+/** Fechas de una era: «jul 2017 – jun 2019»; la abierta, «jul 2024 – hoy». */
+export function eraSpan(from: string, to: string | null): string {
+  const short = (d: string) => `${MONTHS_SHORT[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+  return `${short(from)} – ${to ? short(to) : "hoy"}`;
+}
+
 /** Mes elegido (?m=AAAA-MM) si existe; si no, el más reciente, incluido el actual. */
 export function pickMonth(m: string | undefined, months: PlaylistMonth[]): string | null {
   const wanted = m && /^\d{4}-\d{2}$/.test(m) ? `${m}-01` : null;
