@@ -37,7 +37,7 @@ describe("guardar playlists antes y después del congelado", () => {
   it("una playlist ya guardada ofrece guardar cambios y abrir su mismo enlace", () => {
     const html = render({ ...current, playlist: {
       status: "complete", playlist_id: "same-list", url: "https://open.spotify.com/playlist/same-list",
-      name: "Sona · Obsesiones de octubre 2026", tracks_expected: 1, tracks_added: 1, excluded: [],
+      name: "octubre 2026", tracks_expected: 1, tracks_added: 1, excluded: [],
       last_error: null, created_at: "2026-10-26T10:00:00Z", updated_at: "2026-10-27T10:00:00Z",
     } });
     expect(html.match(/<button[^>]*>Guardar cambios<\/button>/)?.[0]).not.toContain('disabled=""');

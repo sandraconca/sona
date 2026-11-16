@@ -22,7 +22,7 @@ describe("playlists", () => {
   });
 
   it("nombre en Spotify y mes elegido", () => {
-    expect(playlistName("2026-10-01")).toBe("Sona · Obsesiones de octubre 2026");
+    expect(playlistName("2026-10-01")).toBe("octubre 2026");
     expect(pickMonth(undefined, months)).toBe("2026-10-01");      // incluido el mes en curso
     expect(pickMonth("2026-10", months)).toBe("2026-10-01");
     expect(pickMonth("2030-01", months)).toBe("2026-10-01");

@@ -57,8 +57,12 @@ MADRID = ZoneInfo("Europe/Madrid")
 
 
 def playlist_name(month: date) -> str:
-    """«Sona · Obsesiones de octubre 2026» (decisión del 26/10)."""
-    return f"Sona · Obsesiones de {MONTHS[month.month - 1]} {month.year}"
+    """«octubre 2026»: formato «mes año» elegido por la propietaria (16/11/2026).
+
+    Solo se usa al crear la playlist (y para encontrar una creada a medias): a
+    las que ya existen se las sigue por su ID, aunque se renombren en Spotify.
+    """
+    return f"{MONTHS[month.month - 1]} {month.year}"
 
 
 def playlist_description(month: date) -> str:

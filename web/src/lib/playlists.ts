@@ -28,10 +28,11 @@ export function monthShort(month: string): string {
   return MONTHS_SHORT[Number(month.slice(5, 7)) - 1];
 }
 
-/** Nombre que tendrá en Spotify: «Sona · Obsesiones de octubre 2026». */
+/** Nombre de la playlist, en la web y al crearla en Spotify: «octubre 2026».
+ *  Formato «mes año» elegido por la propietaria (16/11/2026), el mismo que usa en Spotify. */
 export function playlistName(month: string): string {
   const [y, m] = month.split("-").map(Number);
-  return `Sona · Obsesiones de ${MONTHS[m - 1]} ${y}`;
+  return `${MONTHS[m - 1]} ${y}`;
 }
 
 /** Mes elegido (?m=AAAA-MM) si existe; si no, el más reciente, incluido el actual. */

@@ -11,7 +11,7 @@ import { ScrollRow } from "@/components/scroll-row";
 import { Bone, Loading } from "@/components/skeleton";
 import { TruncText } from "@/components/trunc-text";
 import { fmtInt } from "@/lib/format";
-import { madridDate, monthLabel, playlistDuration, tieText } from "@/lib/playlists";
+import { madridDate, playlistDuration, playlistName, tieText } from "@/lib/playlists";
 import type { MonthlyObsession } from "@/lib/types";
 
 const SECTION_TITLE = "text-[13px] font-semibold uppercase tracking-[0.06em] text-texto-2";
@@ -58,7 +58,7 @@ export function Obsesiones({ o, months, today, blocked }: {
         <div className="min-w-0 flex-1 basis-[calc(100%-108px)] md:basis-[260px]">
           <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-texto-2 md:text-xs">Mensual · tus 30 más escuchadas</p>
           <h3 id="mes-h" className="mt-1.5 text-[22px] font-extrabold leading-[1.1] tracking-[-0.03em] md:text-[28px]">
-            Obsesiones de {monthLabel(o.month)}
+            {playlistName(o.month)}
           </h3>
           <p className="mt-1.5 text-[13px] text-texto-2">
             {o.tracks.length} canciones · <span title="Duración aproximada, escuchando cada canción una sola vez">≈ {playlistDuration(o.tracks)}</span>
@@ -141,7 +141,7 @@ export function CreatedPlaylists({ playlists }: { playlists: MonthlyObsession[] 
                   className="flex w-[292px] items-center gap-3.5 rounded-[18px] bg-superficie p-3.5 text-texto no-underline hover:bg-elevado">
                   <PlaylistMosaic tracks={o.tracks} small />
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="text-sm font-semibold leading-snug">Obsesiones de {monthLabel(o.month)}</span>
+                    <span className="text-sm font-semibold leading-snug">{playlistName(o.month)}</span>
                     <span className="text-xs text-texto-2">Guardada el {madridDate(o.playlist!.updated_at)}</span>
                     <span className="text-xs font-semibold">Abrir en Spotify <span aria-hidden="true">↗</span><span className="sr-only"> (otra pestaña)</span></span>
                   </span>

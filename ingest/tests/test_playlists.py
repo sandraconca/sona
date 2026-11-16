@@ -26,7 +26,7 @@ class FakeSpotify:
 
 
 def test_nombre_y_descripcion():
-    assert playlist_name(date(2026, 10, 1)) == "Sona · Obsesiones de octubre 2026"
+    assert playlist_name(date(2026, 10, 1)) == "octubre 2026"
     assert playlist_description(date(2026, 10, 1)) == \
         "Tus 30 canciones más escuchadas de octubre de 2026 · creada por Sona"
 
