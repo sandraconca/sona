@@ -512,10 +512,14 @@ class _FakeSpotify:
 
 
 def _obsession_data(db):
-    """Septiembre de 2026: 32 canciones; las del final empatan a 1 escucha."""
+    """Septiembre de 2026: 32 canciones con 2 o más escuchas (las del final empatan
+    a 2) y 3 con una sola, que nunca entran (mínimo de 2 escuchas, 17/11/2026)."""
     data = [(f"2026-09-0{1 + i % 9} {10 + i % 10}:00", "A", "uno", None) for i in range(5)]
     data += [(f"2026-09-1{i % 9} 11:00", "B", "dos", None) for i in range(3)]
-    data += [(f"2026-09-20 {8 + i % 12:02d}:{i:02d}", f"Art{i}", f"t{i}", None) for i in range(30)]   # 30 con 1 escucha
+    data += [(f"2026-09-19 {8 + i % 12:02d}:{i:02d}", f"Art{i}", f"t{i}", None) for i in range(30)]
+    data += [(f"2026-09-20 {8 + i % 12:02d}:{i:02d}", f"Art{i}", f"t{i}", None) for i in range(30)]   # 30 con 2 escuchas
+    # Una sola escucha y más recientes que todas: a igualdad de reglas ganarían el desempate
+    data += [(f"2026-09-29 2{i}:00", "Suelta", f"una vez {i}", None) for i in range(3)]
     load(db, data)
     db.execute("update dim_track set spotify_track_id = 'sp' || track_key")
 
@@ -529,9 +533,32 @@ def test_obsesiones_congelado_orden_y_empate(db):
     sel = rows(db, "select o.rank, d.name, o.plays from monthly_obsession o join dim_track d using (track_key) "
                    "where month = '2026-09-01' order by rank")
     assert len(sel) == 30 and sel[0][1:] == ("uno", 5) and sel[1][1:] == ("dos", 3)
-    # 30 canciones empatadas a 1 escucha; entran 28 (las de escucha más reciente, a igualdad de minutos)
-    assert one(db, "select cut_plays, tied_total, tied_in from monthly_obsession_month") == (1, 30, 28)
+    # 30 canciones empatadas a 2 escuchas; entran 28 (las de escucha más reciente, a igualdad de minutos)
+    assert one(db, "select cut_plays, tied_total, tied_in from monthly_obsession_month") == (2, 30, 28)
     assert sel[2][1] == "t23"                     # la más reciente de las empatadas (20/09 19:23)
+    assert not any(name.startswith("una vez") for _, name, _ in sel)
+
+
+def test_obsesiones_minimo_dos_escuchas(db):
+    """Agosto de 2026: solo 2 canciones con 2 o más escuchas → la playlist tiene 2."""
+    from sona_ingest.playlists import create_playlist
+
+    data = [(f"2026-08-0{1 + i} 10:00", "A", "tres veces", None) for i in range(3)]
+    data += [(f"2026-08-1{i} 11:00", "B", "dos veces", None) for i in range(2)]
+    data += [(f"2026-08-2{i} 12:00", f"C{i}", f"una vez {i}", None) for i in range(5)]
+    load(db, data)
+    db.execute("update dim_track set spotify_track_id = 'sp' || track_key")
+    month = date(2026, 8, 1)
+    sel = rows(db, "select d.name, s.plays from analytics.monthly_selection(%s) s join dim_track d using (track_key) "
+                   "order by s.rank", month)
+    assert sel == [("tres veces", 3), ("dos veces", 2)]
+    assert one(db, "select count(*) from analytics.monthly_tie(%s)", month)[0] == 0      # sin puesto 30, sin empate
+    # Se congela con 2 canciones y la playlist se guarda con esas 2 (no hay que aceptar nada)
+    assert one(db, "select analytics.freeze_monthly_obsessions(%s)", local("2026-09-05 10:00"))[0] == 1
+    assert one(db, "select tracks, cut_plays from monthly_obsession_month where month = %s", month) == (2, None)
+    sp = _FakeSpotify()
+    assert create_playlist(db, sp, month, False)["tracks"] == 2
+    assert len(sp.saved_items[0]) == 2
 
 
 def test_playlist_falla_al_anadir_y_se_completa_la_misma(db):

@@ -56,7 +56,7 @@ export function Obsesiones({ o, months, today, blocked }: {
       <>
         <PlaylistMosaic tracks={o.tracks} />
         <div className="min-w-0 flex-1 basis-[calc(100%-108px)] md:basis-[260px]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-texto-2 md:text-xs">Mensual · tus 30 más escuchadas</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-texto-2 md:text-xs">Mensual · hasta 30, mín. 2 escuchas</p>
           <h3 id="mes-h" className="mt-1.5 text-[22px] font-extrabold leading-[1.1] tracking-[-0.03em] md:text-[28px]">
             {playlistName(o.month)}
           </h3>
@@ -78,10 +78,10 @@ export function Obsesiones({ o, months, today, blocked }: {
       </>
     }>
       <PlaylistSongs key={o.month} count={o.tracks.length}>
-        {o.tracks.length === 0 ? <p className="py-2 text-sm text-texto-2">Ese mes no tiene escuchas.</p> : (
+        {o.tracks.length === 0 ? <p className="py-2 text-sm text-texto-2">Ese mes no tiene canciones con al menos 2 escuchas.</p> : (
           <>
             <PlaylistTrackList tracks={o.tracks} cut={cut} />
-            <p className="mt-3 text-xs leading-relaxed text-texto-2">Cifra = escuchas en el mes.{tie ? ` ${tie}` : ""}</p>
+            <p className="mt-3 text-xs leading-relaxed text-texto-2">Cifra = escuchas en el mes. Solo entran las que han sonado al menos 2 veces.{tie ? ` ${tie}` : ""}</p>
           </>
         )}
       </PlaylistSongs>

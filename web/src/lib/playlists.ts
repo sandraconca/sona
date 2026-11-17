@@ -9,7 +9,7 @@
 import type { MonthlyObsession, PlaylistMonth, SongProblem, SpotifyAuthStatus } from "@/lib/types";
 
 export const KINDS = [
-  { key: "obsesiones_mensuales", period: "month", limit: 30, available: true, title: "Obsesiones mensuales", blurb: "Tus 30 canciones más escuchadas de cada mes." },
+  { key: "obsesiones_mensuales", period: "month", limit: 30, available: true, title: "Obsesiones mensuales", blurb: "Hasta 30 canciones de cada mes, con al menos 2 escuchas." },
   // Preparada para una futura lista anual; aún no se ofrece ni se calcula.
   { key: "obsesiones_anuales", period: "year", limit: 50, available: false, title: "Tu año en 50 canciones", blurb: "Tus 50 canciones más escuchadas de cada año." },
 ] as const;

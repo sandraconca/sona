@@ -5,7 +5,7 @@ deja una petición en ``playlist_job`` (función ``api_playlist_request``, que
 comprueba que es ella) y pg_net avisa a este servicio (``/api/playlist``,
 protegido con el mismo secreto que el cron). Aquí se atiende:
 
-* ``check``: comprueba en Spotify las 30 canciones seleccionadas del mes (una
+* ``check``: comprueba en Spotify las canciones seleccionadas del mes (una
   petición por canción: en Development Mode no hay consultas por lotes) y
   dice cuáles no tienen ID de Spotify, no existen o no se pueden reproducir en
   España.
@@ -25,8 +25,8 @@ protegido con el mismo secreto que el cron). Aquí se atiende:
 Los IDs de Spotify se leen de ``dim_track`` al crear (no se congelan): un ID
 que llegue más tarde se usa.
 
-Tipos (``kind``): ``obsesiones_mensuales`` (30 canciones del mes; ``period`` =
-día 1 del mes) y ``eras`` (16/11/2026: 50 canciones de una era de Viaje en el
+Tipos (``kind``): ``obsesiones_mensuales`` (hasta 30 canciones del mes con al
+menos 2 escuchas, 17/11/2026; ``period`` = día 1 del mes) y ``eras`` (16/11/2026: 50 canciones de una era de Viaje en el
 tiempo; ``period`` = inicio de la era; nombre con sus años, «2017-2019»; nunca
 se congela). El flujo de comprobar y guardar es el mismo para los dos.
 """
@@ -72,7 +72,9 @@ def playlist_name(month: date) -> str:
 
 
 def playlist_description(month: date) -> str:
-    return f"Tus 30 canciones más escuchadas de {MONTHS[month.month - 1]} de {month.year} · creada por Sona"
+    # Sin «30»: desde el 17/11/2026 solo entran las de al menos 2 escuchas y
+    # un mes puede quedarse con menos.
+    return f"Tus canciones más escuchadas de {MONTHS[month.month - 1]} de {month.year} · creada por Sona"
 
 
 @dataclass
