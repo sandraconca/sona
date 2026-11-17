@@ -133,6 +133,9 @@ def test_guardar_playlist_del_mes_actual_sin_congelar_y_reutilizar_peticion(auth
     today = auth.execute("select (now() at time zone 'Europe/Madrid')::date").fetchone()[0]
     month = today.replace(day=1)
     load(auth, [(f"{month} 10:00", "Actual", "Canción actual", None)])
+    # Con una sola escucha no entra en la playlist (mínimo de 2, 17/11/2026)
+    assert auth.execute("select count(*) from analytics.monthly_selection(%s)", (month,)).fetchone()[0] == 0
+    load(auth, [(f"{month} 10:05", "Actual", "Canción actual", None)])
     as_user(auth, OWNER)
     assert auth.execute("select count(*) from monthly_obsession_month where month = %s", (month,)).fetchone()[0] == 0
     job = auth.execute("select public.api_playlist_request(%s, 'create')", (month,)).fetchone()[0]
