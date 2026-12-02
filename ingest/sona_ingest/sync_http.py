@@ -20,15 +20,17 @@ def handle_sync(authorization: str | None) -> tuple[int, dict]:
         return 401, {"error": "No autorizado"}
 
     try:
-        env = require("LASTFM_API_KEY", "LASTFM_USER")
-        # Reintentos cortos: el cron volverá a intentar el rango pendiente.
-        # No se avanza el punto de carga hasta haber obtenido todas las páginas.
-        client = LastfmClient(env["LASTFM_API_KEY"], env["LASTFM_USER"],
-                              timeout=10, max_retries=2, deadline_seconds=100)
+        def lastfm_client() -> LastfmClient:
+            # Reintentos cortos: el cron volverá a intentar el rango pendiente.
+            # No se avanza el punto de carga hasta haber obtenido todas las páginas.
+            env = require("LASTFM_API_KEY", "LASTFM_USER")
+            return LastfmClient(env["LASTFM_API_KEY"], env["LASTFM_USER"],
+                                timeout=10, max_retries=2, deadline_seconds=100)
+
         with connect(db_url()) as conn:
             conn.execute("set statement_timeout = '80s'")
             conn.execute("set lock_timeout = '10s'")
-            result = run_sync(conn, client)
+            result = run_sync(conn, lastfm_client)
         return (409 if result["status"] == "busy" else 200), result
     except (Exception, SystemExit) as exc:
         # Las excepciones de conexión pueden contener la URL o la API key.

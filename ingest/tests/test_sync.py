@@ -40,6 +40,27 @@ def test_sin_escuchas_nuevas_confirma_actividad_sin_recalcular(scenario):
     assert states["sync_succeeded_at"]["at"]
 
 
+def test_con_spotify_como_fuente_no_toca_lastfm(monkeypatch, scenario):
+    conn, states, incremental, refresh, _ = scenario
+    states["listen_source"] = {"source": "spotify", "since": "2026-12-01T10:54:07+00:00"}
+    spotify = Mock(return_value=3)
+    monkeypatch.setattr(sync, "run_spotify_incremental", spotify)
+    lastfm = Mock(side_effect=AssertionError("no debe crear el cliente de Last.fm"))
+    assert sync.run_sync(conn, lastfm)["inserted"] == 3
+    spotify.assert_called_once()
+    incremental.assert_not_called()
+    refresh.assert_called_once_with(conn)
+
+
+def test_si_spotify_falla_no_se_declara_exito(monkeypatch, scenario):
+    conn, states, _, _, _ = scenario
+    states["listen_source"] = {"source": "spotify", "since": "2026-12-01T10:54:07+00:00"}
+    monkeypatch.setattr(sync, "run_spotify_incremental", Mock(side_effect=RuntimeError("caído")))
+    with pytest.raises(RuntimeError):
+        sync.run_sync(conn, Mock())
+    assert "sync_succeeded_at" not in states
+
+
 def test_refresca_antes_de_marcar_la_sincronizacion_completa(scenario):
     conn, states, incremental, refresh, _ = scenario
     incremental.return_value = 12

@@ -317,11 +317,11 @@ def vault_secret(conn: psycopg.Connection, name: str) -> str | None:
     return row[0] if row else None
 
 
-def spotify_from_server(conn: psycopg.Connection) -> SpotifyClient:
+def spotify_from_server(conn: psycopg.Connection, scope: str = REQUIRED_SCOPE) -> SpotifyClient:
     """Cliente con las claves de la app (entorno o Vault) y el refresh token de la base.
 
     Antes de llamar a Spotify comprueba que la autorización guardada incluye el
-    permiso de crear playlists privadas.
+    permiso ``scope`` (por defecto, el de crear playlists privadas).
     """
     from .enrich import make_spotify_client
 
@@ -330,6 +330,6 @@ def spotify_from_server(conn: psycopg.Connection) -> SpotifyClient:
     if not client_id or not client_secret:
         raise RuntimeError("Faltan las claves de la app de Spotify en el Vault (configure-spotify-vault).")
     scopes = (conn.execute("select scopes from spotify_token where id = 1").fetchone() or [None])[0] or ""
-    if REQUIRED_SCOPE not in scopes.split():
-        raise SpotifyFatalError("La autorización guardada no incluye el permiso de playlists.")
+    if scope not in scopes.split():
+        raise SpotifyFatalError(f"La autorización guardada no incluye el permiso {scope}.")
     return make_spotify_client(conn, client_id, client_secret, os.environ.get("SPOTIFY_REFRESH_TOKEN", ""))

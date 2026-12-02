@@ -46,6 +46,28 @@ escucha: espera al scrobble confirmado de Last.fm. No necesita credenciales de S
    `workflow_dispatch` para recuperaciones manuales. Si se repite una migración,
    no reducir el respaldo hasta verificar el nuevo reloj.
 
+## Fuente de las escuchas: Spotify (02/12/2026)
+
+Desde el 01/12/2026 Last.fm responde «error 33: Pro Required» a toda lectura. La propietaria decidió
+cargar las escuchas solo desde Spotify y vigilar si se pierde alguna.
+
+- **Interruptor:** `ingest_state.listen_source` = `{source: spotify, since: …}`. Se activa con
+  `python -m sona_ingest use-spotify`; el corte (`since`) es el último scrobble de Last.fm. No cambia el esquema.
+- **Cada 15 min:** últimas 50 escuchas (1 GET), emparejado con los scrobbles que ya existan y alta en
+  `fact_scrobble` de las posteriores al corte, enlazadas con `spotify_recent_play` en la misma transacción.
+- **Hora:** Spotify marca el final; se guarda el inicio estimado (final − duración).
+- **Pista:** mismo artista principal y título exactos → mismo ID de Spotify → pista nueva.
+- **Cuota:** 130 de los 590 GET diarios quedan reservados a las escuchas (96 sincronizaciones al día).
+- **Qué se puede perder:** canciones que no se terminan (Spotify suele omitirlas; Last.fm contaba desde la
+  mitad) y lo que quede fuera si entre dos capturas hay más de 50. En noviembre, hasta un 13 % de los
+  scrobbles no estaba en Spotify, capturando solo unas 2 veces al día.
+- **Vigilancia:** `python -m sona_ingest report-spotify` (por día, posibles huecos, esperas, errores y total).
+  El total se compara con «Scrobbles» del perfil de Last.fm: el 26/11/2026 coincidían (111.728). La comparación
+  vale mientras Spotify siga enviando scrobbles a Last.fm.
+- **Volver a Last.fm (Pro):** no basta con cambiar el interruptor. El incremental volvería a pedir 48 h y
+  duplicaría; hay que conciliar antes lo cargado desde Spotify. El código se niega mientras la fuente sea Spotify.
+- **Sin Last.fm quedan parados:** «Ahora suena», y los tags y oyentes de artistas nuevos (tareas pendientes).
+
 ## Comportamiento y fallos
 
 - La web consulta `/api/sync-status` cada minuto, solo con la pestaña visible.

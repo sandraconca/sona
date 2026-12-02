@@ -47,7 +47,7 @@ def test_ciclo_completo(db):
 
     new, fresh = recent.capture(db, client, lambda: used.append(1))
     assert new == 1 and used == [1] and "sp1" in fresh
-    assert client.calls[0] == ("/me/player/recently-played", {"limit": 50})   # sin cursor la primera vez
+    assert client.calls[0] == ("/me/player/recently-played", {"limit": 50})   # siempre sin cursor
     assert db.execute("select items, new_items, full_page from spotify_recent_run").fetchone() == (1, 1, False)
 
     cal = recent.calibrate(db)
@@ -62,9 +62,9 @@ def test_ciclo_completo(db):
     assert db.execute("select spotify_track_id, spotify_id_source, duration_ms from dim_track").fetchone() == \
         ("sp1", "recently_played", 200_000)
 
-    # Segunda llamada: usa el cursor y no duplica
+    # Segunda llamada: pide siempre las 50 (sin cursor) y no duplica
     new2, _ = recent.capture(db, client, lambda: None)
-    assert new2 == 0 and "after" in client.calls[1][1]
+    assert new2 == 0 and client.calls[1][1] == {"limit": 50}
     assert recent.coverage(db, start - timedelta(minutes=1))["emparejados"] == 1
 
 

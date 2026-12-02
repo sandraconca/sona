@@ -35,7 +35,8 @@ Todo debe caber en capas gratuitas. Si algo implica coste, avísame antes.
 visible, refresca las métricas cuando cambian y avisa tras 30 min sin sincronizar.
 El endpoint de ingesta está en un segundo proyecto Vercel (`sona-ingest`, raíz
 `ingest`); la web sigue en `sona` (raíz `web`). Secretos del endpoint:
-`LASTFM_API_KEY`, `LASTFM_USER`, `SUPABASE_DB_URL`, `CRON_SECRET`; sin Spotify.
+`SUPABASE_DB_URL`, `CRON_SECRET` (y `LASTFM_API_KEY`, `LASTFM_USER`, sin uso desde el
+02/12/2026). Las claves de Spotify las lee del Vault.
 
 ## Estructura del repo (propuesta)
 
@@ -57,7 +58,8 @@ sona/
 
 ## Fuentes de datos: lo imprescindible
 
-- **Last.fm = fuente de verdad de las escuchas.** Llevo años scrobbleando desde Spotify. `user.getRecentTracks` (200 por página, filtros `from`/`to` en UTC) sirve para el backfill completo y la carga incremental. Respetar el rate limit (pausas entre páginas, reintentos con backoff). Tags (`artist.getTopTags`, `track.getTopTags`) para géneros; `*.getInfo` para oyentes globales y portadas de álbum.
+- **Escuchas nuevas = Spotify (02/12/2026).** Desde el 01/12/2026 la API de Last.fm exige Pro (error 33). El histórico hasta el 01/12/2026 10:54 UTC es de Last.fm; después, las escuchas salen de `recently-played` de Spotify cada 15 min (`ingest_state.listen_source`, `spotify_listens.py`). Sin vuelta automática a Last.fm (duplicaría). Vigilancia: `python -m sona_ingest report-spotify`. Detalle: `docs/sincronizacion.md`.
+- **Last.fm = fuente de las escuchas hasta el 01/12/2026** (lo que sigue describe esa etapa). Llevo años scrobbleando desde Spotify. `user.getRecentTracks` (200 por página, filtros `from`/`to` en UTC) sirve para el backfill completo y la carga incremental. Respetar el rate limit (pausas entre páginas, reintentos con backoff). Tags (`artist.getTopTags`, `track.getTopTags`) para géneros; `*.getInfo` para oyentes globales y portadas de álbum.
 - **Spotify Web API = enriquecimiento** (IDs, imágenes de artista, portadas, fecha de lanzamiento, duración, géneros). App en Development Mode desde 2026:
   - Sin endpoints batch: cada pista / artista / álbum se pide uno a uno → caché en base de datos y nunca volver a pedir lo que ya tenemos.
   - Sin `popularity`, `followers` ni `label`. Search devuelve máximo 10 resultados.
@@ -76,7 +78,7 @@ sona/
 - Carga idempotente: clave única (timestamp + pista) y `ON CONFLICT DO NOTHING`; poder reejecutar sin duplicar.
 - Normalizar nombres para el matching Last.fm ↔ Spotify ("feat.", "Remastered", "- Live"…) y tabla de correcciones manuales.
 - Guardar URLs de imágenes, nunca las imágenes.
-- Recuento de escuchas = scrobbles de Last.fm. Minutos = duración de pista (estimación) salvo que exista `ms_played`.
+- Recuento de escuchas = scrobbles de Last.fm hasta el 01/12/2026 y escuchas de Spotify después. Minutos = duración de pista (estimación) salvo que exista `ms_played`.
 
 ## Secretos
 

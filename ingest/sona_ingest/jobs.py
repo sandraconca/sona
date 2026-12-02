@@ -11,6 +11,7 @@ import psycopg
 from .db import finish_run, get_state, set_state, start_run
 from .lastfm import LastfmClient, Scrobble
 from .load import load_scrobbles
+from .spotify_listens import spotify_since
 
 log = logging.getLogger(__name__)
 
@@ -157,6 +158,9 @@ def run_incremental(conn: psycopg.Connection, client: LastfmClient) -> int:
     if not backfill or not backfill.get("completed_at"):
         log.warning("El backfill no está completo todavía: el incremental no hace nada.")
         return 0
+    if spotify_since(conn) is not None:
+        # Cargar Last.fm encima duplicaría: sus horas difieren de las de Spotify
+        raise RuntimeError("La fuente activa es Spotify: el incremental de Last.fm está desactivado.")
 
     last = conn.execute("select max(played_at_utc) from fact_scrobble").fetchone()[0]
     start = (last or _parse(backfill["until"])) - LOOKBACK

@@ -5,7 +5,9 @@ Comandos:
   backfill        carga todo el historial de Last.fm (reanudable); al acabar
                   ejecuta un incremental y compara totales con Last.fm
   incremental     carga lo nuevo desde el último scrobble guardado
-  sync            carga escuchas y actualiza estadísticas, sin Spotify
+  sync            carga escuchas (Spotify o Last.fm) y actualiza estadísticas
+  use-spotify     las escuchas pasan a salir de Spotify (corte: último scrobble)
+  report-spotify  vigilancia: escuchas por día, posibles huecos y total desde el corte
   check           compara el total cargado con el playcount de Last.fm
   spotify-auth    obtiene el refresh token de Spotify y lo guarda en .env (una vez, en local)
   enrich          enriquecimiento progresivo (Spotify y/o tags de Last.fm)
@@ -59,7 +61,7 @@ COMMANDS = ["migrate", "backfill", "incremental", "sync", "check", "spotify-auth
             "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
             "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history", "apply-history",
             "refresh-analytics", "bench-analytics", "maintenance", "compact-analytics", "compact-baseline", "configure-spotify-vault", "freeze-obsessions",
-            "derive-image-sizes", "recent-played", "report-recent"]
+            "derive-image-sizes", "recent-played", "report-recent", "use-spotify", "report-spotify"]
 
 
 def _fmt(n: int) -> str:
@@ -117,6 +119,8 @@ def _enrich(conn, args) -> int:
     from .enrich import Limits, TooManyErrors, make_spotify_client, run_lastfm, run_spotify
     from .spotify import SpotifyAuthError, SpotifyFatalError
 
+    from .spotify_listens import spotify_since
+
     exit_code = 0
 
     if args.source in ("spotify", "all"):
@@ -142,7 +146,10 @@ def _enrich(conn, args) -> int:
                     log.error("Spotify se ha parado: %s", exc)
                     exit_code = 1
 
-    if args.source in ("lastfm", "all"):
+    if args.source == "all" and spotify_since(conn) is not None:
+        # Last.fm responde «Pro Required»: sus tareas quedan pendientes, sin gastar reintentos
+        log.info("Last.fm: sin acceso a su API; los tags de artistas nuevos quedan pendientes.")
+    elif args.source in ("lastfm", "all"):
         with ingest_lock(conn, ENRICH_LASTFM_LOCK_ID) as got:
             if not got:
                 log.warning("Ya hay un enriquecimiento de Last.fm en marcha. Me lo salto.")
@@ -202,9 +209,31 @@ def main(argv: list[str] | None = None) -> int:
     with connect(db_url()) as conn:
         if args.command == "sync":
             from .sync import run_sync
-            result = run_sync(conn, _lastfm_client())
+            result = run_sync(conn, _lastfm_client)
             log.info("Sincronización: %s", result)
             return 0 if result["status"] == "ok" else 1
+
+        if args.command == "use-spotify":
+            from .spotify_listens import use_spotify
+            with ingest_lock(conn) as got:
+                if not got:
+                    log.warning("Hay una ingesta en marcha: inténtalo de nuevo en un minuto.")
+                    return 1
+                log.info("Las escuchas salen de Spotify desde %s (UTC).", use_spotify(conn).isoformat())
+            return 0
+
+        if args.command == "report-spotify":
+            from .spotify_listens import report
+            r = report(conn)
+            log.info("Escuchas desde Spotify a partir de %s (UTC):", r["since"].strftime("%d/%m/%Y %H:%M"))
+            for day, n in r["por_dia"]:
+                log.info("  %s  %s", day.strftime("%d/%m/%Y"), _fmt(n))
+            log.info("Capturas: %s · posibles huecos (50 nuevas de golpe): %s · mayor espera: %s · errores: %s",
+                     _fmt(r["capturas"]), r["posibles_huecos"], r["mayor_espera"], r["errores"])
+            log.info("Capturadas sin cargar: %s", r["sin_cargar"])
+            log.info("Total en Sona: %s. Compáralo con «Scrobbles» de tu perfil de Last.fm "
+                     "(el 26/11/2026 coincidían: 111.728).", _fmt(r["total"]))
+            return 0
 
         if args.command == "migrate":
             applied = migrate(conn)

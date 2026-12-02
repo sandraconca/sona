@@ -3,11 +3,13 @@
 Sustituye al historial ampliado desde el 21/10/2026. En cada ejecución del
 enriquecimiento (antes de las búsquedas):
 
-1. ``capture``: pide las últimas escuchas (máx. 50) posteriores al último
-   cursor guardado y las guarda en ``spotify_recent_play`` (hora, ID de
-   pista, contexto desde el que sonó). Cuesta 1 GET del presupuesto diario.
-   Cada llamada deja una fila en ``spotify_recent_run``; si llegan las 50
-   completas puede haber un hueco (escuchas que ya no devuelve Spotify).
+1. ``capture``: pide las últimas 50 escuchas y guarda las nuevas en
+   ``spotify_recent_play`` (hora, ID de pista, contexto desde el que sonó).
+   Cuesta 1 GET del presupuesto diario. Desde el 02/12/2026 se piden siempre
+   las 50, sin cursor: Spotify puede publicar una escucha con horas de retraso
+   y, con cursor, las que llegaran tarde se perderían. Cada llamada deja una
+   fila en ``spotify_recent_run``; si las 50 son nuevas (ninguna conocida)
+   puede haber un hueco (escuchas que ya no devuelve Spotify).
 
 2. ``calibrate``: Last.fm marca cada scrobble con la hora de INICIO de la
    canción. No está claro si el played_at de Spotify es el inicio o el
@@ -48,7 +50,6 @@ from .spotify import SpTrack, parse_track
 log = logging.getLogger(__name__)
 
 PAGE = 50
-CURSOR_KEY = "spotify_recent_cursor"
 CALIBRATION_KEY = "spotify_recent_calibration"
 MIN_CALIBRATION = 20          # escuchas mínimas para fiarse de la calibración
 CALIBRATION_WINDOW_S = 900    # para calibrar: el scrobble de la misma canción a ±15 min
@@ -99,16 +100,11 @@ def choose_mode(diffs_start: list[float], diffs_end: list[float]) -> str:
 # ---------------------------------------------------------------------
 
 def capture(conn: psycopg.Connection, client, consume_get) -> tuple[int, dict[str, SpTrack]]:
-    """Pide las últimas escuchas y las guarda. consume_get() descuenta 1 GET
-    del presupuesto (lanza BudgetExhausted si no queda). Devuelve cuántas
+    """Pide las últimas 50 escuchas y guarda las nuevas. consume_get() descuenta
+    1 GET del presupuesto (lanza BudgetExhausted si no queda). Devuelve cuántas
     escuchas nuevas había y las pistas completas recibidas, por ID."""
-    cursor = get_state(conn, CURSOR_KEY) or {}
-    after_ms = cursor.get("after_ms")
     consume_get()
-    params: dict[str, Any] = {"limit": PAGE}
-    if after_ms:
-        params["after"] = after_ms
-    plays = parse_recently_played(client.get("/me/player/recently-played", **params))
+    plays = parse_recently_played(client.get("/me/player/recently-played", limit=PAGE))
 
     new = 0
     with conn.transaction():
@@ -123,19 +119,14 @@ def capture(conn: psycopg.Connection, client, consume_get) -> tuple[int, dict[st
                 (p.played_at, p.track.id, p.track.duration_ms, norm_match(p.track.name),
                  norm_match(p.track.artists[0].name) if p.track.artists else None, p.context_type, p.context_uri),
             ).rowcount
-        full = len(plays) >= PAGE
+        # Si alguna de las 50 ya era conocida, no hay hueco con la captura anterior
+        full = len(plays) >= PAGE and new == len(plays)
         conn.execute(
-            "insert into spotify_recent_run (items, new_items, full_page, after_cursor) values (%s, %s, %s, %s)",
-            (len(plays), new, full,
-             datetime.fromtimestamp(after_ms / 1000, UTC) if after_ms else None),
+            "insert into spotify_recent_run (items, new_items, full_page) values (%s, %s, %s)",
+            (len(plays), new, full),
         )
-        # Cursor = la escucha más reciente recibida (sirve tanto si Spotify
-        # devuelve las 50 más antiguas tras el cursor como las 50 más recientes)
-        if plays:
-            newest = max(p.played_at for p in plays)
-            set_state(conn, CURSOR_KEY, {"after_ms": int(newest.timestamp() * 1000)})
     if full:
-        log.warning("Spotify · recently-played: llegaron las %d completas: puede haber un hueco desde la "
+        log.warning("Spotify · recently-played: las %d son nuevas: puede haber un hueco desde la "
                     "ejecución anterior (el cron no pasa con la frecuencia suficiente).", PAGE)
     log.info("Spotify · recently-played: %d escuchas, %d nuevas.", len(plays), new)
     return new, {p.track.id: p.track for p in plays}
@@ -147,7 +138,12 @@ def capture(conn: psycopg.Connection, client, consume_get) -> tuple[int, dict[st
 
 def calibrate(conn: psycopg.Connection) -> dict[str, Any]:
     """¿played_at es el inicio o el final? Se decide con los datos y se
-    guarda en ingest_state (con las medianas, para poder revisarlo)."""
+    guarda en ingest_state (con las medianas, para poder revisarlo).
+
+    Solo con escuchas anteriores al corte con Last.fm: después, los scrobbles
+    salen de la propia captura y la calibración se confirmaría a sí misma."""
+    from .spotify_listens import spotify_since
+    since = spotify_since(conn)
     rows = conn.execute(
         """
         select r.played_at_utc, r.duration_ms,
@@ -161,8 +157,9 @@ def calibrate(conn: psycopg.Connection) -> dict[str, Any]:
                  limit 1)
           from spotify_recent_play r
          where r.duration_ms is not null
+           and (%(since)s::timestamptz is null or r.played_at_utc <= %(since)s)
         """,
-        {"w": CALIBRATION_WINDOW_S},
+        {"w": CALIBRATION_WINDOW_S, "since": since},
     ).fetchall()
     d_start, d_end = [], []
     for played_at, duration_ms, scrobbled in rows:

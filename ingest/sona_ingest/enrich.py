@@ -9,7 +9,7 @@ Ideas clave:
     - búsquedas (/search): ~700 → usamos 690, con el 10 % reservado a pistas
       escuchadas en los últimos 14 días;
     - GET (/tracks/{id}, /artists/{id} y recently-played, cuota común): ~600 → usamos 590,
-      con 10 reservados a recently-played.
+      con 130 reservados a recently-played (la sincronización lo pide cada 15 min).
   Un 429 de un tipo agota solo su presupuesto; el otro sigue.
 * **Orden** de gasto en cada ejecución:
     1-4. Pistas SIN ID (las nuevas del incremental): búsqueda por nombre.
@@ -71,7 +71,7 @@ SPOTIFY_QUOTA_KEY = "spotify_cuota_observada"
 SEARCH_BUDGET_KEY = "spotify_busquedas"
 SEARCH_DAILY_LIMIT = 690              # Spotify corta a las ~700 por ventana de 24 h
 SEARCH_RESERVE = 69                   # 10 % reservado a pistas recientes
-GET_RESERVE = 10                      # GET reservados a recently-played (1 por ejecución del cron)
+GET_RESERVE = 130                     # GET reservados a las escuchas: 96 sincronizaciones al día + margen
 SEARCH_WINDOW = timedelta(hours=24)
 # Presupuesto de GET (/tracks/{id} + /artists/{id}): {"window_start": ..., "used": n}
 GET_BUDGET_KEY = "spotify_gets"
