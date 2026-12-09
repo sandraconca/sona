@@ -50,6 +50,19 @@ def test_la_duena_puede_leer(auth):
     assert "analytics_refreshed_at" in auth.execute("select public.api_updated_at()").fetchone()[0]
 
 
+def test_aviso_de_listenbrainz_solo_si_es_la_fuente(auth):
+    as_user(auth, OWNER)
+    upd = lambda: auth.execute("select public.api_updated_at()").fetchone()[0]["source_alert"]  # noqa: E731
+    assert upd() is None
+    auth.execute("insert into ingest_state (key, value) values ('listen_source_health', "
+                 "'{\"alert\": true, \"last_listen_at\": \"2026-12-09T09:51:22+00:00\", \"spotify_after\": 4}')")
+    assert upd() is None                                   # la fuente aún no es ListenBrainz
+    auth.execute("insert into ingest_state (key, value) values ('listen_source', '{\"source\": \"listenbrainz\"}')")
+    assert upd() == {"last_listen_at": "2026-12-09T09:51:22+00:00", "spotify_plays": 4}
+    auth.execute("update ingest_state set value = value || '{\"alert\": false}' where key = 'listen_source_health'")
+    assert upd() is None
+
+
 def test_todas_las_api_responden(auth):
     """Cada api_* se ejecuta con search_path vacío: una tabla sin esquema en
     alguna función de analytics falla aquí (pasó con api_obsession)."""

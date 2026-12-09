@@ -35,18 +35,18 @@ from .db import finish_run, get_state, set_state, start_run
 from .lastfm import Scrobble
 from .load import load_scrobbles
 from .normalize import norm_safe
+from .sources import SOURCE_KEY, SPOTIFY, source_state
 from .spotify import SpotifyBlocked, SpotifyError, SpotifyFatalError, SpTrack, parse_track
 
 log = logging.getLogger(__name__)
 
-SOURCE_KEY = "listen_source"
 READ_SCOPE = "user-read-recently-played"
 
 
 def spotify_since(conn: psycopg.Connection) -> datetime | None:
     """Desde cuándo las escuchas salen de Spotify; None = la fuente es Last.fm."""
-    state = get_state(conn, SOURCE_KEY) or {}
-    return datetime.fromisoformat(state["since"]) if state.get("source") == "spotify" else None
+    state = source_state(conn)
+    return datetime.fromisoformat(state["since"]) if state.get("source") == SPOTIFY else None
 
 
 def use_spotify(conn: psycopg.Connection) -> datetime:

@@ -5,7 +5,10 @@ Comandos:
   backfill        carga todo el historial de Last.fm (reanudable); al acabar
                   ejecuta un incremental y compara totales con Last.fm
   incremental     carga lo nuevo desde el último scrobble guardado
-  sync            carga escuchas (Spotify o Last.fm) y actualiza estadísticas
+  sync            carga escuchas (ListenBrainz, Spotify o Last.fm) y actualiza estadísticas
+  use-listenbrainz  las escuchas salen de ListenBrainz (--user …): sin --apply solo simula;
+                  con --apply copia en data/copias/ las posteriores al corte y las sustituye
+  report-listens  vigilancia con ListenBrainz: escuchas por día, retraso y lo que solo vio Spotify
   use-spotify     las escuchas pasan a salir de Spotify (corte: último scrobble)
   report-spotify  vigilancia: escuchas por día, posibles huecos y total desde el corte
   check           compara el total cargado con el playcount de Last.fm
@@ -47,6 +50,7 @@ Comandos:
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import logging
 import sys
 
@@ -61,7 +65,8 @@ COMMANDS = ["migrate", "backfill", "incremental", "sync", "check", "spotify-auth
             "enrich", "rebuild-genres", "report-tags", "status", "spotify-pause", "spotify-resume",
             "load-corrections", "renormalize", "report-macros", "load-history", "match-history", "report-history", "apply-history",
             "refresh-analytics", "bench-analytics", "maintenance", "compact-analytics", "compact-baseline", "configure-spotify-vault", "freeze-obsessions",
-            "derive-image-sizes", "recent-played", "report-recent", "use-spotify", "report-spotify"]
+            "derive-image-sizes", "recent-played", "report-recent", "use-spotify", "report-spotify",
+            "use-listenbrainz", "report-listens"]
 
 
 def _fmt(n: int) -> str:
@@ -113,13 +118,76 @@ def _print_status(conn) -> None:
             log.info("%s de Spotify: ventana nueva (%d disponibles).", label, limit)
 
 
+def _madrid(dt) -> str:
+    from zoneinfo import ZoneInfo
+    return dt.astimezone(ZoneInfo("Europe/Madrid")).strftime("%d/%m %H:%M") if dt else "—"
+
+
+def _use_listenbrainz(conn, args) -> int:
+    from datetime import UTC, datetime
+
+    from .analytics import refresh
+    from .listenbrainz import ListenBrainzClient, switch
+    from .sources import source_state
+
+    user = args.user or source_state(conn).get("user")
+    if not user:
+        log.error("Indica el usuario: use-listenbrainz --user <usuario>")
+        return 1
+    with ingest_lock(conn) as got:
+        if not got:
+            log.warning("Hay una ingesta en marcha: inténtalo de nuevo en un minuto.")
+            return 1
+        path = REPO_ROOT / "data" / "copias" / f"escuchas-antes-de-listenbrainz-{datetime.now(UTC):%Y%m%dT%H%M}.json"
+        st = switch(conn, ListenBrainzClient(user), args.apply, path if args.apply else None)
+        log.info("%s · corte %s (hora de Madrid)", "CAMBIO HECHO" if args.apply else "SIMULACIÓN (no cambia nada)",
+                 _madrid(st["since"]))
+        log.info("  Escuchas posteriores al corte que salen : %s", _fmt(st["borradas"]))
+        log.info("  Escuchas de ListenBrainz que entran     : %s (de %s a %s; %d ignoradas)", _fmt(st["cargadas"]),
+                 _madrid(st["primera"]), _madrid(st["ultima"]), st["ignoradas"])
+        log.info("  Nuevas: %d artistas, %d álbumes, %d pistas", st["nuevas"]["artistas"], st["nuevas"]["albumes"],
+                 st["nuevas"]["pistas"])
+        for name in st["pistas_sin_escuchas"]:
+            log.info("  Pista que se queda sin escuchas: %s", name)
+        if args.apply:
+            log.info("  Copia de lo sustituido (%d escuchas): %s", st["copia"], path)
+            refresh(conn)
+            log.info("Estadísticas recalculadas.")
+    return 0
+
+
+def _report_listens(conn) -> None:
+    from .listenbrainz import report
+
+    r = report(conn)
+    state, health = r["state"] or {}, r["health"] or {}
+    log.info("Escuchas desde ListenBrainz a partir de %s (hora de Madrid):", _madrid(r["since"]))
+    for day, n in r["por_dia"]:
+        log.info("  %s  %s", day.strftime("%d/%m/%Y"), _fmt(n))
+    latest = state.get("latest_listen_at")
+    log.info("Última escucha recibida: %s · última lectura: %s",
+             _madrid(datetime.fromisoformat(latest)) if latest else "—",
+             _madrid(datetime.fromisoformat(state["last_run_at"])) if state.get("last_run_at") else "—")
+    log.info("Lecturas: %s · con error: %s%s", _fmt(r["ejecuciones"]), r["errores"],
+             f" (la última, {_madrid(r['ultimo_error'][0])}: {r['ultimo_error'][1]})" if r["ultimo_error"] else "")
+    log.info("Aviso de retraso: %s · Spotify (reserva): %s",
+             "ACTIVO" if health.get("alert") else "no", health.get("spotify") or "—")
+    log.info("Spotify ha capturado %s escuchas desde el corte; %s coinciden con ListenBrainz.",
+             _fmt(r["spotify"]), _fmt(r["spotify_emparejadas"]))
+    if r["solo_spotify"]:
+        log.info("Solo en Spotify (escuchas cortas que Last.fm no cuenta, o pérdidas):")
+        for start, name in r["solo_spotify"][-30:]:
+            log.info("  %s  %s", _madrid(start), name)
+    log.info("Total en Sona: %s", _fmt(r["total"]))
+
+
 def _enrich(conn, args) -> int:
     """Devuelve 0 si todo fue bien, 1 si alguna fuente se paró por un error general.
     Si falla una fuente, la otra se ejecuta igualmente."""
     from .enrich import Limits, TooManyErrors, make_spotify_client, run_lastfm, run_spotify
     from .spotify import SpotifyAuthError, SpotifyFatalError
 
-    from .spotify_listens import spotify_since
+    from .sources import LASTFM, current_source
 
     exit_code = 0
 
@@ -146,7 +214,7 @@ def _enrich(conn, args) -> int:
                     log.error("Spotify se ha parado: %s", exc)
                     exit_code = 1
 
-    if args.source == "all" and spotify_since(conn) is not None:
+    if args.source == "all" and current_source(conn) != LASTFM:
         # Last.fm responde «Pro Required»: sus tareas quedan pendientes, sin gastar reintentos
         log.info("Last.fm: sin acceso a su API; los tags de artistas nuevos quedan pendientes.")
     elif args.source in ("lastfm", "all"):
@@ -188,7 +256,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--since", default="2026-10-24", help="report-recent: desde qué día (hora de Madrid)")
     parser.add_argument("--views", default=None,
                         help="compact-analytics: vistas separadas por comas (por defecto, todas las de analytics)")
-    parser.add_argument("--apply", action="store_true", help="compact-analytics: compactar de verdad (si no, solo estima)")
+    parser.add_argument("--apply", action="store_true",
+                        help="compact-analytics / use-listenbrainz: hacerlo de verdad (si no, solo estima)")
+    parser.add_argument("--user", default=None, help="use-listenbrainz: usuario de ListenBrainz")
     parser.add_argument("--backup-checked", action="store_true",
                         help="compact-analytics --apply: confirmo que hay una copia reciente comprobada")
     args = parser.parse_args(argv)
@@ -220,6 +290,13 @@ def main(argv: list[str] | None = None) -> int:
                     log.warning("Hay una ingesta en marcha: inténtalo de nuevo en un minuto.")
                     return 1
                 log.info("Las escuchas salen de Spotify desde %s (UTC).", use_spotify(conn).isoformat())
+            return 0
+
+        if args.command == "use-listenbrainz":
+            return _use_listenbrainz(conn, args)
+
+        if args.command == "report-listens":
+            _report_listens(conn)
             return 0
 
         if args.command == "report-spotify":

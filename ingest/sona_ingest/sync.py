@@ -1,4 +1,4 @@
-"""Sincronización frecuente: escuchas (Spotify o Last.fm) y estadísticas."""
+"""Sincronización frecuente: escuchas (ListenBrainz, Spotify o Last.fm) y estadísticas."""
 
 import logging
 from collections.abc import Callable
@@ -9,7 +9,8 @@ import psycopg
 from .analytics import refresh
 from .db import get_state, ingest_lock, set_state
 from .jobs import BACKFILL_KEY, run_incremental
-from .spotify_listens import SOURCE_KEY, run_spotify_incremental, spotify_client
+from .sources import LISTENBRAINZ, SOURCE_KEY, SPOTIFY
+from .spotify_listens import run_spotify_incremental, spotify_client
 
 log = logging.getLogger(__name__)
 
@@ -38,8 +39,9 @@ def run_sync(conn: psycopg.Connection, lastfm_client: Callable) -> dict:
     Una ejecución sin escuchas nuevas no rehace las 21 vistas.
 
     La fuente la decide ``ingest_state.listen_source`` (Last.fm si no existe).
-    ``lastfm_client`` crea su cliente solo si hace falta: con Spotify como fuente
-    no se necesitan las claves de Last.fm.
+    ``lastfm_client`` crea su cliente solo si hace falta: con otra fuente no se
+    necesitan las claves de Last.fm. Con ListenBrainz, Spotify hace de reserva
+    (captura y aviso) aunque ListenBrainz falle.
     """
     with ingest_lock(conn) as got:
         if not got:
@@ -47,7 +49,14 @@ def run_sync(conn: psycopg.Connection, lastfm_client: Callable) -> dict:
         if not (get_state(conn, BACKFILL_KEY) or {}).get("completed_at"):
             raise RuntimeError("El backfill debe completarse antes de activar el cron.")
 
-        if (get_state(conn, SOURCE_KEY) or {}).get("source") == "spotify":
+        source = (get_state(conn, SOURCE_KEY) or {}).get("source")
+        if source == LISTENBRAINZ:
+            from .listenbrainz import check_backup, listenbrainz_client, run_listenbrainz_incremental
+            try:
+                inserted = run_listenbrainz_incremental(conn, listenbrainz_client(conn))
+            finally:
+                check_backup(conn, spotify_client)
+        elif source == SPOTIFY:
             inserted = run_spotify_incremental(conn, spotify_client)
         else:
             inserted = run_incremental(conn, lastfm_client())

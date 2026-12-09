@@ -125,3 +125,23 @@ def test_error_de_conexion_no_expone_credenciales(monkeypatch, caplog):
     code, body = sync_http.handle_sync("Bearer secreto")
     assert code == 503
     assert "clave-privada" not in str(body) + caplog.text
+
+
+def test_con_listenbrainz_spotify_hace_de_reserva_aunque_falle(monkeypatch, scenario):
+    from sona_ingest import listenbrainz
+    conn, states, incremental, _, _ = scenario
+    states["listen_source"] = {"source": "listenbrainz", "since": "2026-12-01T10:54:07+00:00", "user": "u"}
+    backup = Mock()
+    monkeypatch.setattr(listenbrainz, "listenbrainz_client", Mock())
+    monkeypatch.setattr(listenbrainz, "check_backup", backup)
+    monkeypatch.setattr(listenbrainz, "run_listenbrainz_incremental", Mock(return_value=4))
+    lastfm = Mock(side_effect=AssertionError("no debe crear el cliente de Last.fm"))
+    assert sync.run_sync(conn, lastfm)["inserted"] == 4
+    incremental.assert_not_called()
+    backup.assert_called_once()
+
+    monkeypatch.setattr(listenbrainz, "run_listenbrainz_incremental", Mock(side_effect=RuntimeError("caído")))
+    states.pop("sync_succeeded_at")
+    with pytest.raises(RuntimeError):
+        sync.run_sync(conn, lastfm)
+    assert backup.call_count == 2 and "sync_succeeded_at" not in states

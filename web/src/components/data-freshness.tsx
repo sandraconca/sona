@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { relativeTime } from "@/lib/format";
-import { dataVersion, isStale, lastCheckedAt } from "@/lib/freshness";
+import { dataVersion, isStale, lastCheckedAt, sourceAlertText } from "@/lib/freshness";
 import type { UpdatedAt } from "@/lib/types";
 
 export function DataFreshness({ initial }: { initial: UpdatedAt }) {
@@ -77,6 +77,7 @@ export function DataFreshness({ initial }: { initial: UpdatedAt }) {
 
   const at = lastCheckedAt(status);
   const stale = now !== null && isStale(status, now);
+  const sourceAlert = sourceAlertText(status);
   return (
     <div className="text-xs leading-relaxed text-texto-2" role="status" aria-live="polite">
       {stale ? (
@@ -86,6 +87,12 @@ export function DataFreshness({ initial }: { initial: UpdatedAt }) {
         </div>
       ) : (
         <p>Estadísticas cada 15 min{at && now !== null ? ` · comprobadas ${relativeTime(at, new Date(now))}` : ""}</p>
+      )}
+      {sourceAlert && (
+        <div className="mt-2 rounded-xl bg-elevado px-4 py-3">
+          <p className="font-semibold text-texto">{sourceAlert}</p>
+          <p>Esas escuchas no salen en las estadísticas hasta que ListenBrainz las importe de Last.fm.</p>
+        </div>
       )}
       {unreachable && <p className="mt-1">No se ha podido comprobar la actualización. Volveremos a intentarlo automáticamente.</p>}
     </div>

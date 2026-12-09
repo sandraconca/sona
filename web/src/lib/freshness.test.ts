@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dataVersion, isStale, STALE_AFTER_MS } from "./freshness";
+import { dataVersion, isStale, sourceAlertText, STALE_AFTER_MS } from "./freshness";
 import type { UpdatedAt } from "./types";
 
 const at = "2026-10-26T10:00:00Z";
@@ -28,5 +28,22 @@ describe("estado de sincronización", () => {
     expect(dataVersion({ ...status, sync_checked_at: "2026-10-26T10:15:00Z" })).toBe(dataVersion(status));
     expect(dataVersion({ ...status, analytics_refreshed_at: "2026-10-26T10:15:00Z" })).not.toBe(dataVersion(status));
     expect(dataVersion({ ...status, today: "2026-10-27" })).not.toBe(dataVersion(status));
+  });
+});
+
+describe("aviso de ListenBrainz", () => {
+  it("solo aparece si la sincronización lo ha detectado", () => {
+    expect(sourceAlertText(status)).toBeNull();
+    expect(sourceAlertText({ ...status, source_alert: null })).toBeNull();
+  });
+  it("da la última escucha en hora de Madrid y lo que ha visto Spotify", () => {
+    const text = sourceAlertText({
+      ...status, source_alert: { last_listen_at: "2026-12-09T09:51:22+00:00", spotify_plays: 12 },
+    });
+    expect(text).toBe("ListenBrainz no trae escuchas desde el 9/12 a las 10:51. Spotify ha registrado 12 escuchas desde entonces.");
+  });
+  it("tolera una fecha ausente y el singular", () => {
+    expect(sourceAlertText({ ...status, source_alert: { last_listen_at: null, spotify_plays: 1 } }))
+      .toBe("ListenBrainz no trae escuchas. Spotify ha registrado 1 escucha desde entonces.");
   });
 });

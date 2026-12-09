@@ -183,15 +183,15 @@ def calibrate(conn: psycopg.Connection) -> dict[str, Any]:
 # 3. Emparejamiento
 # ---------------------------------------------------------------------
 
-def match(conn: psycopg.Connection, mode: str) -> Counter:
-    """Empareja las escuchas sin scrobble de los últimos días."""
+def match(conn: psycopg.Connection, mode: str, lookback: timedelta = MATCH_LOOKBACK) -> Counter:
+    """Empareja las escuchas sin scrobble de los últimos días (``lookback``)."""
     plays = conn.execute(
         """
         select played_at_utc, duration_ms, track_match, artist_match
           from spotify_recent_play
          where scrobble_id is null and played_at_utc >= now() - %s
         """,
-        (MATCH_LOOKBACK,),
+        (lookback,),
     ).fetchall()
     if not plays:
         return Counter()

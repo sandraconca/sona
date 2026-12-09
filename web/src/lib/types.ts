@@ -107,6 +107,8 @@ export type UpdatedAt = {
   sync_checked_at?: string | null;
   last_scrobble_at: string | null;
   today: string;
+  // ListenBrainz se ha quedado atrás (Spotify ve escuchas que no llegan). Null si todo va bien.
+  source_alert?: { last_listen_at: string | null; spotify_plays: number } | null;
 };
 
 // ---------------------------------------------------------------------
