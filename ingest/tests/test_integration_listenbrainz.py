@@ -73,6 +73,7 @@ def test_el_cambio_sustituye_lo_posterior_al_corte_y_guarda_copia(con_spotify, b
     # La captura de Spotify se conserva y se vuelve a emparejar con la escucha de ListenBrainz
     links = dict(db.execute("select spotify_track_id, scrobble_id is not null from spotify_recent_play").fetchall())
     assert links == {"s2": True, "s9": False}
+    set_state(db, "backfill", {"completed_at": "2026-10-20T16:00:00+00:00"})
     with pytest.raises(RuntimeError, match="ListenBrainz"):
         run_incremental(db, None)
 
