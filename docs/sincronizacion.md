@@ -78,7 +78,21 @@ cortas que Last.fm no cuenta y 8 tenían la hora desplazada entre 6 y 26 min (el
 - **Vigilancia:** `python -m sona_ingest report-listens`: escuchas por día, última recibida, errores, estado
   de la reserva y las escuchas que solo vio Spotify. En esa lista salen también las que Spotify fechó con
   la hora desplazada (no se emparejan a más de 5 min), así que no todas son pérdidas.
-- **Sin la API de Last.fm siguen parados:** «Ahora suena», y los tags y oyentes de artistas nuevos.
+- **Sin la API de Last.fm siguen parados:** los tags y oyentes de artistas nuevos.
+
+## «Ahora suena» desde Spotify (09/12/2026)
+
+- La web pregunta a `/api/now-playing` cada 30 s con la pestaña visible; la ruta llama a
+  `api_now_playing()` (comprueba la propietaria).
+- Si la última petición al servicio tiene más de 60 s, la función pide con pg_net (Vault:
+  `sona_sync_url` con `/api/now-playing`, `sona_sync_token`) que la actualice, y devuelve lo guardado.
+  El servicio llama a `GET /me/player/currently-playing` y lo deja en `ingest_state.now_playing`
+  (`now_playing.py`). La web va, como mucho, alrededor de 1 minuto por detrás.
+- **Cuota:** máximo propio de 150 consultas cada 24 h (`ingest_state.spotify_now_playing`) y, además,
+  descuenta del presupuesto común de GET dentro de la reserva (`GET_RESERVE` = 280: 130 escuchas +
+  150 «Ahora suena»). El enriquecimiento puede usar 310 GET al día (antes 460; en diciembre usaba ~100).
+- **Sin nada sonando, en pausa, cuota agotada o Spotify bloqueado:** «Última escucha», lo más reciente
+  entre la última canción que se vio sonar en Spotify y el último scrobble.
 
 ## Fuente de las escuchas: Spotify (02/12/2026, sustituida el 09/12/2026)
 
@@ -91,7 +105,7 @@ cargar las escuchas solo desde Spotify y vigilar si se pierde alguna.
   `fact_scrobble` de las posteriores al corte, enlazadas con `spotify_recent_play` en la misma transacción.
 - **Hora:** Spotify marca el final; se guarda el inicio estimado (final − duración).
 - **Pista:** mismo artista principal y título exactos → mismo ID de Spotify → pista nueva.
-- **Cuota:** 130 de los 590 GET diarios quedan reservados a las escuchas (96 sincronizaciones al día).
+- **Cuota:** 130 de los 590 GET diarios quedan reservados a las escuchas (96 sincronizaciones al día); desde el 09/12, 280 con «Ahora suena».
 - **Qué se puede perder:** canciones que no se terminan (Spotify suele omitirlas; Last.fm contaba desde la
   mitad) y lo que quede fuera si entre dos capturas hay más de 50. En noviembre, hasta un 13 % de los
   scrobbles no estaba en Spotify, capturando solo unas 2 veces al día.

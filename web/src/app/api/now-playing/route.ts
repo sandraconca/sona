@@ -3,7 +3,7 @@
 // cerca del dato, como recomienda Next.js.
 import { NextResponse } from "next/server";
 
-import { getNowPlaying } from "@/lib/lastfm";
+import { getNowPlaying } from "@/lib/now-playing";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {

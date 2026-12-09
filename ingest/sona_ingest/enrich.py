@@ -71,12 +71,14 @@ SPOTIFY_QUOTA_KEY = "spotify_cuota_observada"
 SEARCH_BUDGET_KEY = "spotify_busquedas"
 SEARCH_DAILY_LIMIT = 690              # Spotify corta a las ~700 por ventana de 24 h
 SEARCH_RESERVE = 69                   # 10 % reservado a pistas recientes
-GET_RESERVE = 130                     # GET reservados a las escuchas: 96 sincronizaciones al día + margen
+# GET reservados: 130 para las escuchas (96 sincronizaciones al día + margen) y,
+# desde el 09/12/2026, 150 para «Ahora suena» (now_playing.py, con su propio máximo)
+GET_RESERVE = 280
 SEARCH_WINDOW = timedelta(hours=24)
 # Presupuesto de GET (/tracks/{id} + /artists/{id}): {"window_start": ..., "used": n}
 GET_BUDGET_KEY = "spotify_gets"
 GET_DAILY_LIMIT = 590                 # Spotify corta a los ~600 por ventana de 24 h
-GET_PATHS = ("/tracks", "/artists", "/me/player/recently-played", "/playlists")   # comparten el presupuesto de GET
+GET_PATHS = ("/tracks", "/artists", "/me/player/recently-played", "/me/player/currently-playing", "/playlists")   # comparten el presupuesto de GET
 RECENT_DAYS = 14
 
 # Tras un 401/403 (error de configuración) se bloquea Spotify este tiempo,

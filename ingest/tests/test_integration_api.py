@@ -6,10 +6,11 @@ usuario del JWT de la petición).
 """
 
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 import psycopg
 import pytest
+from psycopg.types.json import Jsonb
 
 from .test_integration_analytics import URL, db, load  # noqa: F401  (db es una fixture)
 
@@ -171,3 +172,49 @@ def test_guardar_playlist_sigue_exigiendo_la_propietaria(auth, user):
     as_user(auth, user)
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         auth.execute("select public.api_playlist_request('2026-10-01', 'create')")
+
+
+def test_ahora_suena_desde_spotify(auth):
+    # Vault y pg_net simulados: http_post solo anota la llamada
+    auth.execute("""
+        create schema if not exists vault;
+        create table if not exists vault.decrypted_secrets (name text primary key, decrypted_secret text);
+        insert into vault.decrypted_secrets values ('sona_sync_url', 'https://example.invalid/api/sync'), ('sona_sync_token', 'prueba')
+        on conflict (name) do update set decrypted_secret = excluded.decrypted_secret;
+        create schema if not exists net;
+        create table if not exists net.calls (url text);
+        create or replace function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int)
+        returns bigint language sql as $$ insert into net.calls values (url) returning 1::bigint $$;
+    """)
+    as_user(auth, OWNER)
+    np = lambda: auth.execute("select public.api_now_playing()").fetchone()[0]  # noqa: E731
+    calls = lambda: auth.execute("select count(*), max(url) from net.calls").fetchone()  # noqa: E731
+
+    # Sin nada de Spotify: el último scrobble, y se pide la canción al servicio una sola vez por minuto
+    first = np()
+    assert first["nowPlaying"] is False and (first["track"], first["artist"]) == ("a", "A") and first["playedAt"]
+    assert np() == first
+    assert calls() == (1, "https://example.invalid/api/now-playing")
+
+    def state(value):
+        auth.execute("insert into ingest_state (key, value) values ('now_playing', %s) "
+                     "on conflict (key) do update set value = excluded.value", (Jsonb(value),))
+
+    song = {"track": "Suena", "artist": "Ella", "album": "Disco", "image": "https://i.scdn.co/image/x"}
+    state({"checked_at": datetime.now(UTC).isoformat(), "status": "ok", "current": dict(song, is_playing=True),
+           "last": dict(song, is_playing=True, seen_at=datetime.now(UTC).isoformat())})
+    assert np() == dict(song, nowPlaying=True, playedAt=None)
+    # En pausa (o consulta antigua): «Última escucha» con la hora en que se vio sonar
+    seen = (datetime.now(UTC) - timedelta(minutes=5)).isoformat()
+    state({"checked_at": datetime.now(UTC).isoformat(), "status": "ok", "current": dict(song, is_playing=False),
+           "last": dict(song, is_playing=True, seen_at=seen)})
+    got = np()
+    assert got["nowPlaying"] is False and got["track"] == "Suena" and got["playedAt"] == seen
+    # Un scrobble más reciente que lo visto en Spotify gana
+    state({"checked_at": datetime.now(UTC).isoformat(), "status": "quota", "current": None,
+           "last": dict(song, is_playing=True, seen_at="2020-01-01T00:00:00+00:00")})
+    assert np()["track"] == "a"
+
+    as_user(auth, OTHER)
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        auth.execute("select public.api_now_playing()")

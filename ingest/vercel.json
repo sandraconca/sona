@@ -13,6 +13,10 @@
       "dest": "/api/playlist.py"
     },
     {
+      "src": "^/api/now-playing$",
+      "dest": "/api/now_playing.py"
+    },
+    {
       "src": "/.*",
       "status": 404
     }
@@ -24,6 +28,10 @@
     },
     "api/playlist.py": {
       "maxDuration": 120,
+      "excludeFiles": "{.venv/**,.pytest_cache/**,tests/**,**/__pycache__/**,*.csv,*.txt}"
+    },
+    "api/now_playing.py": {
+      "maxDuration": 30,
       "excludeFiles": "{.venv/**,.pytest_cache/**,tests/**,**/__pycache__/**,*.csv,*.txt}"
     }
   }

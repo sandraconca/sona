@@ -338,6 +338,8 @@ class SpotifyClient:
             else:
                 if resp.status_code == 200:
                     return resp.json()
+                if resp.status_code == 204:   # sin contenido (p. ej., no suena nada)
+                    return {}
                 if resp.status_code == 401 and not refreshed:  # access token caducado
                     self.refresh_access_token()
                     refreshed = True

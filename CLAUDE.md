@@ -26,7 +26,7 @@ El documento completo del proyecto (fuentes de datos, restricciones de APIs, mod
 | Gráficos | Sin librería de gráficos (decisión 25/10): barras, reloj radial, mapas de calor y calendario en SVG/HTML dibujados en el servidor, cada uno con `aria-label` descriptivo, texto emergente por barra/celda y tabla oculta con los valores para lectores de pantalla. El río de géneros (Fase 5), igual, usando `d3-shape` solo para calcular las curvas. ECharts no se usa mientras no haga falta; Framer Motion, solo si se necesitan transiciones |
 | Hosting | Vercel (plan Hobby) |
 | Acceso | Supabase Auth, solo mi email: correo + contraseña (enlace por correo como alternativa); RLS activado en todas las tablas. Instalable en el iPhone (manifest, modo standalone) |
-| "Ahora suena" | Ruta de la web que consulta Last.fm `user.getRecentTracks` (nowplaying) en vivo |
+| "Ahora suena" | Desde el 09/12/2026, Spotify `currently-playing`: la web llama a `api_now_playing()`, que pide al servicio de ingesta (pg_net, como las playlists) la canción como mucho una vez por minuto; máximo 150 consultas al día. Sin nada sonando, la última escucha |
 
 Todo debe caber en capas gratuitas. Si algo implica coste, avísame antes.
 
@@ -84,7 +84,7 @@ sona/
 
 - Local: `.env` (en `.gitignore`), con un `.env.example` sin valores.
 - GitHub Actions secrets: `LASTFM_API_KEY`, `LASTFM_USER`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`, `SUPABASE_DB_URL`.
-- Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase ya la llama «publishable key», antes «anon»), `LASTFM_API_KEY`, `LASTFM_USER`. La secret key (antes «service_role») nunca en el cliente. **El proyecto web no tiene claves de Spotify.**
+- Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase ya la llama «publishable key», antes «anon»), `LASTFM_API_KEY`, `LASTFM_USER` (sin uso desde el 09/12/2026). La secret key (antes «service_role») nunca en el cliente. **El proyecto web no tiene claves de Spotify.**
 - Vault de Supabase: URL y secreto del servicio de ingesta (`sona_sync_url`, `sona_sync_token`) y claves de la app de Spotify (`spotify_client_id`, `spotify_client_secret`) para crear playlists desde el servicio de ingesta.
 
 ## Precauciones de las capas gratuitas

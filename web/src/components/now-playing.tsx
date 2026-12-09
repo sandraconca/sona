@@ -11,7 +11,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { TruncText } from "@/components/trunc-text";
 import { relativeTime } from "@/lib/format";
 import { sizedImage } from "@/lib/images";
-import type { NowPlaying as NP } from "@/lib/lastfm";
+import type { NowPlaying as NP } from "@/lib/now-playing";
 
 const POLL_MS = 30_000;
 
