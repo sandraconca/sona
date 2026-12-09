@@ -8,9 +8,11 @@
    muertas en ``db_size_log``; y, desde el 26/10, el tamaño de CADA vista de
    analytics (datos, índices, TOAST, filas) con su exceso frente a su tamaño
    compacto de referencia.
-3. Devuelve si se supera el umbral (400 MB, el plan gratuito da 500) o si hay
-   una hinchazón significativa: el comando termina con error para que GitHub
-   envíe el aviso por correo. La compactación NO es automática: se hace a mano
+3. Devuelve si se supera el umbral (400 MB, el plan gratuito da 500) o si la
+   hinchazón CRECE: el comando termina con error para que GitHub envíe el
+   aviso por correo. Desde el 09/12/2026 una hinchazón estable no avisa: los
+   ~27 MB de exceso llevaban 6 semanas iguales (el espacio muerto se reutiliza)
+   y el correo llegaba cada domingo sin nada que hacer. La compactación NO es automática: se hace a mano
    con ``compact-analytics`` (ver docs/compactacion.md).
 """
 
@@ -36,6 +38,11 @@ VIEW_RATIO = 1.30
 VIEW_MIN_EXCESS = 3 * 1024 * 1024
 TOTAL_MIN_EXCESS = 15 * 1024 * 1024
 MB = 1048576
+
+# Aviso solo si crece (decisión del 09/12): el exceso total supera en 5 MB el
+# mayor de las 4 medidas anteriores. Sin medidas previas, vale la regla de arriba.
+GROWTH_MIN_EXCESS = 5 * 1024 * 1024
+GROWTH_HISTORY = 4
 
 
 def measure_views(conn: psycopg.Connection) -> dict[str, dict]:
@@ -66,9 +73,20 @@ class BloatReport:
     flagged: list[str] = field(default_factory=list)       # vistas hinchadas
     total_excess: int = 0
 
+    previous_max: int | None = None                        # mayor exceso de las medidas anteriores
+
     @property
     def significant(self) -> bool:
         return bool(self.flagged) or self.total_excess >= TOTAL_MIN_EXCESS
+
+    @property
+    def growing(self) -> bool:
+        """¿Hay que avisar? Solo si la hinchazón es significativa Y ha crecido."""
+        if not self.significant:
+            return False
+        if self.previous_max is None:
+            return True
+        return self.total_excess - self.previous_max >= GROWTH_MIN_EXCESS
 
 
 def assess(views: dict[str, dict], baseline: dict[str, float]) -> BloatReport:
@@ -135,6 +153,12 @@ def run_maintenance(conn: psycopg.Connection, limit_bytes: int = SIZE_LIMIT_BYTE
         log.info("Referencia compacta nueva para: %s", ", ".join(new))
     baseline = {n: b["bytes_per_row"] for n, b in (get_state(conn, BASELINE_KEY) or {"views": {}})["views"].items()}
     report = assess(views, baseline)
+    previous = [r[0] for r in conn.execute(
+        """
+        select (select coalesce(sum((v ->> 'excess')::bigint), 0) from jsonb_each(analytics_views) e(k, v))
+          from db_size_log where analytics_views is not null order by measured_at desc limit %s
+        """, (GROWTH_HISTORY,)).fetchall()]
+    report.previous_max = max(previous) if previous else None
 
     conn.execute("insert into db_size_log (db_bytes, largest, dead_tuples, analytics_views) values (%s, %s, %s, %s)",
                  (db_bytes, Jsonb(largest), Jsonb(dead), Jsonb(report.views)))
@@ -146,10 +170,13 @@ def run_maintenance(conn: psycopg.Connection, limit_bytes: int = SIZE_LIMIT_BYTE
     log.info("Exceso de las vistas de analytics sobre su tamaño compacto: %.1f MB.", report.total_excess / MB)
     if over:
         log.error("La base supera el umbral de %.0f MB: toca compactar o limpiar.", limit_bytes / MB)
-    if report.significant:
-        log.error("Hinchazón significativa en analytics (%.1f MB de exceso; vistas: %s). "
+    if report.growing:
+        log.error("La hinchazón de analytics crece (%.1f MB de exceso; antes, como mucho %.1f MB; vistas: %s). "
                   "Valorar una compactación manual: docs/compactacion.md.",
-                  report.total_excess / MB, ", ".join(report.flagged) or "repartida")
+                  report.total_excess / MB, (report.previous_max or 0) / MB, ", ".join(report.flagged) or "repartida")
+    elif report.significant:
+        log.info("Hinchazón estable en analytics (%.1f MB; antes, hasta %.1f MB): sin aviso.",
+                 report.total_excess / MB, (report.previous_max or 0) / MB)
     return db_bytes, over, report
 
 
@@ -157,7 +184,8 @@ def summary_markdown(db_bytes: int, over: bool, report: BloatReport) -> str:
     """Resumen para la página de la ejecución de GitHub (tabla por vista)."""
     lines = [f"### Tamaño de la base: {db_bytes / MB:.0f} MB de 500 MB "
              f"({'⚠️ supera' if over else 'por debajo de'} el umbral de 400 MB)", ""]
-    state = "⚠️ hinchazón significativa: valorar compactación manual" if report.significant else "sin hinchazón significativa"
+    state = ("⚠️ la hinchazón crece: valorar compactación manual" if report.growing
+             else "hinchazón estable, sin aviso" if report.significant else "sin hinchazón significativa")
     lines += [f"**Vistas de analytics**: {report.total_excess / MB:.1f} MB de exceso sobre su tamaño compacto ({state}).", "",
               "| Vista | Total | Datos | Índices | TOAST | Filas | Muertas | Compacta | Exceso |",
               "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]

@@ -22,8 +22,12 @@ El workflow «Backup semanal» (domingos 03:40 UTC) ejecuta `python -m sona_inge
   Una vista nueva toma su referencia la primera semana.
 - **Aviso** (el job termina con error y GitHub manda un correo) si:
   - la base pasa de 400 MB, o
-  - hay **hinchazón significativa**: una vista supera en un 30 % y en 3 MB su tamaño compacto,
-    o el exceso entre todas llega a 15 MB.
+  - hay **hinchazón significativa** (una vista supera en un 30 % y en 3 MB su tamaño compacto,
+    o el exceso entre todas llega a 15 MB) **y además crece**: el exceso total supera en 5 MB el
+    mayor de las 4 medidas anteriores. Sin medidas anteriores basta con que sea significativa.
+  - Decisión del 09/12/2026: del 01/11 al 06/12 el aviso saltó cada domingo por unos 27 MB de
+    exceso que no se movían (el espacio muerto se reutiliza; compactar en octubre solo duró una
+    semana). Una hinchazón estable ya no avisa; el resumen la muestra como «estable, sin aviso».
 - El resumen de la ejecución en GitHub (pestaña *Summary*) muestra la tabla por vista.
 
 Consulta de la evolución:

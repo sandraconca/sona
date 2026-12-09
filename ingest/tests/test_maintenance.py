@@ -1,6 +1,6 @@
 """Regla de hinchazón de la vigilancia semanal (función pura, sin base de datos)."""
 
-from sona_ingest.maintenance import MB, assess
+from sona_ingest.maintenance import MB, BloatReport, assess
 
 def view(total_mb, rows, dead=0):
     return {"heap": int(total_mb * MB * 0.6), "idx": int(total_mb * MB * 0.4), "toast": 0, "rows": rows, "dead": dead}
@@ -32,3 +32,13 @@ def test_vista_pequena_o_sin_referencia_no_avisa():
     r = assess({"mv_eras": view(2.0, 10), "mv_nueva": view(50.0, 10)}, {"mv_eras": 104_857.6})
     assert r.flagged == [] and not r.significant
     assert r.views["mv_nueva"]["expected"] is None
+
+
+def test_solo_avisa_si_la_hinchazon_crece():
+    estable = BloatReport(total_excess=int(27.4 * MB), previous_max=int(27.4 * MB))
+    assert estable.significant and not estable.growing                # el caso de noviembre: sin correo
+    assert not BloatReport(total_excess=int(31 * MB), previous_max=int(27.4 * MB)).growing
+    assert BloatReport(total_excess=int(32.5 * MB), previous_max=int(27.4 * MB)).growing
+    assert BloatReport(total_excess=int(27 * MB), previous_max=0).growing   # tras compactar vuelve a crecer
+    assert BloatReport(total_excess=int(20 * MB)).growing                   # sin historial: regla absoluta
+    assert not BloatReport(total_excess=int(10 * MB), previous_max=0).growing   # crece pero poco

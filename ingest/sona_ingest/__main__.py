@@ -31,7 +31,7 @@ Comandos:
   refresh-analytics  recalcula grupos de álbum y refresca las vistas de analytics (Fase 3)
   bench-analytics    mide las funciones de analytics y valida contra Last.fm (docs/informes/fase3.md)
   maintenance     VACUUM de analytics y registro del tamaño de la base y de cada vista; error si
-                  supera 400 MB o si hay hinchazón significativa en analytics
+                  supera 400 MB o si la hinchazón de analytics crece (5 MB sobre las 4 medidas anteriores)
   compact-analytics  compactación MANUAL de vistas de analytics (docs/compactacion.md): sin
                   --apply solo estima; con --apply --backup-checked compacta las de --views
   compact-baseline   guarda el tamaño actual de cada vista como referencia compacta (tras compactar)
@@ -399,7 +399,7 @@ def main(argv: list[str] | None = None) -> int:
                 with open(summary, "a", encoding="utf-8") as fh:
                     fh.write(summary_markdown(db_bytes, over, bloat))
             # Un error hace que GitHub envíe el aviso por correo
-            return 1 if over or bloat.significant else 0
+            return 1 if over or bloat.growing else 0
 
         if args.command == "configure-spotify-vault":
             env = require("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET")
