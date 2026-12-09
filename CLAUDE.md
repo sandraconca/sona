@@ -58,7 +58,7 @@ sona/
 
 ## Fuentes de datos: lo imprescindible
 
-- **Escuchas nuevas = Spotify (02/12/2026).** Desde el 01/12/2026 la API de Last.fm exige Pro (error 33). El histórico hasta el 01/12/2026 10:54 UTC es de Last.fm; después, las escuchas salen de `recently-played` de Spotify cada 15 min (`ingest_state.listen_source`, `spotify_listens.py`). Sin vuelta automática a Last.fm (duplicaría). Vigilancia: `python -m sona_ingest report-spotify`. Detalle: `docs/sincronizacion.md`.
+- **Escuchas nuevas = ListenBrainz (09/12/2026).** Desde el 01/12/2026 la API de Last.fm exige Pro al dueño de la clave (error 33). ListenBrainz (usuario en `ingest_state.listen_source.user`) importa mis scrobbles de Last.fm con su propia clave y Sona los lee de su API pública cada 15 min (`listenbrainz.py`, `ingest_state.listen_source`): mismas horas y nombres que Last.fm. El histórico hasta el 01/12/2026 10:54 UTC es de la API de Last.fm; después, de ListenBrainz (sustituyó a las escuchas que entraron desde Spotify del 02 al 09/12; copia en `data/copias/`). Spotify (`recently-played`) queda de reserva: captura y empareja sin añadir, y la web avisa si ve ≥ 3 escuchas que ListenBrainz no trae en 3 h. Sin cambio automático de fuente: si ListenBrainz deja de funcionar, se decide otra opción. Vigilancia: `python -m sona_ingest report-listens`. Detalle: `docs/sincronizacion.md`.
 - **Last.fm = fuente de las escuchas hasta el 01/12/2026** (lo que sigue describe esa etapa). Llevo años scrobbleando desde Spotify. `user.getRecentTracks` (200 por página, filtros `from`/`to` en UTC) sirve para el backfill completo y la carga incremental. Respetar el rate limit (pausas entre páginas, reintentos con backoff). Tags (`artist.getTopTags`, `track.getTopTags`) para géneros; `*.getInfo` para oyentes globales y portadas de álbum.
 - **Spotify Web API = enriquecimiento** (IDs, imágenes de artista, portadas, fecha de lanzamiento, duración, géneros). App en Development Mode desde 2026:
   - Sin endpoints batch: cada pista / artista / álbum se pide uno a uno → caché en base de datos y nunca volver a pedir lo que ya tenemos.
@@ -78,7 +78,7 @@ sona/
 - Carga idempotente: clave única (timestamp + pista) y `ON CONFLICT DO NOTHING`; poder reejecutar sin duplicar.
 - Normalizar nombres para el matching Last.fm ↔ Spotify ("feat.", "Remastered", "- Live"…) y tabla de correcciones manuales.
 - Guardar URLs de imágenes, nunca las imágenes.
-- Recuento de escuchas = scrobbles de Last.fm hasta el 01/12/2026 y escuchas de Spotify después. Minutos = duración de pista (estimación) salvo que exista `ms_played`.
+- Recuento de escuchas = scrobbles de Last.fm (desde el 01/12/2026, leídos a través de ListenBrainz). Minutos = duración de pista (estimación) salvo que exista `ms_played`.
 
 ## Secretos
 

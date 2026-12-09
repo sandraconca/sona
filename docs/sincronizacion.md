@@ -46,7 +46,41 @@ escucha: espera al scrobble confirmado de Last.fm. No necesita credenciales de S
    `workflow_dispatch` para recuperaciones manuales. Si se repite una migración,
    no reducir el respaldo hasta verificar el nuevo reloj.
 
-## Fuente de las escuchas: Spotify (02/12/2026)
+## Fuente de las escuchas: ListenBrainz (09/12/2026)
+
+La propietaria conectó su cuenta de Last.fm a ListenBrainz (usuario en `ingest_state.listen_source.user`, importación desde el
+30/11/2026). ListenBrainz lee Last.fm con su propia clave, así que el «Pro Required» no le afecta, y publica
+las escuchas en una API pública sin claves. Comprobado el 09/12/2026: en el tramo con datos de las dos
+fuentes, mismas horas al segundo y mismos nombres que la API de Last.fm. Contra lo que entró desde Spotify
+del 01 al 09/12: a Spotify le faltaban 19 escuchas (canciones sin terminar, sobre todo), 4 eran escuchas
+cortas que Last.fm no cuenta y 8 tenían la hora desplazada entre 6 y 26 min (el inicio estimado con
+«final − duración» falla si hay pausas).
+
+- **Interruptor:** `ingest_state.listen_source` = `{source: listenbrainz, since, user, changed_at, previous}`.
+  `python -m sona_ingest use-listenbrainz --user …` simula (todo dentro de una transacción que se deshace);
+  con `--apply` copia antes en `data/copias/` las escuchas posteriores al corte y las sustituye por las de
+  ListenBrainz en una sola transacción. Aplicado el 09/12/2026 a las 11:49: salieron 230, entraron 243
+  (copia `data/copias/escuchas-antes-de-listenbrainz-20261209T1049.json`; volcado completo del mismo día
+  en el artefacto `sona-20261209.dump` de GitHub Actions).
+- **Cada 15 min:** lo posterior al último scrobble menos 48 h (los scrobbles sin conexión llegan tarde),
+  nunca antes del corte. La carga idempotente (segundo + pista) evita duplicados. Solo se aceptan escuchas
+  del importador de Last.fm (`submission_client`): si algún día se conecta Spotify directamente a
+  ListenBrainz, sus escuchas tendrían otras horas y duplicarían.
+- **Retraso:** ListenBrainz importa de Last.fm cada cierto tiempo; las escuchas llegan a Sona entre unos
+  minutos y alrededor de una hora después.
+- **Spotify de reserva:** cada sincronización captura las últimas 50 escuchas (1 GET) y las empareja con
+  los scrobbles, sin añadir nada. Un fallo de Spotify no tumba la sincronización (queda en
+  `ingest_state.listen_source_health.spotify`).
+- **Aviso:** si Spotify registra ≥ 3 escuchas que empiezan después de la última de ListenBrainz y la
+  primera acabó hace más de 3 h, `listen_source_health.alert` se activa y la web lo muestra bajo
+  «Estadísticas cada 15 min» (`api_updated_at.source_alert`). Desaparece en cuanto llega una escucha posterior.
+  No hay cambio automático de fuente.
+- **Vigilancia:** `python -m sona_ingest report-listens`: escuchas por día, última recibida, errores, estado
+  de la reserva y las escuchas que solo vio Spotify. En esa lista salen también las que Spotify fechó con
+  la hora desplazada (no se emparejan a más de 5 min), así que no todas son pérdidas.
+- **Sin la API de Last.fm siguen parados:** «Ahora suena», y los tags y oyentes de artistas nuevos.
+
+## Fuente de las escuchas: Spotify (02/12/2026, sustituida el 09/12/2026)
 
 Desde el 01/12/2026 Last.fm responde «error 33: Pro Required» a toda lectura. La propietaria decidió
 cargar las escuchas solo desde Spotify y vigilar si se pierde alguna.
