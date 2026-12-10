@@ -17,6 +17,8 @@ escucha **congelados el 31/12/2025** y navegable desde el 1/1/2023:
   deja `[demo] sin datos: …` en los logs.
 - **«Hoy»** es el 31/12/2025 (`web/src/lib/demo-config.ts`); las flechas de
   periodo no bajan del 1/1/2023 y los «hace X» se cuentan desde las 23:30 de ese día.
+  La vista Semana (y la portada) abre la semana del 22 al 28/12/2025: la del
+  29/12 apenas tiene escuchas.
 - **Solo lectura**: Playlists se ve, pero no guarda nada en Spotify; no hay
   cuenta ni cierre de sesión; «Ahora suena» es la última escucha de 2025.
 - Producción no cambia: sin la variable, todo el código de la demo queda inactivo.

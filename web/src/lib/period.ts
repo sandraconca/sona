@@ -5,7 +5,7 @@
 // huso horario del servidor no influya: el "hoy" se calcula una vez en hora
 // de Madrid y el resto es aritmética de calendario.
 
-import { DEMO, DEMO_FIRST_DAY } from "@/lib/demo-config";
+import { DEMO, DEMO_DEFAULT_WEEK, DEMO_FIRST_DAY } from "@/lib/demo-config";
 import type { PeriodKey } from "@/lib/types";
 
 export const PERIODS: { key: PeriodKey; slug: string; label: string; short: string }[] = [
@@ -128,8 +128,10 @@ export function prevNavAnchor(period: PeriodKey, anchor: string, today: string):
 /** Lee ?p= y ?d= de la URL. Fechas inválidas o futuras → hoy. */
 export function parsePeriodParams(p: string | undefined, d: string | undefined, today: string) {
   const period = periodFromSlug(p);
-  // Demo: una fecha de un periodo que termina antes del primer día con datos → hoy
-  const anchor = isIsoDate(d) && d <= today && !(DEMO && periodEnd(period, d) < DEMO_FIRST_DAY) ? d : today;
+  // Demo: una fecha de un periodo que termina antes del primer día con datos → hoy;
+  // la vista Semana sin fecha abre la del 22 al 28/12/2025
+  const valid = isIsoDate(d) && d <= today && !(DEMO && periodEnd(period, d) < DEMO_FIRST_DAY);
+  const anchor = valid ? d : DEMO && period === "week" ? DEMO_DEFAULT_WEEK : today;
   return { period, anchor };
 }
 
