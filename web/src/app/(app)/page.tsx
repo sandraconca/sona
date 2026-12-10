@@ -44,6 +44,8 @@ async function Resumen({ searchParams }: { searchParams: SearchParams }) {
   const end = periodEnd(period, anchor);
   const obsessionAnchor = end < today ? end : today;
   const songPeriod = period === "month" || period === "year" ? period : null;
+  // Vista Año de un año ya cerrado: el calendario muestra ese año entero
+  const closedYear = period === "year" && end < today ? Number(anchor.slice(0, 4)) : null;
   const topsHref = `/tops?p=${slugOf(period)}${anchor !== today ? `&d=${anchor}` : ""}`;
 
   return (
@@ -72,7 +74,7 @@ async function Resumen({ searchParams }: { searchParams: SearchParams }) {
       </Suspense>
 
       <Suspense fallback={<YearCalendarSkeleton />}>
-        <YearCalendar today={today} />
+        <YearCalendar today={today} year={closedYear} />
       </Suspense>
     </>
   );

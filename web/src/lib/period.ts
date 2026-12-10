@@ -128,7 +128,7 @@ export function parsePeriodParams(p: string | undefined, d: string | undefined, 
 // Textos
 // ---------------------------------------------------------------------
 
-function dayMonth(iso: string, withYear: boolean): string {
+export function dayMonth(iso: string, withYear: boolean): string {
   const { y, m, d } = parts(iso);
   return `${d} de ${MONTHS[m]}${withYear ? ` de ${y}` : ""}`;
 }
