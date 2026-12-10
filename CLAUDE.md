@@ -10,7 +10,7 @@ El documento completo del proyecto (fuentes de datos, restricciones de APIs, mod
 - Explica las decisiones técnicas en lenguaje claro y deja el código bien comentado (comentarios en español), sobre todo en la parte web.
 - Trabaja por fases (ver abajo). Antes de escribir código de una fase, propón un plan corto y espera mi OK.
 - Pregunta antes de cualquier cosa difícil de deshacer (borrar datos, cambiar el esquema con datos dentro, cambiar de proveedor).
-- Commits pequeños y descriptivos. No subas nunca secretos.
+- Commits pequeños y descriptivos. No subas nunca secretos. El repositorio será público (10/12/2026): sin datos personales (correo, usuarios de Last.fm o ListenBrainz, identificadores del proyecto de Supabase); los informes `docs/informes/` se generan en local y no se suben; los commits van con la dirección anónima de GitHub. Licencia: The Unlicense.
 - Cuando algo requiera que yo haga un paso manual (crear una cuenta, copiar una clave, autorizar en Spotify), dímelo con instrucciones paso a paso.
 - Las decisiones de producto y diseño se toman fuera de aquí (en mi Project de Claude). Si una decisión no está en este fichero ni en `docs/proyecto.md`, pregúntame en vez de suponer.
 - **04 Géneros (27/10/2026):** consultar a la propietaria antes de iniciar cualquier nuevo trabajo en esa pantalla. El OK y la publicación del rediseño de Playlists no autorizan continuar con Géneros.

@@ -36,5 +36,8 @@ Thumbs.db
 # --- Datos personales exportados (historial ampliado de Spotify, etc.): NUNCA al repo ---
 data/
 
+# Informes con datos de escucha: los generan los comandos report-* en local (10/12/2026)
+docs/informes/
+
 # Copia local del documento del Project de Claude (no va al repo)
 docs/proyecto-dashboard-musical.md
