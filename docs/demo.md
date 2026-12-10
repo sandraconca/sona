@@ -2,7 +2,8 @@
 
 La web real es personal (login con el correo de la propietaria). Para enseñarla
 existe una **demo pública**: la misma web, sin login, con los datos reales de
-escucha **congelados el 31/12/2025** y navegable desde el 1/1/2023.
+escucha **congelados el 31/12/2025** y navegable desde el 1/1/2023:
+**https://sona-uigs.vercel.app**
 
 ## Cómo funciona
 
