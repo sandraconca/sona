@@ -74,6 +74,26 @@ export type Obsession = {
   max_streak_date: string;
 };
 
+// Canción del mes / del año (Resumen con Mes o Año): la nº 1 de Tops → Canciones
+export type PeriodSong = {
+  period: "month" | "year";
+  is_current: boolean; // periodo en curso: cifras hasta hoy
+  track_key: number;
+  name: string;
+  artist_name: string;
+  album_name: string | null;
+  cover_url: string | null;
+  cover_md: string | null;
+  plays: number;
+  minutes: number;
+  total_plays: number; // todas tus escuchas del periodo
+  share: number | null; // % de tus escuchas del periodo
+  days: number; // días distintos en que sonó
+  days_total: number; // días del periodo (hasta hoy si está en curso)
+  // Por mes (Año) o por semana de lunes a domingo, recortada al mes (Mes)
+  buckets: { desde: string; hasta: string; escuchas: number }[];
+};
+
 export type Streaks = {
   current_len: number;
   current_from: string | null;

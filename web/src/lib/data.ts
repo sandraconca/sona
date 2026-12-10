@@ -18,6 +18,7 @@ import type {
   Franja,
   KpiRow,
   Obsession,
+  PeriodSong,
   PeriodKey,
   SeriesBucket,
   Streaks,
@@ -99,6 +100,12 @@ export async function getObsession(anchor: string) {
   "use cache: private";
   cacheLife(LIFE);
   return rpc<Obsession | null>("api_obsession", { p_anchor: anchor });
+}
+
+export async function getPeriodSong(period: "month" | "year", anchor: string) {
+  "use cache: private";
+  cacheLife(LIFE);
+  return rpc<PeriodSong | null>("api_period_song", { p_period: period, p_anchor: anchor });
 }
 
 export async function getStreaks() {

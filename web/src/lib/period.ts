@@ -287,6 +287,11 @@ export function monthShort(iso: string): string {
   return MONTHS_SHORT[parts(iso).m];
 }
 
+/** "marzo" (nombre del mes en minúscula). */
+export function monthName(iso: string): string {
+  return MONTHS[parts(iso).m];
+}
+
 export function monthYearLong(iso: string): string {
   const { y, m } = parts(iso);
   return `${MONTHS[m]} de ${y}`;

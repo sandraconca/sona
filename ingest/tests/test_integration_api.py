@@ -103,6 +103,7 @@ def test_todas_las_api_responden(auth):
         ("api_microgenres('week', %s)", (d,)),
         ("api_genre_franjas('year', %s)", (d,)),
         ("api_genre_river(%s)", (d,)),
+        ("api_period_song('year', %s)", (d,)),
     ]
     for sql, params in calls:
         assert auth.execute(f"select public.{sql}", params).fetchone()[0] is not None, sql
@@ -112,6 +113,30 @@ def test_todas_las_api_responden(auth):
     assert det["name"] == "b" and det["album_name"] == "Disco"
     top = auth.execute("select public.api_top('track', 'week', %s, 1, 0)", (d,)).fetchone()[0]
     assert top[0]["name"] == "b" and top[0]["album_name"] == "Disco"
+
+
+def test_cancion_del_mes_y_del_ano(auth):
+    """La canción del periodo es la nº 1 de Tops → Canciones, con su parte del
+    total y sus escuchas por mes (Año) o por semana recortada al mes (Mes)."""
+    load(auth, [("2025-03-01 10:00", "B", "b", "Disco"), ("2025-03-04 10:00", "B", "b", "Disco"),
+                ("2025-03-05 10:00", "B", "b", "Disco"), ("2025-05-02 10:00", "C", "c", "Otro"),
+                ("2025-05-03 10:00", "C", "c", "Otro")])
+    as_user(auth, OWNER)
+    song = lambda p, d: auth.execute("select public.api_period_song(%s, %s)", (p, d)).fetchone()[0]  # noqa: E731
+    top = auth.execute("select public.api_top('track', 'year', %s, 1, 0)", (date(2025, 6, 1),)).fetchone()[0][0]
+    y = song("year", date(2025, 6, 1))
+    assert (y["name"], y["artist_name"], y["album_name"]) == (top["name"], "B", "Disco") == ("b", "B", "Disco")
+    assert (y["plays"], y["total_plays"], y["share"], y["days"], y["is_current"]) == (3, 5, 60.0, 3, False)
+    assert len(y["buckets"]) == 12 and y["buckets"][2] == {"desde": "2025-03-01", "hasta": "2025-03-31", "escuchas": 3}
+    m = song("month", date(2025, 3, 20))
+    assert m["share"] == 100.0 and m["days_total"] == 31
+    # marzo de 2025 empieza en sábado: la primera «semana» es el 1 y el 2
+    assert [(b["desde"], b["hasta"], b["escuchas"]) for b in m["buckets"][:2]] == [
+        ("2025-03-01", "2025-03-02", 1), ("2025-03-03", "2025-03-09", 2)]
+    assert m["buckets"][-1]["hasta"] == "2025-03-31"
+    assert song("month", date(2025, 4, 1)) is None         # mes sin escuchas
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        song("week", date(2025, 3, 20))
 
 
 @pytest.mark.parametrize("user", [OTHER, None])

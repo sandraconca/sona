@@ -16,6 +16,7 @@ import { Bone } from "@/components/skeleton";
 import { DailyBars, DailyBarsSkeleton } from "@/components/resumen/daily-bars";
 import { Kpis, KpisSkeleton } from "@/components/resumen/kpis";
 import { ObsessionPanel, ObsessionSkeleton } from "@/components/resumen/obsession";
+import { PeriodSongPanel } from "@/components/resumen/period-song";
 import { TopsPreview, TopsPreviewSkeleton } from "@/components/resumen/tops-preview";
 import { YearCalendar, YearCalendarSkeleton } from "@/components/resumen/year-calendar";
 import { parsePeriodParams, periodEnd, slugOf } from "@/lib/period";
@@ -38,16 +39,18 @@ async function Resumen({ searchParams }: { searchParams: SearchParams }) {
   // se puede precargar desde la barra y volver a ella es instantáneo.
   const today = await getToday();
   const { period, anchor } = parsePeriodParams(p, d, today);
-  // La obsesión mira los 7 días que terminan en el último día del periodo (o hoy).
+  // Día y Semana: la obsesión mira los 7 días que terminan en el último día del
+  // periodo (o hoy). Mes y Año: la canción del periodo (nº 1 de Tops → Canciones).
   const end = periodEnd(period, anchor);
   const obsessionAnchor = end < today ? end : today;
+  const songPeriod = period === "month" || period === "year" ? period : null;
   const topsHref = `/tops?p=${slugOf(period)}${anchor !== today ? `&d=${anchor}` : ""}`;
 
   return (
     <>
       {/* Degradado tenue con los tonos de la portada de la obsesión (detrás de todo) */}
       <Suspense fallback={null}>
-        <ResumenAmbient anchor={obsessionAnchor} />
+        <ResumenAmbient anchor={obsessionAnchor} songPeriod={songPeriod} periodAnchor={anchor} />
       </Suspense>
 
       <PeriodHeader period={period} anchor={anchor} today={today} basePath="/" />
@@ -57,7 +60,7 @@ async function Resumen({ searchParams }: { searchParams: SearchParams }) {
       </Suspense>
 
       <Suspense fallback={<ObsessionSkeleton />}>
-        <ObsessionPanel anchor={obsessionAnchor} />
+        {songPeriod ? <PeriodSongPanel period={songPeriod} anchor={anchor} /> : <ObsessionPanel anchor={obsessionAnchor} />}
       </Suspense>
 
       <Suspense fallback={<DailyBarsSkeleton />}>
