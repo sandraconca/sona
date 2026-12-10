@@ -71,12 +71,10 @@ def _columns(conn: psycopg.Connection, table: str) -> list[str]:
 
 def _copy(src: psycopg.Connection, dst: psycopg.Connection, table: str, where: str = "") -> int:
     cols = ", ".join(f'"{c}"' for c in _columns(dst, table))
-    n = 0
     with src.cursor().copy(f"copy (select {cols} from public.{table} {where}) to stdout") as out, \
             dst.cursor().copy(f"copy public.{table} ({cols}) from stdin") as inp:
         for chunk in out:
             inp.write(chunk)
-            n += 1
     return dst.execute(f"select count(*) from public.{table}").fetchone()[0]
 
 
@@ -92,6 +90,9 @@ def build(src_url: str, dst_url: str) -> None:
         dst.execute("create or replace function public._sona_require_owner() returns void "
                     "language sql as $$ select $$")
         with connect(src_url) as src, dst.transaction():
+            # Algunas las rellenan las migraciones (macrogéneros): se sustituyen por las de producción
+            dst.execute("truncate " + ", ".join(f"public.{t}" for t in [*COPY_TABLES, "fact_scrobble",
+                        "monthly_obsession_month", "monthly_obsession"]) + " cascade")
             for t in COPY_TABLES:
                 log.info("%-22s %8d filas", t, _copy(src, dst, t))
             n = _copy(src, dst, "fact_scrobble", f"where played_at_utc < timestamptz '{CUTOFF}'")
