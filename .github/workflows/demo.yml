@@ -1,0 +1,59 @@
+# Foto de los datos para la demo pública (web/demo-data), a mano y solo cuando
+# haga falta: la demo está «congelada» el 31/12/2025 (ver ingest/sona_ingest/demo.py).
+#
+# Monta un Postgres DESECHABLE en el propio runner con el reloj retrasado a esa
+# fecha (libfaketime), copia de producción (solo lectura) las escuchas hasta el
+# corte, refresca analytics y guarda las respuestas de las api_* como artefacto
+# «demo-data». Después se descarga y se sube al repositorio en web/demo-data.
+name: Demo (foto de los datos)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      DEMO_DB_URL: postgresql://postgres@127.0.0.1:5433/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Instalar
+        run: pip install -e ingest
+
+      - name: Postgres 17 y libfaketime
+        run: |
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-17 faketime
+          echo "PG_BIN=/usr/lib/postgresql/17/bin" >> "$GITHUB_ENV"
+
+      # El reloj del servidor de la demo va retrasado hasta el 31/12/2025 a las
+      # 23:30 de Madrid (22:30 UTC) y sigue corriendo desde ahí: now() devuelve
+      # esa fecha y las funciones calculan «hoy» como entonces.
+      - name: Arrancar el Postgres de la demo (con el reloj en 2025)
+        run: |
+          "$PG_BIN/initdb" -D "$RUNNER_TEMP/pg" -U postgres --auth=trust > /dev/null
+          OFFSET=$(( $(date -u +%s) - $(date -u -d '2025-12-31 22:30:00' +%s) ))
+          LIB=$(dpkg -L libfaketime | grep 'libfaketime.so.1$' | head -1)
+          LD_PRELOAD="$LIB" FAKETIME="-${OFFSET}" FAKETIME_DONT_FAKE_MONOTONIC=1 \
+            "$PG_BIN/pg_ctl" -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -w \
+            -o "-p 5433 -k /tmp -c shared_buffers=1GB -c work_mem=64MB -c max_wal_size=4GB -c fsync=off" start
+          psql "$DEMO_DB_URL" -tAc "select now() at time zone 'Europe/Madrid'"
+
+      - name: Copiar los datos hasta el corte y refrescar analytics
+        run: python -m sona_ingest.demo build --target "$DEMO_DB_URL"
+
+      - name: Foto de las respuestas
+        run: python -m sona_ingest.demo snapshot --target "$DEMO_DB_URL" --out demo-data --workers 4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-data
+          path: demo-data
+          retention-days: 7
+          if-no-files-found: error
