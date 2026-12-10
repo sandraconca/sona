@@ -89,7 +89,7 @@ sona/
 
 ## Precauciones de las capas gratuitas
 
-- Supabase Free pausa el proyecto tras 7 días sin actividad: la ingesta periódica lo mantiene vivo. Workflow semanal de backup (`pg_dump`) como artefacto.
+- Supabase Free pausa el proyecto tras 7 días sin actividad: la ingesta periódica lo mantiene vivo. Workflow semanal de backup (`pg_dump`) como artefacto, cifrado con el secreto `BACKUP_PASSPHRASE` (el repositorio es público; sin el secreto el backup falla en vez de subir una copia sin cifrar).
 - GitHub Actions privado: 2.000 min/mes. Mantener cada ejecución corta (incremental + lote limitado de enriquecimiento).
 - Supabase: 500 MB. Vigilar tamaño. El mantenimiento semanal registra cada vista de `analytics` (datos, índices) y avisa si se hinchan; la compactación es **manual** y solo si las medidas lo justifican (`docs/compactacion.md`). No programar `VACUUM FULL`.
 

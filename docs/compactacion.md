@@ -53,9 +53,11 @@ Si no sugiere nada, no se compacta.
 **1. Copia reciente comprobada.**
 
 1. Lanzar *Actions → Backup semanal → Run workflow*.
-2. Comprobar que termina bien y que el artefacto `sona-AAAAMMDD.dump` tiene un tamaño parecido al de
-   la semana anterior (12 MB el 26/10).
-3. Si se quiere más seguridad, descargarlo y comprobar la cabecera `PGDMP`.
+2. Comprobar que termina bien y que el artefacto `sona-AAAAMMDD.dump.gpg` tiene un tamaño parecido al de
+   la semana anterior (12 MB el 26/10). Desde el 10/12/2026 va cifrado con el secreto `BACKUP_PASSPHRASE`
+   (el repositorio es público).
+3. Si se quiere más seguridad, descargarlo, descifrarlo
+   (`gpg --decrypt -o sona.dump sona-AAAAMMDD.dump.gpg`) y comprobar la cabecera `PGDMP`.
 
 La copia es del esquema `public` (los datos de verdad). `analytics` es derivado: se reconstruye
 con las migraciones y un refresco.

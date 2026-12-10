@@ -61,7 +61,7 @@ cortas que Last.fm no cuenta y 8 tenían la hora desplazada entre 6 y 26 min (el
   con `--apply` copia antes en `data/copias/` las escuchas posteriores al corte y las sustituye por las de
   ListenBrainz en una sola transacción. Aplicado el 09/12/2026 a las 11:49: salieron 230, entraron 243
   (copia `data/copias/escuchas-antes-de-listenbrainz-20261209T1049.json`; volcado completo del mismo día
-  en el artefacto `sona-20261209.dump` de GitHub Actions).
+  en `data/copias/sona-20261209.dump`; el artefacto de GitHub Actions se borró al hacer público el repositorio).
 - **Cada 15 min:** lo posterior al último scrobble menos 48 h (los scrobbles sin conexión llegan tarde),
   nunca antes del corte. La carga idempotente (segundo + pista) evita duplicados. Solo se aceptan escuchas
   del importador de Last.fm (`submission_client`): si algún día se conecta Spotify directamente a

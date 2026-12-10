@@ -3,7 +3,14 @@
 # "Artifacts") durante 28 días: unas 4 copias, para no pasar del límite
 # de almacenamiento de artefactos del plan gratuito.
 #
+# El repositorio es público (10/12/2026) y cualquiera con cuenta de GitHub
+# puede descargar sus artefactos: la copia se CIFRA (AES-256, gpg) con el
+# secreto BACKUP_PASSPHRASE antes de subirla. Sin ese secreto el workflow falla
+# en lugar de subir una copia sin cifrar. Guarda la contraseña en tu gestor de
+# contraseñas: sin ella la copia no se puede restaurar.
+#
 # Restaurar (en un Postgres vacío):
+#   gpg --decrypt -o sona-AAAAMMDD.dump sona-AAAAMMDD.dump.gpg   (pide la contraseña)
 #   pg_restore --no-owner --no-privileges -d "<url>" sona-AAAAMMDD.dump
 name: Backup semanal
 
@@ -18,7 +25,15 @@ jobs:
     timeout-minutes: 15
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
+      - name: Comprobar que hay contraseña para cifrar
+        run: |
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Falta el secreto BACKUP_PASSPHRASE: no se sube una copia sin cifrar."
+            exit 1
+          fi
+
       # pg_dump tiene que ser de la misma versión mayor que el servidor (o
       # superior). El runner trae un psql para preguntar la versión y luego
       # se instala el cliente correspondiente desde el repositorio oficial
@@ -38,7 +53,13 @@ jobs:
           # -Fc: formato comprimido de pg_restore · solo el esquema public (nuestros datos)
           "$PG_BIN/pg_dump" "$SUPABASE_DB_URL" -Fc --schema=public --no-owner --no-privileges -f "$FILE"
           ls -lh "$FILE"
-          echo "DUMP_FILE=$FILE" >> "$GITHUB_ENV"
+          # Cifrado simétrico (AES-256); la contraseña entra por una tubería, no
+          # por la línea de órdenes. Se borra la copia sin cifrar.
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --quiet --pinentry-mode loopback \
+            --passphrase-fd 0 --symmetric --cipher-algo AES256 -o "$FILE.gpg" "$FILE"
+          rm "$FILE"
+          ls -lh "$FILE.gpg"
+          echo "DUMP_FILE=$FILE.gpg" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
         with:
