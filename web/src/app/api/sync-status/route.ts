@@ -2,11 +2,14 @@
 // sesión: estar autenticado no permite leer el estado de otra persona.
 import { NextResponse } from "next/server";
 
+import { demoRpc } from "@/lib/demo";
+import { DEMO } from "@/lib/demo-config";
 import { createClient } from "@/lib/supabase/server";
 
 const headers = { "Cache-Control": "private, no-store" };
 
 export async function GET() {
+  if (DEMO) return NextResponse.json(await demoRpc("api_updated_at"), { headers });
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims?.sub) {

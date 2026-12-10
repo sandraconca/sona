@@ -12,6 +12,7 @@ import { useEffect, useId, useState } from "react";
 
 import { signOut } from "@/app/login/actions";
 import { THEME_KEY } from "@/components/theme-script";
+import { DEMO } from "@/lib/demo-config";
 
 type Theme = "system" | "dark" | "light";
 
@@ -89,6 +90,8 @@ export function AccountButton() {
             ))}
           </div>
         </fieldset>
+        {/* En la demo no hay sesión: solo el tema */}
+        {!DEMO && <>
         <div className="border-t border-divisor pt-2">
           <Link
             href="/cuenta"
@@ -102,6 +105,7 @@ export function AccountButton() {
             Cerrar sesión
           </button>
         </form>
+        </>}
       </div>
     </details>
   );

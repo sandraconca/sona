@@ -9,6 +9,9 @@
 //   peticiones y una caché compartida sería de pago).
 import "server-only";
 
+import { DEMO, DEMO_TODAY } from "@/lib/demo-config";
+import { demoRpc } from "@/lib/demo";
+
 import { cacheLife } from "next/cache";
 
 import { madridToday } from "@/lib/period";
@@ -60,6 +63,8 @@ import type {
 const LIFE = { stale: 300, revalidate: 300, expire: 3600 };
 
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  // Demo pública: la foto de los datos en lugar de Supabase (ver lib/demo.ts)
+  if (DEMO) return demoRpc<T>(fn, args);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc(fn, args);
   if (error) {
@@ -310,5 +315,5 @@ export async function getSpotifyAuthStatus() {
 export async function getToday() {
   "use cache";
   cacheLife({ stale: 300, revalidate: 60, expire: 3600 });
-  return madridToday();
+  return DEMO ? DEMO_TODAY : madridToday();
 }

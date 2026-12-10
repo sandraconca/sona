@@ -10,6 +10,7 @@ import { EraPlaylists } from "@/components/playlists/eras";
 import { type CreatedItem, CreatedPlaylists, Obsesiones, ObsesionesSkeleton, PlaylistSelections, PlaylistsHeader } from "@/components/playlists/obsesiones";
 import { getEraPlaylists, getMonthlyObsession, getPlaylistMonths, getSpotifyAuthStatus, getToday } from "@/lib/data";
 import { authNotice, pickMonth, playlistName } from "@/lib/playlists";
+import { DEMO } from "@/lib/demo-config";
 
 export const metadata: Metadata = { title: "Playlists" };
 
@@ -30,7 +31,9 @@ async function Playlists({ searchParams }: { searchParams: SearchParams }) {
   const today = await getToday();
   const [months, auth, eras] = await Promise.all([getPlaylistMonths(today), getSpotifyAuthStatus(), getEraPlaylists()]);
   const selected = pickMonth(m, months);
-  const notice = authNotice(auth);
+  // En la demo no se guarda nada en Spotify: botones desactivados y un aviso propio
+  const notice = DEMO ? null : authNotice(auth);
+  const blocked = DEMO || notice?.level === "error";
   // API existente: detalles de las creadas para portadas y fecha; de los
   // meses sin congelar para desactivar los que no tienen escuchas.
   const needed = [...new Set([
@@ -62,15 +65,20 @@ async function Playlists({ searchParams }: { searchParams: SearchParams }) {
           </details>
         </section>
       )}
+      {DEMO && (
+        <p role="note" className="rounded-kpi bg-superficie p-4 text-sm text-texto-2 md:px-[22px]">
+          En la demo no se guardan playlists en Spotify: los botones están desactivados.
+        </p>
+      )}
       <section aria-labelledby="kind-h" className="flex flex-col gap-3 md:gap-4">
         <h2 id="kind-h" className="text-[13px] font-semibold uppercase tracking-[0.06em] text-texto-2">Por periodo</h2>
         {selected ? (
-          <Obsesiones o={details.get(selected)!} months={calendar} today={today} blocked={notice?.level === "error"} />
+          <Obsesiones o={details.get(selected)!} months={calendar} today={today} blocked={blocked} />
         ) : (
           <p className="text-sm text-texto-2">Aún no hay meses con escuchas.</p>
         )}
       </section>
-      <EraPlaylists eras={eras} blocked={notice?.level === "error"} />
+      <EraPlaylists eras={eras} blocked={blocked} />
       <PlaylistSelections />
       <CreatedPlaylists playlists={created} />
       <p className="border-t border-divisor pt-4 text-xs leading-relaxed text-texto-2">

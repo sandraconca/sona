@@ -5,6 +5,7 @@
 // huso horario del servidor no influya: el "hoy" se calcula una vez en hora
 // de Madrid y el resto es aritmética de calendario.
 
+import { DEMO, DEMO_FIRST_DAY } from "@/lib/demo-config";
 import type { PeriodKey } from "@/lib/types";
 
 export const PERIODS: { key: PeriodKey; slug: string; label: string; short: string }[] = [
@@ -117,10 +118,18 @@ export function shiftPeriod(period: PeriodKey, anchor: string, dir: -1 | 1, toda
   return next;
 }
 
+/** Destino de la flecha «anterior»: en la demo, null si ese periodo termina antes del primer día con datos. */
+export function prevNavAnchor(period: PeriodKey, anchor: string, today: string): string | null {
+  const prev = shiftPeriod(period, anchor, -1, today);
+  if (prev && DEMO && periodEnd(period, prev) < DEMO_FIRST_DAY) return null;
+  return prev;
+}
+
 /** Lee ?p= y ?d= de la URL. Fechas inválidas o futuras → hoy. */
 export function parsePeriodParams(p: string | undefined, d: string | undefined, today: string) {
   const period = periodFromSlug(p);
-  const anchor = isIsoDate(d) && d <= today ? d : today;
+  // Demo: una fecha de un periodo que termina antes del primer día con datos → hoy
+  const anchor = isIsoDate(d) && d <= today && !(DEMO && periodEnd(period, d) < DEMO_FIRST_DAY) ? d : today;
   return { period, anchor };
 }
 

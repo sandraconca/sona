@@ -4,9 +4,11 @@
 import { NextResponse } from "next/server";
 
 import { getNowPlaying } from "@/lib/now-playing";
+import { DEMO } from "@/lib/demo-config";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
+  if (DEMO) return NextResponse.json(await getNowPlaying()); // demo: sin sesión
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims?.sub) {

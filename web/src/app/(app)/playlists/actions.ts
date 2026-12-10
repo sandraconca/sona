@@ -5,6 +5,7 @@
 // api_playlist_job). La web no tiene claves de Spotify: la petición la atiende
 // el servicio de ingesta.
 
+import { DEMO } from "@/lib/demo-config";
 import { createClient } from "@/lib/supabase/server";
 import type { PlaylistJob, PlaylistKind } from "@/lib/types";
 
@@ -15,6 +16,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export async function requestPlaylistJob(
   kind: PlaylistKind, period: string, action: "check" | "create", allowIncomplete = false,
 ): Promise<{ jobId?: number; error?: string }> {
+  if (DEMO) return { error: "En la demo no se guardan playlists en Spotify." };
   if (action !== "check" && action !== "create") return { error: "Petición no válida." };
   if (kind === "obsesiones_mensuales" ? !MONTH.test(period) : kind !== "eras" || !DAY.test(period)) {
     return { error: "Petición no válida." };
@@ -34,7 +36,7 @@ export async function requestPlaylistJob(
 }
 
 export async function readPlaylistJob(id: number): Promise<PlaylistJob | null> {
-  if (!Number.isInteger(id)) return null;
+  if (DEMO || !Number.isInteger(id)) return null;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("api_playlist_job", { p_id: id });
   if (error) {

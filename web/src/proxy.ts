@@ -6,10 +6,20 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { DEMO } from "@/lib/demo-config";
+
 // Rutas accesibles sin sesión
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
 
 export async function proxy(request: NextRequest) {
+  // Demo pública: sin login. Entrar, la cuenta y el retorno del correo no existen.
+  if (DEMO) {
+    const path = request.nextUrl.pathname;
+    if (["/login", "/cuenta", "/auth"].some((p) => path.startsWith(p))) {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+    return NextResponse.next();
+  }
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

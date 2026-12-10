@@ -6,8 +6,7 @@
 import Link from "next/link";
 
 import {
-  PERIODS, periodTitle, rangeLabel, rangeLabelShort, shiftPeriod, slugOf,
-} from "@/lib/period";
+  PERIODS, periodTitle, rangeLabel, rangeLabelShort, prevNavAnchor, shiftPeriod, slugOf } from "@/lib/period";
 import type { PeriodKey } from "@/lib/types";
 
 // extra: otros parámetros de la página que se conservan al cambiar de periodo
@@ -58,7 +57,7 @@ export function PeriodHeader({ period, anchor, today, basePath, eyebrow, extra, 
   allTime?: { href: string; active: boolean; range: string };
   subtitle?: string;       // frase bajo el título
 }) {
-  const prev = shiftPeriod(period, anchor, -1, today);
+  const prev = prevNavAnchor(period, anchor, today);
   const next = shiftPeriod(period, anchor, 1, today);
   const prevHref = prev ? href(basePath, period, prev, today, extra) : null;
   const nextHref = next ? href(basePath, period, next, today, extra) : null;

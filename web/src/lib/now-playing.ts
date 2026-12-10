@@ -5,6 +5,8 @@
 // siguiente consulta, 30 s después). Sin nada sonando: la última escucha.
 import "server-only";
 
+import { DEMO } from "@/lib/demo-config";
+import { demoMeta } from "@/lib/demo";
 import { createClient } from "@/lib/supabase/server";
 
 export type NowPlaying = {
@@ -18,6 +20,7 @@ export type NowPlaying = {
 
 /** Sin caché: la función de la base ya limita las consultas a Spotify (1 por minuto). */
 export async function getNowPlaying(): Promise<NowPlaying | null> {
+  if (DEMO) return (await demoMeta()).now_playing; // demo: la última escucha de 2025
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("api_now_playing");
   if (error) {

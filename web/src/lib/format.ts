@@ -2,6 +2,7 @@
 // Funciones puras, probadas en format.test.ts.
 
 import type { Movement } from "@/lib/types";
+import { DEMO, DEMO_NOW } from "@/lib/demo-config";
 
 // "always": agrupa también los números de 4 cifras (1.904), como en el mockup;
 // por defecto, en español, 1904 no lleva punto.
@@ -39,7 +40,8 @@ export function deltaAbs(cur: number, prev: number): Delta {
 }
 
 /** "hace 12 min", "hace 3 h", "hace 2 días". */
-export function relativeTime(iso: string | null, now: Date = new Date()): string {
+// En la demo, «ahora» es el momento de la foto de los datos
+export function relativeTime(iso: string | null, now: Date = DEMO ? new Date(DEMO_NOW) : new Date()): string {
   if (!iso) return "sin datos";
   const mins = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 60000));
   if (mins < 1) return "hace un momento";
