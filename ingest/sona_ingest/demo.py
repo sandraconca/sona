@@ -98,8 +98,13 @@ def build(src_url: str, dst_url: str) -> None:
             n = _copy(src, dst, "fact_scrobble", f"where played_at_utc < timestamptz '{CUTOFF}'")
             log.info("%-22s %8d filas (hasta el corte)", "fact_scrobble", n)
             # Selecciones mensuales (Playlists) de los meses anteriores al corte
+            # (sin el mes de la fecha de corte, que en la demo está «en curso»)
             for t in ("monthly_obsession_month", "monthly_obsession"):
-                log.info("%-22s %8d filas", t, _copy(src, dst, t, f"where month < date '{DEMO_TODAY:%Y-%m-01}' + 31"))
+                log.info("%-22s %8d filas", t, _copy(src, dst, t, f"where month < date '{DEMO_TODAY:%Y-%m-01}'"))
+            # Congeladas cuando tocaba (72 h después de terminar el mes), no el día
+            # en que se calcularon en producción
+            dst.execute("update public.monthly_obsession_month set frozen_at = "
+                        "((month + interval '1 month')::timestamp + interval '72 hours') at time zone 'Europe/Madrid'")
         log.info("Refrescando analytics…")
         log.info("Analytics en %.0f s", refresh(dst))
 
@@ -147,7 +152,8 @@ def calls() -> list[tuple[str, str, dict]]:
             add("api_kpis", {"p_period": p, "p_anchor": a}, p)
             add("api_series", {"p_period": p, "p_anchor": a}, p)
             for e in ("artist", "album", "track"):
-                add("api_top", {"p_entity": e, "p_period": p, "p_anchor": a}, p)
+                # Los tops por día son los más pesados (60 MB): un fichero por año
+                add("api_top", {"p_entity": e, "p_period": p, "p_anchor": a}, f"day.{a[:4]}" if p == "day" else p)
                 add("api_top_insights", {"p_entity": e, "p_period": p, "p_anchor": a}, p)
             if p in ("month", "year"):
                 add("api_period_song", {"p_period": p, "p_anchor": a})
