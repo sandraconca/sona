@@ -19,18 +19,21 @@ export function dataVersion(status: UpdatedAt): string {
 }
 
 // Aviso de la fuente de escuchas (09/12/2026): ListenBrainz importa los
-// scrobbles de Last.fm; si Spotify registra escuchas que no llegan en 3 h, lo
-// calcula la sincronización y aquí solo se redacta.
+// scrobbles de Last.fm por tandas (2-6 h de retraso normal, hasta 15 h de noche);
+// si Spotify registra escuchas que no llegan en 24 h, lo calcula la sincronización
+// y aquí solo se redacta. El texto habla de retraso, no de avería (11/12/2026).
 const MADRID_DATE = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "numeric" });
 const MADRID_TIME = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" });
 
+export const SOURCE_ALERT_TITLE = "ListenBrainz lleva más de un día sin traer escuchas.";
+
+/** Detalle del aviso: «La última es del 10/12 a las 17:29 y Spotify ha registrado 3 desde entonces.» */
 export function sourceAlertText(status: UpdatedAt): string | null {
   const alert = status.source_alert;
   if (!alert) return null;
   const at = alert.last_listen_at ? new Date(alert.last_listen_at) : null;
-  const since = at && Number.isFinite(at.getTime())
-    ? ` desde el ${MADRID_DATE.format(at)} a las ${MADRID_TIME.format(at)}`
-    : "";
-  const plays = alert.spotify_plays === 1 ? "1 escucha" : `${alert.spotify_plays} escuchas`;
-  return `ListenBrainz no trae escuchas${since}. Spotify ha registrado ${plays} desde entonces.`;
+  const spotify = `Spotify ha registrado ${alert.spotify_plays} desde entonces.`;
+  return at && Number.isFinite(at.getTime())
+    ? `La última es del ${MADRID_DATE.format(at)} a las ${MADRID_TIME.format(at)} y ${spotify}`
+    : spotify;
 }

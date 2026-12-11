@@ -40,10 +40,10 @@ describe("aviso de ListenBrainz", () => {
     const text = sourceAlertText({
       ...status, source_alert: { last_listen_at: "2026-12-09T09:51:22+00:00", spotify_plays: 12 },
     });
-    expect(text).toBe("ListenBrainz no trae escuchas desde el 9/12 a las 10:51. Spotify ha registrado 12 escuchas desde entonces.");
+    expect(text).toBe("La última es del 9/12 a las 10:51 y Spotify ha registrado 12 desde entonces.");
   });
-  it("tolera una fecha ausente y el singular", () => {
-    expect(sourceAlertText({ ...status, source_alert: { last_listen_at: null, spotify_plays: 1 } }))
-      .toBe("ListenBrainz no trae escuchas. Spotify ha registrado 1 escucha desde entonces.");
+  it("tolera una fecha ausente", () => {
+    expect(sourceAlertText({ ...status, source_alert: { last_listen_at: null, spotify_plays: 3 } }))
+      .toBe("Spotify ha registrado 3 desde entonces.");
   });
 });

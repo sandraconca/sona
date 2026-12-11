@@ -17,7 +17,7 @@ Cada sincronización:
 2. Spotify como reserva (``check_backup``): captura las últimas 50 escuchas y las
    empareja con los scrobbles, pero NO añade nada.
 3. Aviso (``health``): si Spotify ha registrado al menos 3 escuchas posteriores a
-   la última de ListenBrainz y la más antigua acabó hace más de 3 h,
+   la última de ListenBrainz y la más antigua acabó hace más de 24 h,
    ListenBrainz se ha retrasado o ha dejado de importar. La web lo muestra.
 
 El cambio de fuente (``switch``) sustituye las escuchas posteriores al corte por
@@ -55,7 +55,10 @@ LASTFM_IMPORTER = "ListenBrainz lastfm importer"   # submission_client de las im
 
 STATE_KEY = "listenbrainz"            # última lectura y última escucha vista
 HEALTH_KEY = "listen_source_health"   # el aviso que lee la web
-ALERT_AFTER = timedelta(hours=3)
+# ListenBrainz importa de Last.fm por tandas, no al momento: medido el 11/12/2026,
+# entre tandas pasan de 2,5 a 13 h y cada escucha tarda de 2 a 6 h en llegar
+# (hasta 15 h de noche). Con 3 h el aviso saltaba sin haber ningún fallo.
+ALERT_AFTER = timedelta(hours=24)
 ALERT_MIN_PLAYS = 3            # una sola escucha corta de Spotify no la cuenta Last.fm
 BACKUP_MATCH_LOOKBACK = timedelta(days=30)   # al cambiar de fuente: reemparejar todo diciembre
 

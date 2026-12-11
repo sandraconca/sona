@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { relativeTime } from "@/lib/format";
-import { dataVersion, isStale, lastCheckedAt, sourceAlertText } from "@/lib/freshness";
+import { dataVersion, isStale, lastCheckedAt, SOURCE_ALERT_TITLE, sourceAlertText } from "@/lib/freshness";
 import type { UpdatedAt } from "@/lib/types";
 
 export function DataFreshness({ initial }: { initial: UpdatedAt }) {
@@ -90,8 +90,11 @@ export function DataFreshness({ initial }: { initial: UpdatedAt }) {
       )}
       {sourceAlert && (
         <div className="mt-2 rounded-xl bg-elevado px-4 py-3">
-          <p className="font-semibold text-texto">{sourceAlert}</p>
-          <p>Esas escuchas no salen en las estadísticas hasta que ListenBrainz las importe de Last.fm.</p>
+          <p className="font-semibold text-texto">{SOURCE_ALERT_TITLE}</p>
+          <p>
+            {sourceAlert} Suele tardar unas horas en importarlas de Last.fm; si sigue así, revisa que
+            Last.fm siga conectado en ListenBrainz.
+          </p>
         </div>
       )}
       {unreachable && <p className="mt-1">No se ha podido comprobar la actualización. Volveremos a intentarlo automáticamente.</p>}

@@ -105,8 +105,8 @@ def test_aviso_si_spotify_ve_escuchas_que_listenbrainz_no_trae(db, base):
     first_end = base + timedelta(minutes=10, seconds=DUR)
     assert not lb.health(db, now=first_end + timedelta(hours=5))["alert"]       # solo 2 escuchas
     recent.capture(db, FakeClient(_play(base + timedelta(minutes=30), _track("s3", "c3", "Artista"))), lambda: None)
-    assert not lb.health(db, now=first_end + timedelta(hours=2))["alert"]       # aún no han pasado 3 h
-    h = lb.health(db, now=first_end + timedelta(hours=3, minutes=1))
+    assert not lb.health(db, now=first_end + timedelta(hours=15))["alert"]      # retraso normal de noche
+    h = lb.health(db, now=first_end + timedelta(hours=24, minutes=1))
     assert h["alert"] and h["spotify_after"] == 3
     assert get_state(db, lb.HEALTH_KEY)["alert"]
     # En cuanto ListenBrainz trae una escucha posterior, el aviso desaparece

@@ -72,9 +72,11 @@ cortas que Last.fm no cuenta y 8 tenían la hora desplazada entre 6 y 26 min (el
   los scrobbles, sin añadir nada. Un fallo de Spotify no tumba la sincronización (queda en
   `ingest_state.listen_source_health.spotify`).
 - **Aviso:** si Spotify registra ≥ 3 escuchas que empiezan después de la última de ListenBrainz y la
-  primera acabó hace más de 3 h, `listen_source_health.alert` se activa y la web lo muestra bajo
+  primera acabó hace más de 24 h, `listen_source_health.alert` se activa y la web lo muestra bajo
   «Estadísticas cada 15 min» (`api_updated_at.source_alert`). Desaparece en cuanto llega una escucha posterior.
-  No hay cambio automático de fuente.
+  No hay cambio automático de fuente. El margen es de 24 h (3 h hasta el 11/12/2026) porque ListenBrainz
+  importa de Last.fm por tandas: medido del 09 al 10/12, entre tandas pasan de 2,5 a 13 h y cada escucha
+  tarda de 2 a 6 h en llegar (hasta 15 h de noche).
 - **Vigilancia:** `python -m sona_ingest report-listens`: escuchas por día, última recibida, errores, estado
   de la reserva y las escuchas que solo vio Spotify. En esa lista salen también las que Spotify fechó con
   la hora desplazada (no se emparejan a más de 5 min), así que no todas son pérdidas.
